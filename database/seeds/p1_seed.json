@@ -1,0 +1,49 @@
+{
+  "hubs": [
+    {
+      "id": "HUB_METRO",
+      "name": "Metro University",
+      "address": "VNU-HCM Metro Station",
+      "latitude": 10.8812,
+      "longitude": 106.801,
+      "active": true
+    },
+    {
+      "id": "HUB_LIBRARY",
+      "name": "Central Library",
+      "address": "VNU-HCM Central Library",
+      "latitude": 10.8758,
+      "longitude": 106.8004,
+      "active": true
+    }
+  ],
+  "parking_spaces": [
+    { "id": "HUB_METRO-P01", "hub_id": "HUB_METRO", "kind": "Standard", "status": "Occupied", "vehicle_id": "EV-001" },
+    { "id": "HUB_METRO-P02", "hub_id": "HUB_METRO", "kind": "Standard", "status": "Occupied", "vehicle_id": "EV-002" },
+    { "id": "HUB_METRO-P03", "hub_id": "HUB_METRO", "kind": "Standard", "status": "Occupied", "vehicle_id": "EV-003" },
+    { "id": "HUB_METRO-P04", "hub_id": "HUB_METRO", "kind": "Standard", "status": "Occupied", "vehicle_id": "EV-004" },
+    { "id": "HUB_METRO-P05", "hub_id": "HUB_METRO", "kind": "Standard", "status": "Occupied", "vehicle_id": null },
+    { "id": "HUB_METRO-P06", "hub_id": "HUB_METRO", "kind": "Standard", "status": "Occupied", "vehicle_id": null },
+    { "id": "HUB_METRO-P07", "hub_id": "HUB_METRO", "kind": "Standard", "status": "Reserved", "vehicle_id": null },
+    { "id": "HUB_METRO-P08", "hub_id": "HUB_METRO", "kind": "Standard", "status": "Reserved", "vehicle_id": null },
+    { "id": "HUB_METRO-P09", "hub_id": "HUB_METRO", "kind": "Standard", "status": "Available", "vehicle_id": null },
+    { "id": "HUB_METRO-P10", "hub_id": "HUB_METRO", "kind": "Standard", "status": "Unavailable", "vehicle_id": null },
+    { "id": "HUB_LIBRARY-P01", "hub_id": "HUB_LIBRARY", "kind": "Standard", "status": "Occupied", "vehicle_id": "EV-005" },
+    { "id": "HUB_LIBRARY-P02", "hub_id": "HUB_LIBRARY", "kind": "Standard", "status": "Occupied", "vehicle_id": "EV-006" },
+    { "id": "HUB_LIBRARY-P03", "hub_id": "HUB_LIBRARY", "kind": "Standard", "status": "Reserved", "vehicle_id": null },
+    { "id": "HUB_LIBRARY-P04", "hub_id": "HUB_LIBRARY", "kind": "Standard", "status": "Available", "vehicle_id": null },
+    { "id": "HUB_LIBRARY-P05", "hub_id": "HUB_LIBRARY", "kind": "Standard", "status": "Available", "vehicle_id": null },
+    { "id": "HUB_LIBRARY-P06", "hub_id": "HUB_LIBRARY", "kind": "Standard", "status": "Available", "vehicle_id": null },
+    { "id": "HUB_LIBRARY-P07", "hub_id": "HUB_LIBRARY", "kind": "Standard", "status": "Available", "vehicle_id": null },
+    { "id": "HUB_LIBRARY-P08", "hub_id": "HUB_LIBRARY", "kind": "Standard", "status": "Unavailable", "vehicle_id": null }
+  ],
+  "vehicles": [
+    { "id": "EV-001", "type": "BIKE", "hub_id": "HUB_METRO", "parking_space_id": "HUB_METRO-P01", "battery_percent": 82, "status": "Available" },
+    { "id": "EV-002", "type": "MOTORBIKE", "hub_id": "HUB_METRO", "parking_space_id": "HUB_METRO-P02", "battery_percent": 24, "status": "Available" },
+    { "id": "EV-003", "type": "BIKE", "hub_id": "HUB_METRO", "parking_space_id": "HUB_METRO-P03", "battery_percent": 48, "status": "Reserved" },
+    { "id": "EV-004", "type": "MOTORBIKE", "hub_id": "HUB_METRO", "parking_space_id": "HUB_METRO-P04", "battery_percent": 67, "status": "In Use" },
+    { "id": "EV-005", "type": "BIKE", "hub_id": "HUB_LIBRARY", "parking_space_id": "HUB_LIBRARY-P01", "battery_percent": 91, "status": "Available" },
+    { "id": "EV-006", "type": "BIKE", "hub_id": "HUB_LIBRARY", "parking_space_id": "HUB_LIBRARY-P02", "battery_percent": 18, "status": "Charging" },
+    { "id": "EV-007", "type": "MOTORBIKE", "hub_id": "HUB_LIBRARY", "parking_space_id": null, "battery_percent": 55, "status": "Maintenance" }
+  ]
+}
