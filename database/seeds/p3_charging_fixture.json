@@ -1,0 +1,45 @@
+{
+  "_meta": {
+    "source_module": "P3_CHARGING_ADAPTER_FIXTURE",
+    "is_simulated_fixture": true,
+    "version": "p3-fixture-1.0.0",
+    "note": "Read-only simulated charging point, session and priority queue telemetry for MVP until P3 Charging API is implemented (Integration Gap A-03)."
+  },
+  "charging_points": [
+    { "id": "CP-MET-01", "hub_id": "HUB_METRO", "status": "Available", "power_kw": 7.2, "current_session_id": null },
+    { "id": "CP-MET-02", "hub_id": "HUB_METRO", "status": "In Use", "power_kw": 7.2, "current_session_id": "CS-101" },
+    { "id": "CP-MET-03", "hub_id": "HUB_METRO", "status": "In Use", "power_kw": 7.2, "current_session_id": "CS-102" },
+    { "id": "CP-MET-04", "hub_id": "HUB_METRO", "status": "Faulty", "power_kw": 7.2, "current_session_id": null },
+
+    { "id": "CP-LIB-01", "hub_id": "HUB_LIBRARY", "status": "In Use", "power_kw": 7.2, "current_session_id": "CS-103" },
+    { "id": "CP-LIB-02", "hub_id": "HUB_LIBRARY", "status": "Available", "power_kw": 7.2, "current_session_id": null },
+    { "id": "CP-LIB-03", "hub_id": "HUB_LIBRARY", "status": "Available", "power_kw": 7.2, "current_session_id": null },
+
+    { "id": "CP-DOR-01", "hub_id": "HUB_DORM_A", "status": "In Use", "power_kw": 7.2, "current_session_id": "CS-104" },
+    { "id": "CP-DOR-02", "hub_id": "HUB_DORM_A", "status": "Available", "power_kw": 7.2, "current_session_id": null },
+    { "id": "CP-DOR-03", "hub_id": "HUB_DORM_A", "status": "Available", "power_kw": 7.2, "current_session_id": null },
+    { "id": "CP-DOR-04", "hub_id": "HUB_DORM_A", "status": "Available", "power_kw": 7.2, "current_session_id": null },
+
+    { "id": "CP-EST-01", "hub_id": "HUB_CAMPUS_EAST", "status": "Available", "power_kw": 7.2, "current_session_id": null },
+    { "id": "CP-EST-02", "hub_id": "HUB_CAMPUS_EAST", "status": "Available", "power_kw": 7.2, "current_session_id": null },
+    { "id": "CP-EST-03", "hub_id": "HUB_CAMPUS_EAST", "status": "Available", "power_kw": 7.2, "current_session_id": null },
+    { "id": "CP-EST-04", "hub_id": "HUB_CAMPUS_EAST", "status": "In Use", "power_kw": 7.2, "current_session_id": "CS-105" },
+
+    { "id": "CP-SRV-01", "hub_id": "HUB_SERVICE", "status": "Faulty", "power_kw": 7.2, "current_session_id": null },
+    { "id": "CP-SRV-02", "hub_id": "HUB_SERVICE", "status": "Faulty", "power_kw": 7.2, "current_session_id": null }
+  ],
+  "charging_sessions": [
+    { "session_id": "CS-101", "hub_id": "HUB_METRO", "charging_point_id": "CP-MET-02", "vehicle_id": "PRIVATE-EV-11", "state": "ACTIVE", "battery_percent": 54, "target_percent": 85 },
+    { "session_id": "CS-102", "hub_id": "HUB_METRO", "charging_point_id": "CP-MET-03", "vehicle_id": "PRIVATE-EV-19", "state": "ACTIVE", "battery_percent": 61, "target_percent": 90 },
+    { "session_id": "CS-103", "hub_id": "HUB_LIBRARY", "charging_point_id": "CP-LIB-01", "vehicle_id": "EV-006", "state": "ACTIVE", "battery_percent": 18, "target_percent": 80 },
+    { "session_id": "CS-104", "hub_id": "HUB_DORM_A", "charging_point_id": "CP-DOR-01", "vehicle_id": "EV-107", "state": "ACTIVE", "battery_percent": 19, "target_percent": 80 },
+    { "session_id": "CS-105", "hub_id": "HUB_CAMPUS_EAST", "charging_point_id": "CP-EST-04", "vehicle_id": "PRIVATE-EV-25", "state": "ACTIVE", "battery_percent": 72, "target_percent": 90 },
+    { "session_id": "CS-106", "hub_id": "HUB_METRO", "charging_point_id": "CP-MET-01", "vehicle_id": "EV-002", "state": "SCHEDULED", "battery_percent": 24, "target_percent": 80 }
+  ],
+  "priority_queue": [
+    { "queue_id": "PQ-01", "hub_id": "HUB_METRO", "vehicle_id": "EV-002", "has_upcoming_booking": true, "battery_percent": 24, "priority_rank": 1, "estimated_wait_minutes": 14 },
+    { "queue_id": "PQ-02", "hub_id": "HUB_METRO", "vehicle_id": "PRIVATE-EV-31", "has_upcoming_booking": false, "battery_percent": 16, "priority_rank": 2, "estimated_wait_minutes": 28 },
+    { "queue_id": "PQ-03", "hub_id": "HUB_DORM_A", "vehicle_id": "EV-106", "has_upcoming_booking": false, "battery_percent": 21, "priority_rank": 1, "estimated_wait_minutes": 10 }
+  ]
+}
+
