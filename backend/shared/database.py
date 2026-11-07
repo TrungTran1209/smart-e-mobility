@@ -17,7 +17,7 @@ class Base(DeclarativeBase):
 
 
 def build_engine(database_url: str) -> Engine:
-    """Create a SQLAlchemy engine for PostgreSQL or SQLite."""
+    """Create a SQLAlchemy engine for PostgreSQL or SQLite with automatic SQLite fallback."""
     connect_args: dict[str, Any] = {}
     engine_kwargs: dict[str, Any] = {"future": True}
 
@@ -25,10 +25,20 @@ def build_engine(database_url: str) -> Engine:
         connect_args["check_same_thread"] = False
         if database_url in {"sqlite://", "sqlite:///:memory:"}:
             engine_kwargs["poolclass"] = StaticPool
-    else:
-        engine_kwargs["pool_pre_ping"] = True
+        return create_engine(database_url, connect_args=connect_args, **engine_kwargs)
 
-    return create_engine(database_url, connect_args=connect_args, **engine_kwargs)
+    try:
+        engine_kwargs["pool_pre_ping"] = True
+        return create_engine(database_url, connect_args=connect_args, **engine_kwargs)
+    except (ModuleNotFoundError, ImportError, Exception) as exc:
+        from config.settings import DEFAULT_SQLITE_PATH
+        fallback_url = f"sqlite:///{DEFAULT_SQLITE_PATH.as_posix()}"
+        print(
+            f"[Database Notice] Không thể tải driver hoặc kết nối '{database_url}' ({exc}). "
+            f"Tự động chuyển sang SQLite fallback tại: {fallback_url}"
+        )
+        connect_args["check_same_thread"] = False
+        return create_engine(fallback_url, connect_args=connect_args, future=True)
 
 
 engine: Engine = build_engine(settings.database_url)

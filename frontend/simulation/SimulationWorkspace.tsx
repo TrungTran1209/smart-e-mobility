@@ -13,6 +13,14 @@ import {
   SeverityBadge,
   StatusBadge,
 } from "../shared/P4Primitives";
+import {
+  IconAlertTriangle,
+  IconCheck,
+  IconClock,
+  IconRefresh,
+  IconSimulation,
+  IconX,
+} from "../shared/Icons";
 
 type Props = {
   onOpenPlan: (planId: string) => void;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ACTOR_PROFILES,
   Hub,
@@ -14,7 +14,32 @@ import { IncidentCenter } from "../operator/IncidentCenter";
 import { RedistributionView } from "../operator/RedistributionView";
 import { SimulationWorkspace } from "../simulation/SimulationWorkspace";
 import { AuditHistoryView } from "../operator/AuditHistoryView";
-import { formatDateTime, SeverityBadge } from "../shared/P4Primitives";
+import {
+  ConfirmDialog,
+  formatDateTime,
+  SeverityBadge,
+  ToastAlert,
+} from "../shared/P4Primitives";
+import {
+  IconAlertTriangle,
+  IconAudit,
+  IconBattery,
+  IconBell,
+  IconBike,
+  IconBuilding,
+  IconChevronRight,
+  IconClock,
+  IconDashboard,
+  IconMapPin,
+  IconParking,
+  IconRedistribute,
+  IconRefresh,
+  IconSearch,
+  IconSimulation,
+  IconTrendingUp,
+  IconWrench,
+  IconZap,
+} from "../shared/Icons";
 
 type PersonaKey = "student" | "operator" | "supervisor";
 type MainNav =
@@ -26,6 +51,11 @@ type MainNav =
   | "p4_audit"
   | "p1_maintenance";
 type StudentTab = "vehicles" | "parking";
+
+type MaintenanceModalState =
+  | { type: "vehicle"; vehicle: Vehicle; nextStatus: string }
+  | { type: "space"; spaceId: string; nextStatus: string }
+  | null;
 
 function App() {
   const [persona, setPersona] = useState<PersonaKey>("operator");
@@ -40,7 +70,14 @@ function App() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [notifOpen, setNotifOpen] = useState(false);
 
-  // P1 Mobility state (used by Student Explorer & P1 Maintenance views)
+  // Toast feedback
+  const [toast, setToast] = useState<string>("");
+
+  // In-app Maintenance Action Modal
+  const [maintenanceModal, setMaintenanceModal] = useState<MaintenanceModalState>(null);
+  const [maintenanceNote, setMaintenanceNote] = useState<string>("");
+
+  // P1 Mobility state
   const [hubs, setHubs] = useState<Hub[]>([]);
   const [selectedHubId, setSelectedHubId] = useState("");
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -48,6 +85,10 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState("");
   const [error, setError] = useState("");
+  const hubRequestId = useRef(0);
+
+  // Filter for hubs in student explore mode
+  const [hubSearchTerm, setHubSearchTerm] = useState("");
 
   // Sync current actor header whenever persona changes
   useEffect(() => {
@@ -100,23 +141,28 @@ function App() {
   const isStudentMode = nav === "student_explore";
 
   const loadHubData = useCallback(async () => {
+    const requestId = ++hubRequestId.current;
     const hubId = selectedHub?.id;
     if (!hubId) return;
     setLoading(true);
     setError("");
+    setVehicles([]);
+    setParking(null);
     try {
       const [hub, vehicleRows, parkingRows] = await Promise.all([
         mobilityApi.hub(hubId),
         mobilityApi.vehicles(hubId, isStudentMode),
         mobilityApi.parking(hubId),
       ]);
+      if (requestId !== hubRequestId.current) return;
       setHubs((current) => current.map((item) => (item.id === hubId ? hub : item)));
       setVehicles(vehicleRows);
       setParking(parkingRows);
     } catch (err) {
+      if (requestId !== hubRequestId.current) return;
       setError(err instanceof Error ? err.message : "Không thể tải dữ liệu Hub.");
     } finally {
-      setLoading(false);
+      if (requestId === hubRequestId.current) setLoading(false);
     }
   }, [isStudentMode, selectedHub?.id]);
 
@@ -140,39 +186,60 @@ function App() {
     }
   }, [selectedHub?.id, nav, loadHubData]);
 
-  const updateVehicle = async (vehicle: Vehicle) => {
+  const requestVehicleMaintenance = (vehicle: Vehicle) => {
     const nextStatus = vehicle.status === "Maintenance" ? "Available" : "Maintenance";
-    const note = window.prompt(
-      nextStatus === "Maintenance" ? "Lý do bắt đầu bảo trì:" : "Ghi chú hoàn tất bảo trì:",
-      nextStatus === "Maintenance" ? "Kiểm tra kỹ thuật" : "Đã hoàn tất sửa chữa",
+    setMaintenanceNote(
+      nextStatus === "Maintenance" ? "Kiểm tra kỹ thuật định kỳ" : "Đã hoàn tất sửa chữa và sạc pin",
     );
-    if (note === null || !note.trim()) return;
-    setBusyKey(vehicle.id);
-    try {
-      await mobilityApi.setVehicleStatus(vehicle.id, nextStatus, note.trim());
-      await loadHubData();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Không cập nhật được trạng thái xe.");
-    } finally {
-      setBusyKey("");
-    }
+    setMaintenanceModal({
+      type: "vehicle",
+      vehicle,
+      nextStatus,
+    });
   };
 
-  const updateSpace = async (spaceId: string, current: string) => {
+  const requestSpaceMaintenance = (spaceId: string, current: string) => {
     const nextStatus = current === "Unavailable" ? "Available" : "Unavailable";
-    const note = window.prompt(
-      nextStatus === "Unavailable" ? "Lý do khóa chỗ đỗ:" : "Ghi chú khôi phục chỗ đỗ:",
-      nextStatus === "Unavailable" ? "Bảo trì mặt bằng" : "Đã hoàn tất bảo trì",
+    setMaintenanceNote(
+      nextStatus === "Unavailable" ? "Khóa bảo dưỡng hạ tầng trạm sạc" : "Đã hoàn tất kiểm tra mặt bằng",
     );
-    if (note === null || !note.trim()) return;
-    setBusyKey(spaceId);
-    try {
-      await mobilityApi.setSpaceStatus(spaceId, nextStatus, note.trim());
-      await loadHubData();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Không cập nhật được trạng thái chỗ đỗ.");
-    } finally {
-      setBusyKey("");
+    setMaintenanceModal({
+      type: "space",
+      spaceId,
+      nextStatus,
+    });
+  };
+
+  const submitMaintenanceModal = async () => {
+    if (!maintenanceModal || !maintenanceNote.trim()) return;
+    const note = maintenanceNote.trim();
+
+    if (maintenanceModal.type === "vehicle") {
+      const { vehicle, nextStatus } = maintenanceModal;
+      setBusyKey(vehicle.id);
+      setMaintenanceModal(null);
+      try {
+        await mobilityApi.setVehicleStatus(vehicle.id, nextStatus, note);
+        setToast(`Đã cập nhật xe ${vehicle.id} sang trạng thái ${nextStatus}`);
+        await loadHubData();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Không cập nhật được trạng thái xe.");
+      } finally {
+        setBusyKey("");
+      }
+    } else {
+      const { spaceId, nextStatus } = maintenanceModal;
+      setBusyKey(spaceId);
+      setMaintenanceModal(null);
+      try {
+        await mobilityApi.setSpaceStatus(spaceId, nextStatus, note);
+        setToast(`Đã cập nhật chỗ đỗ ${spaceId} sang trạng thái ${nextStatus}`);
+        await loadHubData();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Không cập nhật được trạng thái chỗ đỗ.");
+      } finally {
+        setBusyKey("");
+      }
     }
   };
 
@@ -205,6 +272,14 @@ function App() {
 
   const activeProfile = ACTOR_PROFILES[persona];
 
+  const filteredHubs = useMemo(() => {
+    if (!hubSearchTerm.trim()) return hubs.filter((h) => h.active);
+    const q = hubSearchTerm.toLowerCase();
+    return hubs.filter(
+      (h) => h.active && (h.name.toLowerCase().includes(q) || h.address.toLowerCase().includes(q)),
+    );
+  }, [hubs, hubSearchTerm]);
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -212,62 +287,85 @@ function App() {
           className="brand"
           href="#top"
           aria-label="Mobility Hub home"
-          style={{ marginBottom: "26px" }}
         >
           <span className="brand-mark">
             <span />
           </span>
           <span className="brand-text">
-            mobility<span>hub</span>
+            Smart Mobility
+            <span>VNU-HCM Control</span>
           </span>
         </a>
 
-        <div className="side-label">P4 · OPERATIONS &amp; SIM</div>
+        <div className="side-label">
+          <span>P4 · OPERATIONS &amp; SIM</span>
+        </div>
         <button
           className={`side-link ${nav === "p4_dashboard" ? "active" : ""}`}
           onClick={() => selectOperatorNav("p4_dashboard")}
         >
-          <span className="side-icon">▦</span> Tổng quan Mạng lưới
+          <span className="side-icon">
+            <IconDashboard size={17} />
+          </span>
+          Tổng quan Mạng lưới
         </button>
         <button
           className={`side-link ${nav === "p4_incidents" ? "active" : ""}`}
           onClick={() => selectOperatorNav("p4_incidents")}
         >
-          <span className="side-icon">!</span> Quản lý Sự cố
+          <span className="side-icon">
+            <IconAlertTriangle size={17} />
+          </span>
+          Quản lý Sự cố
         </button>
         <button
           className={`side-link ${nav === "p4_redistribution" ? "active" : ""}`}
           onClick={() => selectOperatorNav("p4_redistribution")}
         >
-          <span className="side-icon">⇄</span> Điều phối Đội xe
+          <span className="side-icon">
+            <IconRedistribute size={17} />
+          </span>
+          Điều phối Đội xe
         </button>
         <button
           className={`side-link ${nav === "p4_simulation" ? "active" : ""}`}
           onClick={() => selectOperatorNav("p4_simulation")}
         >
-          <span className="side-icon">◷</span> Mô phỏng What-if
+          <span className="side-icon">
+            <IconSimulation size={17} />
+          </span>
+          Mô phỏng What-if
         </button>
         <button
           className={`side-link ${nav === "p4_audit" ? "active" : ""}`}
           onClick={() => selectOperatorNav("p4_audit")}
         >
-          <span className="side-icon">≡</span> Nhật ký Kiểm toán
+          <span className="side-icon">
+            <IconAudit size={17} />
+          </span>
+          Nhật ký Kiểm toán
         </button>
 
-        <div className="side-label" style={{ marginTop: "14px" }}>
-          P1 · MOBILITY CORE
+        <div className="side-label" style={{ marginTop: "16px" }}>
+          <span>P1 · MOBILITY CORE</span>
         </div>
         <button
           className={`side-link ${nav === "p1_maintenance" ? "active" : ""}`}
           onClick={() => selectOperatorNav("p1_maintenance")}
         >
-          <span className="side-icon">⚙</span> Bảo trì Tài nguyên P1
+          <span className="side-icon">
+            <IconWrench size={17} />
+          </span>
+          Bảo trì Tài nguyên P1
         </button>
         <button
           className={`side-link ${nav === "student_explore" ? "active" : ""}`}
           onClick={() => selectOperatorNav("student_explore")}
         >
-          <span className="side-icon">⌕</span> Khám phá (Sinh viên)
+          <span className="side-icon">
+            <IconSearch size={17} />
+          </span>
+          Khám phá (Sinh viên)
         </button>
 
         <div className="sidebar-bottom">
@@ -300,14 +398,14 @@ function App() {
       <main className="main-area" id="top">
         <header className="topbar">
           <div className="breadcrumb">
-            <span>VNU-HCM</span>
+            <span>VNU-HCM Mobility</span>
             <b>/</b>
             <strong>{breadcrumbLabel[nav]}</strong>
           </div>
           <div className="top-actions">
             <span className="live-dot" />
             <span>
-              Actor: <b>{activeProfile.actorRole}</b>
+              Telemetry Live · <b>{activeProfile.actorRole}</b>
             </span>
             <span className="top-divider" />
             {persona !== "student" && (
@@ -320,7 +418,8 @@ function App() {
                     void loadNotifications();
                   }}
                 >
-                  ♧{unreadCount > 0 && <i />}
+                  <IconBell size={18} />
+                  {unreadCount > 0 && <i />}
                 </button>
                 {unreadCount > 0 && <span className="p4-notif-count">{unreadCount}</span>}
                 {notifOpen && (
@@ -332,7 +431,7 @@ function App() {
                       </button>
                     </div>
                     {!notifications.length ? (
-                      <div className="p4-notif-empty">Chưa có thông báo.</div>
+                      <div className="p4-notif-empty">Chưa có thông báo vận hành mới.</div>
                     ) : (
                       <div className="p4-notif-list">
                         {notifications.slice(0, 12).map((n) => (
@@ -364,7 +463,7 @@ function App() {
             <div>
               <strong>Không thể hoàn tất yêu cầu</strong>
               <small>
-                {error} Kiểm tra API tại <code>127.0.0.1:8000</code>.
+                {error} Kiểm tra API backend tại <code>127.0.0.1:8000</code>.
               </small>
             </div>
             <button onClick={() => void loadHubData()}>Thử lại</button>
@@ -427,139 +526,180 @@ function App() {
             <div className="welcome-row">
               <div>
                 <div className="eyebrow">
-                  <span className="eyebrow-line" /> DI CHUYỂN XANH, DỄ DÀNG HƠN
+                  <span className="eyebrow-line" /> DI CHUYỂN XANH THÔNG MINH · VNU-HCM
                 </div>
                 <h1>
-                  Tìm chuyến đi
+                  Khám phá chuyến đi
                   <br />
-                  <em>tiếp theo của bạn.</em>
+                  <em>tiết kiệm &amp; bền vững.</em>
                 </h1>
-                <p>Chọn một Hub để xem xe điện và tình trạng chỗ đỗ trong khuôn viên.</p>
+                <p>
+                  Mạng lưới chia sẻ xe điện thông minh kết nối tất cả các trường thành viên, Ký túc xá và
+                  ga Metro Suối Tiên. Xem xe khả dụng và bãi đỗ thời gian thực.
+                </p>
               </div>
               <div className="welcome-art">
                 <div className="art-sun" />
                 <div className="art-ring ring-one" />
                 <div className="art-ring ring-two" />
-                <div className="art-pin">↗</div>
+                <div className="art-pin">
+                  <IconBike size={20} />
+                </div>
                 <div className="art-caption">
-                  VNU
+                  VNU ECO-ROUTE
                   <br />
-                  <b>GREEN ROUTE</b>
+                  <b>SMART MOBILITY</b>
                 </div>
               </div>
             </div>
 
             <div className="section-heading">
               <div>
-                <span className="section-kicker">MẠNG LƯỚI</span>
-                <h2>Chọn điểm đến</h2>
+                <span className="section-kicker">MẠNG LƯỚI TRẠM SẠC &amp; XE</span>
+                <h2>Chọn trạm Hub gần bạn</h2>
               </div>
-              <span className="hub-count">
-                {hubs.filter((h) => h.active).length} HUB ĐANG HOẠT ĐỘNG
-              </span>
+              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                <input
+                  type="text"
+                  placeholder="Tìm trạm Hub theo tên/khu vực..."
+                  value={hubSearchTerm}
+                  onChange={(e) => setHubSearchTerm(e.target.value)}
+                  style={{
+                    border: "1px solid var(--line)",
+                    borderRadius: "var(--radius-sm)",
+                    padding: "6px 12px",
+                    fontSize: "12.5px",
+                    background: "#fff",
+                    minWidth: "220px",
+                  }}
+                />
+                <span className="hub-count">
+                  {filteredHubs.length} HUB KHẢ DỤNG
+                </span>
+              </div>
             </div>
+
             <div className="hub-grid">
-              {hubs
-                .filter((h) => h.active)
-                .map((hub, index) => (
-                  <button
-                    className={`hub-card ${selectedHub?.id === hub.id ? "selected" : ""}`}
-                    key={hub.id}
-                    onClick={() => setSelectedHubId(hub.id)}
-                  >
-                    <span className="hub-number">0{index + 1}</span>
-                    <span className="hub-card-icon">{index === 0 ? "↗" : "⌂"}</span>
-                    <span className="hub-card-name">{hub.name}</span>
-                    <span className="hub-card-address">{hub.address}</span>
-                    <span className="hub-card-bottom">
-                      <span>
-                        <i className="green-dot" /> {hub.spaces_available_for_return} chỗ đỗ trống
-                      </span>
-                      <b>→</b>
+              {filteredHubs.map((hub, index) => (
+                <button
+                  className={`hub-card ${selectedHub?.id === hub.id ? "selected" : ""}`}
+                  key={hub.id}
+                  onClick={() => setSelectedHubId(hub.id)}
+                >
+                  <span className="hub-number">HUB #{index + 1}</span>
+                  <span className="hub-card-icon">
+                    <IconMapPin size={20} />
+                  </span>
+                  <span className="hub-card-name">{hub.name}</span>
+                  <span className="hub-card-address">{hub.address}</span>
+                  <span className="hub-card-bottom">
+                    <span>
+                      <i className="green-dot" /> <b>{hub.spaces_available_for_return}</b> chỗ trả trống
                     </span>
-                  </button>
-                ))}
-              {!hubs.length && !loading && (
-                <div className="empty-card">Chưa có Hub để hiển thị.</div>
+                    <b>
+                      <IconChevronRight size={18} />
+                    </b>
+                  </span>
+                </button>
+              ))}
+              {!filteredHubs.length && !loading && (
+                <div className="empty-state" style={{ gridColumn: "1 / -1" }}>
+                  <span>
+                    <IconSearch size={28} />
+                  </span>
+                  <strong>Không tìm thấy trạm Hub phù hợp</strong>
+                  <small>Thử thay đổi từ khóa tìm kiếm hoặc kiểm tra kết nối hệ thống.</small>
+                </div>
               )}
             </div>
 
             {selectedHub && (
               <>
-                <div className="selected-hub-row">
+                <div className="selected-hub-row" style={{ marginTop: "36px" }}>
                   <div>
-                    <span className="section-kicker">HUB ĐANG CHỌN</span>
+                    <span className="section-kicker">TRẠM HUB ĐANG XEM</span>
                     <h2>
                       {selectedHub.name}
                       <span className="active-pill">
-                        ● {selectedHub.active ? "Đang hoạt động" : "Ngưng hoạt động"}
+                        ● {selectedHub.active ? "Đang hoạt động" : "Tạm ngưng"}
                       </span>
                     </h2>
                   </div>
-                  <button className="outline-button" onClick={() => void loadHubData()}>
-                    ↻ <span>Làm mới</span>
+                  <button className="outline-button" onClick={() => void loadHubData()} disabled={loading}>
+                    <IconRefresh size={14} className={loading ? "spin-icon" : ""} />
+                    <span>Làm mới</span>
                   </button>
                 </div>
+
                 <div className="student-stats">
                   <div className="student-stat">
-                    <span className="stat-symbol lime">↗</span>
+                    <span className="stat-symbol lime">
+                      <IconBike size={22} />
+                    </span>
                     <div>
-                      <small>Xe khả dụng</small>
+                      <small>Xe sẵn sàng di chuyển</small>
                       <strong>{vehicles.length.toString().padStart(2, "0")}</strong>
                     </div>
-                    <span className="stat-note">Sẵn sàng di chuyển</span>
+                    <span className="stat-note">Pin &gt; 25%</span>
                   </div>
                   <div className="student-stat">
-                    <span className="stat-symbol peach">▤</span>
+                    <span className="stat-symbol peach">
+                      <IconParking size={22} />
+                    </span>
                     <div>
-                      <small>Chỗ nhận xe</small>
+                      <small>Chỗ nhận xe còn trống</small>
                       <strong>
                         {selectedHub.spaces_available_for_return.toString().padStart(2, "0")}
                       </strong>
                     </div>
-                    <span className="stat-note">Còn trống tại Hub</span>
+                    <span className="stat-note">Bãi đỗ Hub</span>
                   </div>
                   <div className="student-stat">
-                    <span className="stat-symbol blue">⌖</span>
+                    <span className="stat-symbol blue">
+                      <IconTrendingUp size={22} />
+                    </span>
                     <div>
-                      <small>Mức sử dụng Hub</small>
+                      <small>Mức sử dụng công suất</small>
                       <strong>
                         {selectedHub.effective_utilization_percent == null
                           ? "N/A"
                           : `${selectedHub.effective_utilization_percent}%`}
                       </strong>
                     </div>
-                    <span className="stat-note">Đã gồm chỗ đặt trước</span>
+                    <span className="stat-note">Gồm xe &amp; đặt chỗ</span>
                   </div>
                 </div>
 
                 <div className="content-panel student-panel">
                   <div className="panel-heading">
                     <div>
-                      <span className="section-kicker">TÀI NGUYÊN HUB</span>
-                      <h2>{tab === "vehicles" ? "Xe khả dụng" : "Sơ đồ chỗ đỗ"}</h2>
+                      <span className="section-kicker">TÀI NGUYÊN CHI TIẾT</span>
+                      <h2>{tab === "vehicles" ? "Danh sách xe tại trạm" : "Sơ đồ bãi đỗ thông minh"}</h2>
                     </div>
                     <div className="tab-switch">
                       <button
                         className={tab === "vehicles" ? "current" : ""}
                         onClick={() => setTab("vehicles")}
                       >
-                        Xe điện
+                        Xe điện ({vehicles.length})
                       </button>
                       <button
                         className={tab === "parking" ? "current" : ""}
                         onClick={() => setTab("parking")}
                       >
-                        Chỗ đỗ
+                        Chỗ đỗ ({parking?.spaces.length ?? 0})
                       </button>
                     </div>
                   </div>
                   {loading ? (
                     <div className="loading-state">
-                      <span className="spinner" /> Đang tải dữ liệu Hub…
+                      <span className="spinner" /> Đang cập nhật dữ liệu trạm…
                     </div>
                   ) : tab === "vehicles" ? (
-                    <VehicleTable vehicles={vehicles} student />
+                    <VehicleTable
+                      vehicles={vehicles}
+                      student
+                    />
                   ) : (
                     <ParkingGrid response={parking} />
                   )}
@@ -574,19 +714,38 @@ function App() {
             <div className="operator-title-row">
               <div>
                 <div className="eyebrow">
-                  <span className="eyebrow-line" /> P1 MOBILITY DOMAIN · RESOURCE MAINTENANCE
+                  <span className="eyebrow-line" /> P1 MOBILITY DOMAIN · TÀI NGUYÊN HẠ TẦNG
                 </div>
                 <h1>
-                  Bảo trì <em>tài nguyên P1.</em>
+                  Bảo trì <em>tài nguyên trạm &amp; xe.</em>
                 </h1>
                 <p>
-                  Quản lý trực tiếp trạng thái bảo trì phương tiện và khóa/mở chỗ đỗ thuộc phân hệ
-                  P1 Mobility.
+                  Chuyển đổi trạng thái phương tiện (Available / Maintenance) và khóa bảo trì các slot chỗ đỗ
+                  thuộc hạ tầng phân hệ P1 Mobility.
                 </p>
               </div>
-              <div className="date-chip">
-                <span>◷</span> P1 STATUS{" "}
-                <b>
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  padding: "8px 14px",
+                  background: "#fff",
+                  border: "1px solid var(--line)",
+                  borderRadius: "var(--radius-sm)",
+                  fontSize: "12px",
+                  fontFamily: "var(--font-mono)",
+                }}
+              >
+                <span>
+                  <IconWrench size={14} style={{ display: "inline-block", verticalAlign: "-2px" }} />
+                </span>
+                TRẠNG THÁI P1:{" "}
+                <b
+                  style={{
+                    color: hubs.some((hub) => hub.capacity_warning) ? "#d97706" : "#059669",
+                  }}
+                >
                   <i
                     className={
                       hubs.some((hub) => hub.capacity_warning) ? "orange-dot" : "green-dot"
@@ -598,13 +757,15 @@ function App() {
             </div>
 
             {selectedHub && (
-              <section className="content-panel resource-panel">
+              <section className="content-panel" style={{ padding: "24px", marginTop: "20px" }}>
                 <div className="panel-heading">
                   <div>
                     <span className="section-kicker">RESOURCE MANAGEMENT (P1)</span>
                     <h2>
                       {selectedHub.name}
-                      <span className="resource-subtitle">Xe và hạ tầng chỗ đỗ</span>
+                      <span style={{ fontSize: "13px", fontWeight: "400", color: "var(--muted)", marginLeft: "12px" }}>
+                        Quản lý đội xe và cổng sạc bãi đỗ
+                      </span>
                     </h2>
                   </div>
                   <select
@@ -612,6 +773,14 @@ function App() {
                     value={selectedHub.id}
                     onChange={(e) => setSelectedHubId(e.target.value)}
                     aria-label="Chọn Hub"
+                    style={{
+                      border: "1px solid var(--line)",
+                      background: "#fff",
+                      padding: "8px 14px",
+                      borderRadius: "var(--radius-sm)",
+                      fontSize: "13px",
+                      fontWeight: "500",
+                    }}
                   >
                     {hubs.map((hub) => (
                       <option value={hub.id} key={hub.id}>
@@ -620,26 +789,53 @@ function App() {
                     ))}
                   </select>
                 </div>
-                <div className="resource-columns">
+
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(400px, 1fr))",
+                    gap: "24px",
+                  }}
+                >
                   <div>
-                    <div className="table-title">
-                      <strong>PHƯƠNG TIỆN</strong>
-                      <span>{vehicles.length} tài nguyên</span>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: "12px",
+                        fontSize: "12px",
+                        fontWeight: "600",
+                        fontFamily: "var(--font-mono)",
+                        color: "var(--muted)",
+                      }}
+                    >
+                      <span>DANH SÁCH XE ({vehicles.length})</span>
                     </div>
                     <VehicleTable
                       vehicles={vehicles}
-                      onMaintenance={updateVehicle}
+                      onMaintenance={requestVehicleMaintenance}
                       busyKey={busyKey}
                     />
                   </div>
                   <div>
-                    <div className="table-title">
-                      <strong>CHỖ ĐỖ</strong>
-                      <span>{parking?.spaces.length ?? 0} vị trí</span>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: "12px",
+                        fontSize: "12px",
+                        fontWeight: "600",
+                        fontFamily: "var(--font-mono)",
+                        color: "var(--muted)",
+                      }}
+                    >
+                      <span>VỊ TRÍ CHỖ ĐỖ ({parking?.spaces.length ?? 0})</span>
                     </div>
                     <SpaceTable
                       spaces={parking?.spaces ?? []}
-                      onMaintenance={updateSpace}
+                      onMaintenance={requestSpaceMaintenance}
                       busyKey={busyKey}
                     />
                   </div>
@@ -649,10 +845,43 @@ function App() {
           </section>
         )}
 
+        {/* Maintenance Confirmation Dialog */}
+        <ConfirmDialog
+          open={maintenanceModal !== null}
+          title={
+            maintenanceModal?.type === "vehicle"
+              ? `Chuyển trạng thái xe ${maintenanceModal.vehicle.id}`
+              : `Khóa / Mở vị trí ${maintenanceModal?.spaceId}`
+          }
+          description={
+            maintenanceModal?.type === "vehicle"
+              ? `Xác nhận chuyển trạng thái xe sang "${maintenanceModal.nextStatus}". Vui lòng nhập lý do/ghi chú kỹ thuật bên dưới:`
+              : `Xác nhận cập nhật vị trí chỗ đỗ sang "${maintenanceModal?.nextStatus}". Nhập lý do thực hiện:`
+          }
+          confirmLabel="Lưu trạng thái"
+          onCancel={() => setMaintenanceModal(null)}
+          onConfirm={() => void submitMaintenanceModal()}
+          busy={Boolean(busyKey)}
+        >
+          <div className="p4-field" style={{ marginTop: "12px" }}>
+            <label>GHI CHÚ / LÝ DO BẢO TRÌ</label>
+            <input
+              type="text"
+              value={maintenanceNote}
+              onChange={(e) => setMaintenanceNote(e.target.value)}
+              placeholder="Nhập ghi chú kỹ thuật..."
+              autoFocus
+            />
+          </div>
+        </ConfirmDialog>
+
+        {/* Toast Alert */}
+        <ToastAlert message={toast} onClose={() => setToast("")} />
+
         <footer className="footer">
-          <span>© 2026 SMART E-MOBILITY HUB</span>
+          <span>© 2026 SMART E-MOBILITY HUB · ĐHQG-HCM</span>
           <span>
-            VNU-HCM <i /> P1 MOBILITY · P4 OPERATIONS &amp; WHAT-IF SIMULATION
+            P1 MOBILITY CORE <i /> P4 OPERATIONS CONTROL &amp; WHAT-IF SIMULATION
           </span>
         </footer>
       </main>
@@ -674,12 +903,14 @@ function VehicleTable({
   if (!vehicles.length) {
     return (
       <div className="empty-state">
-        <span>⌕</span>
-        <strong>Chưa có xe phù hợp</strong>
+        <span>
+          <IconBike size={28} />
+        </span>
+        <strong>Chưa có xe khả dụng</strong>
         <small>
           {student
-            ? "Hub hiện không có xe đủ điều kiện (Available và pin trên 25%)."
-            : "Không tìm thấy phương tiện tại Hub này."}
+            ? "Trạm hiện không có xe đủ điều kiện (Available và mức pin trên 25%)."
+            : "Không tìm thấy phương tiện tại trạm này."}
         </small>
       </div>
     );
@@ -690,7 +921,7 @@ function VehicleTable({
         <thead>
           <tr>
             <th>PHƯƠNG TIỆN</th>
-            <th>PIN</th>
+            <th>MỨC PIN</th>
             <th>TRẠNG THÁI</th>
             {!student && <th>THAO TÁC</th>}
           </tr>
@@ -699,23 +930,23 @@ function VehicleTable({
           {vehicles.map((vehicle) => (
             <tr key={vehicle.id}>
               <td>
-                <span className="vehicle-icon">{vehicle.type === "BIKE" ? "♧" : "⚡"}</span>
+                <span className="vehicle-icon">
+                  {vehicle.type === "BIKE" ? <IconBike size={18} /> : <IconZap size={18} />}
+                </span>
                 <span className="vehicle-name">
                   <strong>{vehicle.id}</strong>
                   <small>
                     {vehicle.type === "BIKE" ? "Xe đạp điện" : "Xe máy điện"}
                     {vehicle.parking_space_id
-                      ? ` · ${vehicle.parking_space_id.split("-").at(-1)}`
+                      ? ` · Ô ${vehicle.parking_space_id.split("-").pop() || vehicle.parking_space_id}`
                       : ""}
                   </small>
                 </span>
               </td>
               <td>
                 <span className={`battery ${vehicle.low_battery ? "low" : ""}`}>
-                  <span className="battery-shell">
-                    <i style={{ width: `${vehicle.battery_percent}%` }} />
-                  </span>
-                  {vehicle.battery_percent}%
+                  <IconBattery percent={vehicle.battery_percent} isLow={vehicle.low_battery} size={20} />
+                  <span>{vehicle.battery_percent}%</span>
                 </span>
               </td>
               <td>
@@ -725,7 +956,7 @@ function VehicleTable({
                       ? "good"
                       : vehicle.status === "Maintenance"
                         ? "muted"
-                        : "neutral"
+                        : "warn"
                   }`}
                 >
                   <i />
@@ -750,7 +981,7 @@ function VehicleTable({
                           : "Bảo trì"}
                     </button>
                   ) : (
-                    <span className="no-action">—</span>
+                    <span style={{ color: "var(--muted-light)" }}>—</span>
                   )}
                 </td>
               )}
@@ -773,10 +1004,10 @@ function SpaceTable({
 }) {
   return (
     <div className="table-scroll">
-      <table className="data-table space-table">
+      <table className="data-table">
         <thead>
           <tr>
-            <th>VỊ TRÍ</th>
+            <th>VỊ TRÍ Ô</th>
             <th>TRẠNG THÁI</th>
             <th>THAO TÁC</th>
           </tr>
@@ -785,9 +1016,11 @@ function SpaceTable({
           {spaces.map((space) => (
             <tr key={space.id}>
               <td>
-                <span className="space-icon">▦</span>
+                <span className="space-icon">
+                  <IconParking size={16} />
+                </span>
                 <span className="vehicle-name">
-                  <strong>{space.id.split("-").at(-1)}</strong>
+                  <strong>Ô {space.id ? (space.id.split("-").pop() || space.id) : "—"}</strong>
                   <small>{space.kind}</small>
                 </span>
               </td>
@@ -798,7 +1031,7 @@ function SpaceTable({
                       ? "good"
                       : space.status === "Unavailable"
                         ? "muted"
-                        : "neutral"
+                        : "warn"
                   }`}
                 >
                   <i />
@@ -818,10 +1051,10 @@ function SpaceTable({
                       ? "Đang lưu…"
                       : space.status === "Unavailable"
                         ? "Mở lại"
-                        : "Bảo trì"}
+                        : "Khóa bảo trì"}
                   </button>
                 ) : (
-                  <span className="no-action">—</span>
+                  <span style={{ color: "var(--muted-light)" }}>—</span>
                 )}
               </td>
             </tr>
@@ -833,46 +1066,64 @@ function SpaceTable({
 }
 
 function ParkingGrid({ response }: { response: ParkingResponse | null }) {
-  if (!response) return <div className="empty-state">Không có dữ liệu chỗ đỗ.</div>;
+  if (!response) {
+    return (
+      <div className="empty-state">
+        <span>
+          <IconParking size={28} />
+        </span>
+        <strong>Không có dữ liệu chỗ đỗ</strong>
+        <small>Vui lòng làm mới hoặc chọn trạm Hub khác.</small>
+      </div>
+    );
+  }
+
   const legend = ["Available", "Reserved", "Occupied", "Unavailable"] as const;
+
   return (
     <div className="parking-layout">
       <div className="parking-map">
         <div className="parking-map-header">
           <span>
-            ZONE A <b>· TẦNG TRỆT</b>
+            ZONE A <b>· SƠ ĐỒ ĐỖ XE &amp; CỔNG SẠC</b>
           </span>
           <span className="map-live">
-            <i className="green-dot" /> LIVE
+            <span className="live-dot" style={{ width: "6px", height: "6px" }} />
+            TRỰC TIẾP
           </span>
         </div>
         <div className="parking-spaces">
-          {response.spaces.map((space) => (
-            <div
-              key={space.id}
-              className={`parking-space ${space.status.toLowerCase()}`}
-              title={`${space.id}: ${space.status}`}
-            >
-              <small>{space.id.split("-").at(-1)}</small>
-              <strong>
-                {space.status === "Occupied"
-                  ? "⚡"
-                  : space.status === "Reserved"
-                    ? "◷"
-                    : space.status === "Unavailable"
-                      ? "×"
-                      : "·"}
-              </strong>
-            </div>
-          ))}
+          {response.spaces.map((space) => {
+            const st = space.status.toLowerCase();
+            return (
+              <div
+                key={space.id}
+                className={`parking-space ${st}`}
+                title={`Vị trí ${space.id}: ${space.status} (${space.kind})`}
+              >
+                <small>{space.id ? (space.id.split("-").pop() || space.id) : "—"}</small>
+                <strong>
+                  {space.status === "Occupied" ? (
+                    <IconZap size={14} />
+                  ) : space.status === "Reserved" ? (
+                    <IconClock size={14} />
+                  ) : space.status === "Unavailable" ? (
+                    <IconWrench size={14} />
+                  ) : (
+                    "•"
+                  )}
+                </strong>
+              </div>
+            );
+          })}
         </div>
         <div className="parking-map-footer">
-          <span>← LỐI VÀO</span>
-          <span>HUB {response.hub_id.replace("HUB_", "")}</span>
+          <span>← LỐI VÀO TRẠM</span>
+          <span>TRẠM {response.hub_id.replace("HUB_", "")}</span>
         </div>
       </div>
       <div className="parking-legend">
-        <span className="section-kicker">TÌNH TRẠNG CHỖ ĐỖ</span>
+        <span className="section-kicker">TRẠNG THÁI Ô ĐỖ</span>
         {legend.map((state) => (
           <div className="legend-row" key={state}>
             <i className={`legend-square ${state.toLowerCase()}`} />
@@ -880,10 +1131,10 @@ function ParkingGrid({ response }: { response: ParkingResponse | null }) {
               {state === "Available"
                 ? "Còn trống"
                 : state === "Reserved"
-                  ? "Đã giữ chỗ"
+                  ? "Đã đặt chỗ"
                   : state === "Occupied"
                     ? "Đang sử dụng"
-                    : "Bảo trì"}
+                    : "Đang bảo trì"}
             </span>
             <strong>{response.counts[state] ?? 0}</strong>
           </div>

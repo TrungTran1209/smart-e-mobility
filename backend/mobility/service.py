@@ -144,6 +144,7 @@ def update_vehicle_status(vehicle_id: str, target_status_str: str, note: str) ->
         )
 
     vehicle.status = target
+    repository.persist_vehicle(vehicle)
     warning = (
         "Low battery; vehicle is not rentable"
         if target == VehicleStatus.AVAILABLE and vehicle.battery_percent <= 25
@@ -176,5 +177,6 @@ def update_parking_status(space_id: str, target_status_str: str, note: str) -> d
         )
 
     space.status = target
+    repository.persist_space(space)
     return {"space": space.model_dump(), "capacity": capacity_metrics(space.hub_id), "note": note}
 

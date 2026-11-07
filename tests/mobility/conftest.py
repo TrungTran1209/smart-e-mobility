@@ -19,5 +19,8 @@ def client(monkeypatch):
     monkeypatch.setattr(mobility_api, "hubs", fresh_hubs)
     monkeypatch.setattr(mobility_api, "vehicles", fresh_vehicles)
     monkeypatch.setattr(mobility_api, "spaces", fresh_spaces)
-    with TestClient(mobility_api.app) as test_client:
+    with TestClient(
+        mobility_api.app,
+        headers={"X-Actor-Id": "OP-TEST", "X-Actor-Role": "OPERATOR"},
+    ) as test_client:
         yield test_client

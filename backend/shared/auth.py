@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 from typing import Callable, Optional
+from urllib.parse import unquote
 
 from fastapi import Depends, Header, HTTPException, status
 
@@ -19,9 +20,11 @@ class ActorRole(str, Enum):
 
 ROLE_PERMISSIONS: dict[ActorRole, set[str]] = {
     ActorRole.ANONYMOUS: set(),
-    ActorRole.STUDENT: set(),
+    ActorRole.STUDENT: {"mobility:read"},
     ActorRole.EXTERNAL_SYSTEM: {"incident:ingest"},
     ActorRole.OPERATOR: {
+        "mobility:read",
+        "mobility:write",
         "operations:read",
         "incident:read",
         "incident:write",
@@ -33,6 +36,8 @@ ROLE_PERMISSIONS: dict[ActorRole, set[str]] = {
         "audit:read",
     },
     ActorRole.SUPERVISOR: {
+        "mobility:read",
+        "mobility:write",
         "operations:read",
         "incident:read",
         "incident:write",
@@ -68,11 +73,11 @@ def get_actor_context(
     x_actor_role: Optional[str] = Header(default=None, alias="X-Actor-Role"),
 ) -> ActorContext:
     """Resolve authenticated actor from request headers (MVP RBAC contract)."""
-    raw_role = (x_actor_role or "SUPERVISOR").strip().upper()
+    raw_role = (x_actor_role or "ANONYMOUS").strip().upper()
     if raw_role in {"NONE", "UNAUTHENTICATED", "ANONYMOUS"}:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required to access P4 Operations & Simulation.",
+            detail="Authentication required to access protected resources.",
         )
 
     try:
@@ -103,7 +108,7 @@ def get_actor_context(
     )
     return ActorContext(
         actor_id=(x_actor_id or default_id).strip(),
-        actor_name=(x_actor_name or default_name).strip(),
+        actor_name=unquote(x_actor_name or default_name).strip(),
         role=role,
     )
 

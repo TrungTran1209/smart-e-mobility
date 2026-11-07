@@ -46,6 +46,7 @@ uvicorn backend.main:app --reload
 
 #### Cấu hình Cơ sở dữ liệu (PostgreSQL / SQLite Fallback)
 - Mặc định khi chạy local không cấu hình biến môi trường, P4 tự động khởi tạo SQLite tại `database/smart_emobility_p4.db` và nạp dữ liệu mẫu ban đầu.
+- P1 lưu trạng thái Hub / xe / chỗ đỗ trong SQLite tại `database/p1_mobility.db`; có thể đổi vị trí bằng biến `P1_DATABASE_PATH`. Seed P1 chỉ được nạp khi database này chưa có dữ liệu.
 - Để kết nối **PostgreSQL**, đặt biến `DATABASE_URL` và chạy script DDL tại [`database/migrations/001_p4_operations_simulation.sql`](./database/migrations/001_p4_operations_simulation.sql):
 
 ```powershell

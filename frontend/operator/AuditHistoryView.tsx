@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { AuditLogItem, operationsApi } from "../src/api";
 import { formatDateTime } from "../shared/P4Primitives";
+import { IconRefresh } from "../shared/Icons";
 
 export function AuditHistoryView() {
   const [logs, setLogs] = useState<AuditLogItem[]>([]);
@@ -52,7 +53,8 @@ export function AuditHistoryView() {
           </p>
         </div>
         <button className="outline-button" onClick={() => void loadLogs()} disabled={loading}>
-          ↻ Làm mới ({logs.length})
+          <IconRefresh size={14} className={loading ? "spin-icon" : ""} />
+          <span>Làm mới ({logs.length})</span>
         </button>
       </div>
 

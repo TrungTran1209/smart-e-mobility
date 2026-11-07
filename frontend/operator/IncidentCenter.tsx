@@ -12,6 +12,14 @@ import {
   SeverityBadge,
   StatusBadge,
 } from "../shared/P4Primitives";
+import {
+  IconAlertTriangle,
+  IconCheck,
+  IconClock,
+  IconSearch,
+  IconX,
+  IconZap,
+} from "../shared/Icons";
 
 type Props = {
   initialIncidentId?: string | null;
@@ -288,7 +296,7 @@ export function IncidentCenter({ initialIncidentId, onClearInitialIncident }: Pr
         </div>
         <div className="p4-header-actions">
           <button className="outline-button" onClick={() => setEventOpen(true)}>
-            ⚡ Nhận Event P1/P3/IoT
+            <IconZap size={15} /> Nhận Event P1/P3/IoT
           </button>
           <button className="p4-primary-btn" onClick={() => setCreateOpen(true)}>
             + Tạo Incident thủ công

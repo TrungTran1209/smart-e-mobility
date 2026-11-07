@@ -10,6 +10,14 @@ import {
   SourceFreshnessBar,
   StatusBadge,
 } from "../shared/P4Primitives";
+import {
+  IconAlertTriangle,
+  IconRedistribute,
+  IconX,
+  IconSearch,
+  IconWrench,
+  IconMapPin,
+} from "../shared/Icons";
 
 type Props = {
   onOpenIncident: (incidentId?: string) => void;
@@ -94,10 +102,10 @@ export function NetworkDashboard({
         </div>
         <div className="p4-header-actions">
           <button className="outline-button" onClick={() => onOpenIncident()}>
-            ⚠ Sự cố ({sum?.open_incidents ?? "—"})
+            <IconAlertTriangle size={15} /> Sự cố ({sum?.open_incidents ?? "—"})
           </button>
           <button className="p4-primary-btn" onClick={onOpenRedistribution}>
-            ⇄ Đề xuất điều phối xe
+            <IconRedistribute size={15} /> Đề xuất điều phối xe
           </button>
         </div>
       </div>
@@ -109,11 +117,11 @@ export function NetworkDashboard({
         loading={loading}
       />
 
-      {data && data.data_quality_warnings.length > 0 && (
+      {data && (data.data_quality_warnings?.length ?? 0) > 0 && (
         <div className="p4-banner warn">
           <strong>Cảnh báo nguồn dữ liệu / Data Quality:</strong>
           <ul>
-            {data.data_quality_warnings.map((w, idx) => (
+            {(data.data_quality_warnings ?? []).map((w, idx) => (
               <li key={idx}>{w}</li>
             ))}
           </ul>
@@ -190,7 +198,7 @@ export function NetworkDashboard({
               setSeverityFilter("ALL");
             }}
           >
-            × Xóa bộ lọc
+            <IconX size={14} /> Xóa bộ lọc
           </button>
         )}
       </div>
@@ -278,7 +286,7 @@ export function NetworkDashboard({
           </div>
           <div className="summary-foot">
             {charging
-              ? `Sessions: ${charging.active_sessions} active · Queue: ${charging.priority_queue.queued_count} xe (chờ tối đa ${charging.priority_queue.max_estimated_wait_minutes}p)`
+              ? `Sessions: ${charging.active_sessions ?? 0} active · Queue: ${charging.priority_queue?.queued_count ?? 0} xe (chờ tối đa ${charging.priority_queue?.max_estimated_wait_minutes ?? 0}p)`
               : "Nguồn P3 Charging không khả dụng (không hiển thị 0 giả)"}
           </div>
           <span className="summary-glyph green">⚡</span>
@@ -289,8 +297,8 @@ export function NetworkDashboard({
           <div className="summary-value">
             {demand ? (
               <>
-                {demand.forecast_demand_60m}
-                <span> dự báo mượn · {demand.expected_returns_60m} trả</span>
+                {demand.forecast_demand_60m ?? 0}
+                <span> dự báo mượn · {demand.expected_returns_60m ?? 0} trả</span>
               </>
             ) : (
               <span className="p4-unavail-text">Unavailable</span>
@@ -298,7 +306,7 @@ export function NetworkDashboard({
           </div>
           <div className="summary-foot">
             {demand
-              ? `Reservations đang giữ: ${demand.active_reservations} · Chuyến đang chạy: ${demand.active_trips}`
+              ? `Reservations đang giữ: ${demand.active_reservations ?? 0} · Chuyến đang chạy: ${demand.active_trips ?? 0}`
               : "Nguồn P2 Demand không khả dụng"}
           </div>
           <span className="summary-glyph orange">◷</span>
@@ -309,7 +317,7 @@ export function NetworkDashboard({
           <div className="summary-value">
             {sum ? (
               <>
-                {sum.open_incidents}
+                {sum.open_incidents ?? 0}
                 <span> sự cố mở · {sum.capacity_warnings ?? "—"} Hub ≥80%</span>
               </>
             ) : (
@@ -318,7 +326,7 @@ export function NetworkDashboard({
           </div>
           <div className="summary-foot">
             {sum
-              ? `CRIT: ${sum.open_incidents_by_severity["CRITICAL"] ?? 0} · HIGH: ${sum.open_incidents_by_severity["HIGH"] ?? 0} · MED: ${sum.open_incidents_by_severity["MEDIUM"] ?? 0} · LOW: ${sum.open_incidents_by_severity["LOW"] ?? 0}`
+              ? `CRIT: ${sum.open_incidents_by_severity?.["CRITICAL"] ?? 0} · HIGH: ${sum.open_incidents_by_severity?.["HIGH"] ?? 0} · MED: ${sum.open_incidents_by_severity?.["MEDIUM"] ?? 0} · LOW: ${sum.open_incidents_by_severity?.["LOW"] ?? 0}`
               : "Đang tải sự cố…"}
           </div>
           <span className="summary-glyph red">!</span>
@@ -331,7 +339,7 @@ export function NetworkDashboard({
           <div className="panel-heading">
             <div>
               <span className="section-kicker">HUB OPERATIONAL MATRIX</span>
-              <h2>Trạng thái vận hành các Hub ({data?.hubs.length ?? 0})</h2>
+              <h2>Trạng thái vận hành các Hub ({data?.hubs?.length ?? 0})</h2>
             </div>
             <span className="unit-label">NHẤN VÀO HUB ĐỂ XEM CHI TIẾT</span>
           </div>
@@ -340,7 +348,7 @@ export function NetworkDashboard({
             <div className="loading-state">
               <span className="spinner" /> Đang tải dữ liệu mạng lưới…
             </div>
-          ) : !data?.hubs.length ? (
+          ) : !(data?.hubs?.length) ? (
             <div className="empty-state">
               <span>⌖</span>
               <strong>Không có Hub phù hợp bộ lọc</strong>
@@ -362,7 +370,7 @@ export function NetworkDashboard({
                   </tr>
                 </thead>
                 <tbody>
-                  {data.hubs.map((hub) => (
+                  {(data?.hubs ?? []).map((hub) => (
                     <tr
                       key={hub.hub_id}
                       className="p4-clickable-row"
@@ -451,9 +459,9 @@ export function NetworkDashboard({
               <span className="section-kicker">PRIORITY ALERTS</span>
               <h2>Cảnh báo ưu tiên</h2>
             </div>
-            <span className="alert-count">{data?.priority_alerts.length ?? 0}</span>
+            <span className="alert-count">{data?.priority_alerts?.length ?? 0}</span>
           </div>
-          {!data?.priority_alerts.length ? (
+          {!(data?.priority_alerts?.length) ? (
             <div className="all-clear">
               <span>✓</span>
               <strong>Không có cảnh báo theo bộ lọc</strong>
@@ -461,7 +469,7 @@ export function NetworkDashboard({
             </div>
           ) : (
             <div className="p4-alert-list">
-              {data.priority_alerts.map((alert) => (
+              {(data?.priority_alerts ?? []).map((alert) => (
                 <button
                   key={alert.alert_id}
                   className="p4-alert-card"
@@ -493,10 +501,10 @@ export function NetworkDashboard({
           <div className="panel-heading">
             <div>
               <span className="section-kicker">LOW BATTERY WATCHLIST (≤ 25%)</span>
-              <h2>Phương tiện pin yếu cần sạc ({data?.low_battery_vehicles.length ?? 0})</h2>
+              <h2>Phương tiện pin yếu cần sạc ({data?.low_battery_vehicles?.length ?? 0})</h2>
             </div>
           </div>
-          {!data?.low_battery_vehicles.length ? (
+          {!(data?.low_battery_vehicles?.length) ? (
             <div className="empty-state" style={{ padding: "20px" }}>
               <small>Không có xe pin yếu trong phạm vi đang lọc.</small>
             </div>
@@ -512,7 +520,7 @@ export function NetworkDashboard({
                   </tr>
                 </thead>
                 <tbody>
-                  {data.low_battery_vehicles.map((v) => (
+                  {(data?.low_battery_vehicles ?? []).map((v) => (
                     <tr key={v.id}>
                       <td>
                         <strong>{v.id}</strong> <small>({v.type})</small>

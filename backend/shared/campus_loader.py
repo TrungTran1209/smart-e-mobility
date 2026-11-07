@@ -35,5 +35,6 @@ def load_campus_demo_extension() -> bool:
         p1_repo.spaces[space_item["id"]] = ParkingSpace(**space_item)
     for vehicle_item in data.get("vehicles", []):
         p1_repo.vehicles[vehicle_item["id"]] = Vehicle(**vehicle_item)
+    p1_repo.persist_all()
     return True
 

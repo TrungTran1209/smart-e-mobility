@@ -53,6 +53,9 @@ def p4_client(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(sim_router, "simulation_service", SimulationService())
 
     app = create_app()
-    with TestClient(app) as client:
+    with TestClient(
+        app,
+        headers={"X-Actor-Id": "OP-TEST", "X-Actor-Role": "OPERATOR"},
+    ) as client:
         yield client
 

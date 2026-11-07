@@ -9,6 +9,14 @@ import {
   TransferItemStatusType,
 } from "../src/api";
 import { ConfirmDialog, formatDateTime, StatusBadge } from "../shared/P4Primitives";
+import {
+  IconAlertTriangle,
+  IconCheck,
+  IconClock,
+  IconRefresh,
+  IconTruck,
+  IconX,
+} from "../shared/Icons";
 
 type Props = {
   initialPlanId?: string | null;
@@ -378,7 +386,8 @@ export function RedistributionView({ initialPlanId, onClearInitialPlan }: Props)
                 onClick={() => void runAnalysis()}
                 disabled={recLoading}
               >
-                {recLoading ? "Đang tính toán…" : "↻ Phân tích mất cân bằng"}
+                <IconRefresh size={14} className={recLoading ? "spin-icon" : ""} />
+                {recLoading ? "Đang tính toán…" : "Phân tích mất cân bằng"}
               </button>
               <button className="outline-button" onClick={() => setManualOpen(true)}>
                 + Tạo Kế hoạch tùy chỉnh
