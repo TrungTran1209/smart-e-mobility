@@ -471,7 +471,7 @@ flowchart LR
 
 ## 3.3. Phân hệ 3: Quản lý & Điều phối Sạc thông minh (Chủ trì: Thành viên P3)
 
-### 3.3.1. Sơ đồ Ca sử dụng Phân hệ 3 (Khôi phục chuẩn xác từ tài liệu Word đặc tả của nhóm)
+### 3.3.1. Sơ đồ Ca sử dụng Phân hệ 3 
 
 ```mermaid
 flowchart LR
