@@ -464,7 +464,7 @@ flowchart LR
   5. Hệ thống ghi nhận mức pin xe thực tế từ cảm biến IoT.
   6. Hệ thống kiểm tra pin:
      - Nếu `Battery ≤ 25%`: Dịch vụ Tự động Background kích hoạt sạc ưu tiên (`NIFR-CHG-04`).
-     - Nếu `Battery > 25%`: Hệ thống đưa xe về trạng thái `Available` sẵn sàng cho lượt thuê mới.
+     - Nếu `Battery > 25%`: Hệ thống đưa xe về trạng thái `Available` sẵn sàng cho lượt thuê mới (trừ khi xe có lịch đặt sắp tới hoặc được Operator chủ động bấm sạc bổ sung).
   7. Hiển thị thông báo hoàn tất chuyến đi cho sinh viên.
 
 ---
