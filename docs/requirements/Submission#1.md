@@ -542,65 +542,115 @@ flowchart LR
 
 ### 3.3.2. Kịch bản chi tiết: UC-CHG-01 — Gửi yêu cầu sạc phương tiện (Submit Charging Request)
 - **Mã Use Case:** `UC-CHG-01`
-- **Tác nhân chính (Primary Actor):** Sinh viên (`Student` — kế thừa chung cho cả xe dùng chung và xe cá nhân).
+- **Tác nhân chính (Primary Actor):** Sinh viên (`Student` — kế thừa chung cho cả Sinh viên đi xe cá nhân và Sinh viên đi xe dùng chung).
 - **Tác nhân phụ / Hệ thống hỗ trợ (Secondary Actors):**
-  - *Dịch vụ Tự động Background (`Automated Background Worker`):* Thực thi thuật toán lập lịch sạc thông minh `SortKey` theo chu kỳ 1 phút.
-  - *Cảm biến IoT (`IoT Telemetry Simulator`):* Đo và truyền mức pin thực tế của xe.
-  - *Hệ thống CSDL (`Database System`):* Lưu trữ trạng thái phiên sạc (`Active` hoặc `Queued`).
-- **Mô tả ngắn gọn:** Sinh viên gửi yêu cầu sạc tức thời cho xe tại Hub; nếu có cổng trống thì cấp sạc ngay, nếu hết cổng trống thì tự động mở rộng (`<<extend>>`) đưa vào Hàng đợi ưu tiên.
-- **Tiền điều kiện:** Sinh viên đã đăng nhập; xe đang đỗ tại Hub và có mức pin < 100%.
-- **Hậu điều kiện:** Phiên sạc chuyển sang `Active` (nếu có cổng sạc trống) hoặc chuyển sang `Queued` trong Hàng đợi ưu tiên.
+  - *Dịch vụ Tự động Background (`Automated Background Worker`):* Thực thi thuật toán lập lịch sạc thông minh `SortKey` theo chu kỳ 1 phút (`NIFR-CHG-01`).
+  - *Cảm biến IoT (`IoT Telemetry Simulator`):* Đo và truyền mức pin thực tế của phương tiện.
+  - *Hệ thống CSDL (`Database System`):* Lưu trữ trạng thái phiên sạc (`Active` hoặc `Queued`) và trạng thái cổng sạc.
+- **Mô tả ngắn gọn:** Sinh viên chủ động gửi yêu cầu sạc điện tức thời cho phương tiện đang đỗ tại một Mobility Hub (xe điện cá nhân cần sạc trực tiếp không đặt lịch trước, hoặc xe dùng chung đang được sinh viên tạm dừng giữa hành trình để nạp thêm pin); hệ thống kiểm tra bể cổng sạc khả dụng (Available Pool) và thực thi lập lịch thông minh để cấp cổng sạc ngay hoặc mở rộng (`<<extend>>`) xếp vào Hàng đợi ưu tiên (Priority Queue).
+- **Tiền điều kiện:**
+  1. Sinh viên đã đăng nhập vào hệ thống.
+  2. Phương tiện đang đỗ tại Mobility Hub và không ở trạng thái `Maintenance`.
+  3. Mức pin hiện tại của phương tiện `< 100%` (áp dụng cho mọi mức pin dưới 100%, không giới hạn ở ngưỡng 25%).
+- **Hậu điều kiện:**
+  - *Thành công:* Yêu cầu sạc được ghi nhận. Nếu Hub còn cổng trong Available Pool và hàng đợi trống, phiên sạc chuyển sang `Active` và cổng sạc chuyển sang `In use`. Nếu hết cổng trống, yêu cầu chuyển sang `Queued` tại đúng vị trí ưu tiên trong Priority Queue.
+  - *Thất bại:* Hệ thống giữ nguyên trạng thái ban đầu và thông báo lỗi.
 - **Quan hệ Use Case:** `<<include>>` Lập lịch và phân bổ cổng sạc thông minh; `<<extend>>` Xếp yêu cầu vào hàng đợi ưu tiên.
 - **Luồng sự kiện chính:**
-  1. Sinh viên chọn trạm Hub và phương tiện cần sạc.
-  2. Hệ thống kiểm tra số cổng sạc sẵn sàng và hiển thị pin hiện tại.
-  3. Sinh viên nhấn "Gửi yêu cầu sạc".
-  4. Hệ thống thực thi `<<include>>` Lập lịch và phân bổ cổng sạc thông minh: phát hiện Hub còn cổng sạc trống trong Available Pool và hàng đợi đang rỗng.
-  5. Hệ thống gán cổng sạc cho xe, chuyển cổng sang `In use` và kích hoạt phiên sạc `Active`.
-  6. Hiển thị thông báo mã cổng sạc và thời gian sạc đầy dự kiến.
+  1. Sinh viên chọn Mobility Hub hiện tại và chọn phương tiện cần sạc (xe điện cá nhân đang đỗ tại Hub, hoặc xe dùng chung đang được sinh viên giữ và tạm dừng giữa hành trình).
+  2. Hệ thống kiểm tra trạng thái các cổng sạc tại Hub và hiển thị mức pin hiện tại (`Battery %`) của phương tiện cùng số lượng cổng sạc đang sẵn sàng trong Available Pool.
+  3. Sinh viên nhấn xác nhận "Gửi yêu cầu sạc".
+  4. Hệ thống kiểm tra tính hợp lệ của yêu cầu (đảm bảo phương tiện có `Battery < 100%` và chưa có phiên sạc nào khác đang ở trạng thái `Active` hoặc `Queued`).
+  5. Hệ thống thực thi `<<include>>` Lập lịch và phân bổ cổng sạc thông minh: xác định tại Hub đang có cổng sạc thuộc Available Pool (không bị khóa bởi lịch đặt trước `Scheduled` sắp bắt đầu) và Hàng đợi ưu tiên hiện đang trống.
+  6. Hệ thống gán cổng sạc `Available` cho phương tiện, cập nhật trạng thái cổng sạc thành `In use` và kích hoạt phiên sạc (`Active`). (Nếu là xe dùng chung đang rảnh tại bãi, cập nhật trạng thái xe thành `Charging`; nếu là xe thuê giữa hành trình hoặc xe cá nhân, giữ nguyên quyền sở hữu phiên hiện tại của sinh viên).
+  7. Hệ thống hiển thị thông báo cấp cổng sạc thành công (mã cổng sạc, mức pin hiện tại, thời gian dự kiến sạc đầy) cho Sinh viên.
 - **Luồng rẽ nhánh / Mở rộng:**
-  - **4a. Hub đã hết cổng sạc trống (`<<extend>>` Xếp yêu cầu vào hàng đợi ưu tiên):**
-    - Hệ thống tính toán khóa ưu tiên `SortKey` theo 4 tầng tiêu chí (`NIFR-CHG-01`).
-    - Hệ thống xếp yêu cầu vào Hàng đợi ưu tiên ở trạng thái `Queued`.
-    - Thông báo vị trí hàng đợi, lý do xếp hạng và thời gian chờ ước tính cho sinh viên.
+  - **5a. Tất cả cổng sạc khả dụng tại Hub đều đang bận (`In use`) hoặc đã có xe chờ (`<<extend>>` Xếp yêu cầu vào hàng đợi ưu tiên):**
+    - *5a.1.* Hệ thống xác định hiện không có cổng sạc trống tức thời trong Available Pool tại Hub.
+    - *5a.2.* Hệ thống tính toán khóa ưu tiên `SortKey(v, t_now)` của phương tiện theo quy tắc 4 tầng của `NIFR-CHG-01`: (1) Cờ khôi phục sự cố/điều phối khẩn cấp (`is_critical`), (2) Lịch đặt thuê sắp khởi hành trong 60 phút (`has_upcoming_booking`), (3) Bậc pin hiệu dụng 10% kết hợp ngưỡng chống đói 45 phút (`EffectiveBucket`), và (4) Thời điểm gửi yêu cầu (`t_submit`).
+    - *5a.3.* Hệ thống chèn yêu cầu vào đúng vị trí trong Hàng đợi ưu tiên (Priority Queue) của Hub ở trạng thái `Queued` (thay vì xếp cuối như hàng đợi FIFO thông thường).
+    - *5a.4.* Hệ thống thông báo vị trí hiện tại trong hàng đợi ưu tiên, nhãn lý do xếp hạng và thời gian chờ dự kiến cho Sinh viên.
+- **Luồng ngoại lệ:**
+  - **2a. Toàn bộ cổng sạc tại Hub đều đang gặp sự cố (`Faulty`):**
+    - *2a.1.* Hệ thống thông báo trạm sạc tại Hub hiện đang ngừng hoạt động để bảo trì, từ chối nhận yêu cầu sạc mới tại Hub này và gợi ý các Mobility Hub lân cận có cổng sạc `Available`.
+  - **4a. Phương tiện đã đầy pin (`Battery = 100%`) hoặc đã có yêu cầu sạc đang hoạt động/chờ:**
+    - *4a.1.* Hệ thống từ chối tạo yêu cầu mới và hiển thị thông báo lỗi tương ứng.
 
 ### 3.3.3. Kịch bản chi tiết: UC-CHG-02 — Đặt lịch sạc và chỗ đỗ cho xe điện cá nhân (Schedule Private EV Charging & Parking)
 - **Mã Use Case:** `UC-CHG-02`
 - **Tác nhân chính (Primary Actor):** Sinh viên đi xe cá nhân (`Private EV Student`).
 - **Tác nhân phụ / Hệ thống hỗ trợ (Secondary Actors):**
-  - *Dịch vụ Tự động Background (`Automated Background Worker`):* Quản lý bộ đếm thời gian ân hạn 15 phút để tự động hủy đơn nếu sinh viên không đến trạm.
-  - *Hệ thống Cơ sở dữ liệu (`Database System`):* Thực thi giao dịch nguyên tử ghép cặp (khóa đồng thời Chỗ đỗ → Cổng sạc).
-- **Mô tả ngắn gọn:** Sinh viên xe cá nhân đặt trước đồng bộ 1 chỗ đỗ xe và 1 khung giờ sạc tại Hub mục tiêu.
-- **Tiền điều kiện:** Sinh viên đã đăng nhập và khai báo thông tin xe cá nhân.
-- **Hậu điều kiện:** Một chỗ đỗ xe và một khung giờ sạc được giữ chỗ đồng thời ở trạng thái `Scheduled` (kèm thời gian ân hạn 15 phút).
+  - *Dịch vụ Tự động Background (`Automated Background Worker`):* Quản lý bộ đếm thời gian ân hạn 15 phút (`T_grace = 15 phút`) để tự động thu hồi lịch đặt quá hạn nếu sinh viên không đến trạm (`NIFR-CHG-02`).
+  - *Hệ thống Cơ sở dữ liệu (`Database System`):* Thực thi giao dịch nguyên tử ghép cặp (khóa đồng thời theo thứ tự `Parking Space → Charging Point`).
+- **Mô tả ngắn gọn:** Sinh viên sử dụng phương tiện điện cá nhân đặt trước một vị trí đỗ xe kết hợp đăng ký khung giờ sạc tại một Mobility Hub xác định (ví dụ đặt trước theo ca học tại trường hoặc tại ký túc xá).
+- **Tiền điều kiện:** Sinh viên đã đăng nhập vào hệ thống và khai báo thông tin phương tiện điện cá nhân.
+- **Hậu điều kiện:**
+  - *Thành công:* Một chỗ đỗ xe (`Parking Space`) bên phân hệ Đặt chỗ (P2) và một khung giờ trên cổng sạc (`Charging Point`) tại Hub được giữ chỗ nguyên tử ở trạng thái `Scheduled` (kèm thời gian ân hạn nhận chỗ `T_grace = 15 phút`).
+  - *Thất bại:* Không có tài nguyên nào bị khóa giữ chỗ (tránh giữ chỗ đỗ mà không có cổng sạc hoặc ngược lại).
 - **Quan hệ Use Case:** `<<include>>` Kiểm tra chỗ đỗ và cổng sạc khả dụng.
 - **Luồng sự kiện chính:**
-  1. Sinh viên chọn chức năng "Đặt lịch sạc và chỗ đỗ xe cá nhân".
-  2. Chọn Hub điểm đến, khung giờ dự kiến `[Start Time, End Time]` và pin dự kiến (< 100%).
-  3. Hệ thống thực thi `<<include>>` Kiểm tra chỗ đỗ và cổng sạc khả dụng: xác nhận có ít nhất 01 chỗ đỗ và 01 cổng sạc cùng trống trong toàn bộ khung giờ yêu cầu.
-  4. Hệ thống hiển thị thông tin xác nhận: Mã vị trí đỗ, Mã cổng sạc dự kiến, Khung giờ và quy định ân hạn 15 phút.
-  5. Sinh viên nhấn "Xác nhận đặt lịch".
-  6. Hệ thống thực thi giao dịch nguyên tử khóa đồng thời chỗ đỗ và cổng sạc ở trạng thái `Scheduled`.
-- **Luồng ngoại lệ:**
-  - **3a. Trùng lịch hoặc hết 1 trong 2 tài nguyên:** Hệ thống từ chối và Rollback toàn bộ giao dịch, không để xảy ra tình trạng giữ được chỗ đỗ nhưng không có cổng sạc.
+  1. Sinh viên đi xe cá nhân chọn chức năng "Đặt lịch sạc và chỗ đỗ xe cá nhân".
+  2. Sinh viên chọn Mobility Hub điểm đến, chọn khung thời gian dự kiến (`Start Time`, `End Time`) và nhập mức pin dự kiến khi đến Hub (`Battery % < 100%`).
+  3. Hệ thống kiểm tra tính hợp lệ của khung giờ (`Start Time < End Time`, thời lượng nằm trong giới hạn cho phép) và thực thi `<<include>>` Kiểm tra chỗ đỗ và cổng sạc khả dụng tại Hub trong khung thời gian đã chọn.
+  4. Hệ thống phối hợp với phân hệ Đặt chỗ (P2) xác nhận có ít nhất 01 chỗ đỗ xe (`Parking Space`) và 01 cổng sạc (`Charging Point`) khả dụng đồng thời (không ở trạng thái `Faulty` và không có lịch `Scheduled` trùng lặp thỏa `StartA < EndB AND EndA > StartB`).
+  5. Hệ thống hiển thị thông tin xác nhận gồm: Tên Hub, Mã vị trí đỗ, Mã cổng sạc dự kiến, Khung giờ sạc và quy định thời gian ân hạn nhận chỗ (15 phút đầu kể từ `Start Time`).
+  6. Sinh viên nhấn "Xác nhận đặt lịch".
+  7. Hệ thống thực hiện giao dịch nguyên tử (atomic transaction) khóa bản ghi đặt chỗ đỗ và lưu lịch sạc ở trạng thái `Scheduled`, đồng thời hiển thị mã đặt lịch thành công cho Sinh viên.
+- **Luồng rẽ nhánh / Ngoại lệ:**
+  - **4a. Hub đã hết chỗ đỗ xe khả dụng trong khung giờ yêu cầu:**
+    - *4a.1.* Hệ thống từ chối và hoàn tác toàn bộ yêu cầu vì không đảm bảo điều kiện đỗ xe tại Hub, thông báo hết chỗ đỗ và đề xuất khung giờ khác hoặc Hub lân cận.
+  - **4b. Hub còn chỗ đỗ xe nhưng tất cả cổng sạc đã kín lịch đặt trước trong khung giờ đó:**
+    - *4b.1.* Hệ thống thông báo cổng sạc đã kín lịch đặt trước trong khung giờ chọn và cho phép sinh viên lựa chọn: (1) Đổi sang khung giờ sạc khác còn trống, hoặc (2) Chỉ đặt trước chỗ đỗ xe (qua phân hệ Đặt chỗ — `UC-P2-06`) và gửi yêu cầu vào Hàng đợi ưu tiên (`Queued` — `UC-CHG-01`) khi mang xe đến Hub.
+  - **7a. Sinh viên không mang xe đến nhận cổng sạc đúng hạn (No-show sau `Start Time + 15 phút`):**
+    - *7a.1.* Hệ thống thực thi `NIFR-CHG-02`, tự động chuyển lịch đặt từ `Scheduled` sang `Cancelled`, giải phóng đồng thời chỗ đỗ và cổng sạc về Available Pool cho các phương tiện trong Hàng đợi ưu tiên.
 
-### 3.3.4. Kịch bản chi tiết: UC-CHG-04 — Cập nhật cổng sạc hỏng và Tái phân bổ (Handle Faulty Charger)
-- **Mã Use Case:** `UC-CHG-04`
-- **Tác nhân chính (Primary Actor):** Điều hành viên (`Operator`) hoặc Tín hiệu cảm biến IoT.
+### 3.3.4. Kịch bản chi tiết: UC-CHG-03 — Quản lý hàng đợi và điều chỉnh độ ưu tiên sạc (Manage Smart Charging Schedule & Queue)
+- **Mã Use Case:** `UC-CHG-03`
+- **Tác nhân chính (Primary Actor):** Người vận hành (`Operator`).
 - **Tác nhân phụ / Hệ thống hỗ trợ (Secondary Actors):**
-  - *Dịch vụ Tự động Background (`Automated Background Worker`):* Tự động thực thi chuyển đổi phiên sạc khẩn cấp (`Automated Failover`).
-  - *Hệ thống CSDL (`Database System`):* Cập nhật trạng thái cổng sạc sang `Faulty` và mở bản ghi sự cố vận hành.
-- **Mô tả ngắn gọn:** Ghi nhận sự cố cổng sạc bị hỏng (`Faulty`), tự động mở rộng (`<<extend>>`) cơ chế Failover chuyển phiên sạc hoặc đổi lịch đặt tương lai sang cổng khác.
+  - *Dịch vụ Tự động Background (`Automated Background Worker`):* Thực thi đánh giá khóa động `SortKey(v, t_now)` và tự động cấp phát cổng sạc (`NIFR-CHG-01`, `NIFR-CHG-02`).
+  - *Hệ thống Cơ sở dữ liệu (`Database System`):* Lưu trữ thứ tự Hàng đợi ưu tiên, cờ `operator_override` và nhật ký kiểm toán.
+- **Mô tả ngắn gọn:** Operator xem danh sách Hàng đợi ưu tiên (Priority Queue) và lịch phân bổ cổng sạc thông minh tại các Mobility Hub, chủ động kích hoạt sạc bổ sung cho xe dùng chung hoặc bật cờ ưu tiên điều phối khẩn cấp.
+- **Tiền điều kiện:** Operator đã đăng nhập vào bảng điều khiển vận hành (Operator Dashboard).
+- **Hậu điều kiện:** Lịch sạc và thứ tự Hàng đợi ưu tiên tại Hub được cập nhật (giữ nguyên cờ `operator_override` qua các chu kỳ đánh giá động) và áp dụng phân bổ cổng sạc theo đúng thứ tự ưu tiên mới nhất.
+- **Quan hệ Use Case:** `<<include>>` Lập lịch và phân bổ cổng sạc thông minh.
+- **Luồng sự kiện chính:**
+  1. Operator chọn một Mobility Hub trên Dashboard và mở chức năng "Quản lý hàng đợi & Lịch sạc thông minh".
+  2. Hệ thống thực thi `<<include>>` Lập lịch và phân bổ cổng sạc thông minh:
+     - Tổng hợp các cổng sạc tại Hub, các phiên sạc `Active`, các lịch đặt trước `Scheduled`, các yêu cầu đang `Queued` (bao gồm cả các yêu cầu tự động sinh ra từ `NIFR-CHG-04` khi xe dùng chung trả về có `Battery ≤ 25%`) và danh sách xe có lịch khách đặt thuê sắp tới (`Upcoming Bookings ≤ 60 phút`).
+     - Tính toán khóa động và sắp xếp Hàng đợi ưu tiên (Priority Queue) theo đúng 4 tiêu chí của `NIFR-CHG-01`: (1) Khôi phục sự cố / Điều phối khẩn cấp (`is_critical`) → (2) Xe có lịch đặt thuê sắp khởi hành (`has_upcoming_booking`) → (3) Bậc pin hiệu dụng 10% kết hợp chống đói quá hạn chờ 45 phút (`EffectiveBucket`) → (4) Thời gian gửi yêu cầu sớm hơn (`t_submit`).
+  3. Hệ thống hiển thị cho Operator bảng lịch sạc hiện tại, danh sách Hàng đợi ưu tiên kèm nhãn giải thích lý do xếp hạng của từng phương tiện.
+  4. Operator kiểm tra danh sách đề xuất, hoặc chọn một phương tiện cần ưu tiên khẩn cấp để bật cờ điều phối (`operator_override = true`), hoặc chọn thêm một xe dùng chung đang đỗ tại Hub có `Battery < 100%` đưa vào diện sạc rồi nhấn "Áp dụng điều phối".
+  5. Hệ thống cập nhật lại Hàng đợi ưu tiên (đảm bảo cờ `operator_override` được bảo toàn trong khóa `SortKey`) và tự động cấp cổng sạc thuộc Available Pool (nếu có) cho phương tiện đứng đầu danh sách.
+- **Luồng rẽ nhánh:**
+  - **3a. Hàng đợi ưu tiên tại Hub đang trống (Queue Empty) và còn cổng sạc `Available`:**
+    - *3a.1.* Hệ thống hiển thị trạng thái hàng đợi trống và liệt kê danh sách các xe dùng chung đang đỗ tại Hub có mức pin `< 100%` (sắp xếp theo bậc pin từ thấp nhất lên cao nhất, đánh dấu nổi bật các xe `≤ 25%`) để Operator có thể bấm kích hoạt sạc dự phòng trước giờ cao điểm.
+
+### 3.3.5. Kịch bản chi tiết: UC-CHG-04 — Cập nhật cổng sạc hỏng và Tái phân bổ (Handle Faulty Charger)
+- **Mã Use Case:** `UC-CHG-04`
+- **Tác nhân chính (Primary Actor):** Người vận hành (`Operator`).
+- **Tác nhân phụ / Hệ thống hỗ trợ (Secondary Actors):**
+  - *Hệ thống Cảm biến / Mô phỏng (`IoT/Sim`):* Phát tín hiệu sự cố thiết bị cổng sạc.
+  - *Dịch vụ Tự động Background (`Automated Background Worker`):* Tự động thực thi chuyển đổi phiên sạc khẩn cấp (`NIFR-CHG-03`) và cấp phát lại khi khôi phục (`NIFR-CHG-02`).
+  - *Hệ thống CSDL (`Database System`):* Cập nhật trạng thái cổng sạc sang `Faulty` và ghi nhận sự kiện sự cố vận hành.
+- **Mô tả ngắn gọn:** Operator (hoặc tín hiệu sự cố từ hệ thống cảm biến/mô phỏng) cập nhật trạng thái một cổng sạc thành hỏng (`Faulty`); hệ thống khóa cổng sạc đó và tự động mở rộng (`<<extend>>`) cơ chế Failover tái phân bổ phiên sạc `Active` hoặc lịch đặt `Scheduled` bị ảnh hưởng.
+- **Tiền điều kiện:** Operator đã đăng nhập vào Dashboard; cổng sạc mục tiêu đang ở trạng thái `Available` hoặc `In use`.
+- **Hậu điều kiện:** Cổng sạc chuyển sang trạng thái `Faulty` và ngừng nhận lịch mới; phiên sạc `Active` trên cổng đó (nếu có) được chuyển sang cổng `Available` khác hoặc đưa lên đỉnh Hàng đợi ưu tiên (`is_interrupted = true`); các lịch `Scheduled` tương lai được gán sang cổng tương đương hoặc thông báo sớm cho Sinh viên.
 - **Quan hệ Use Case:** `<<extend>>` Tái phân bổ phiên sạc khi cổng sạc gặp sự cố.
 - **Luồng sự kiện chính:**
-  1. Operator báo hỏng cổng sạc (hoặc hệ thống nhận tín hiệu lỗi từ cảm biến IoT).
-  2. Hệ thống chuyển trạng thái cổng sạc sang `Faulty` và loại khỏi Available Pool trong CSDL.
-  3. Cổng sạc không có phiên sạc nào đang chạy và không có lịch đặt tương lai.
-  4. Cập nhật lại số lượng cổng sạc khả dụng của Hub trên giao diện.
+  1. Operator chọn một cổng sạc trên bảng điều khiển của Mobility Hub và chọn thao tác "Đánh dấu cổng sạc hỏng (`Faulty`)" (hoặc hệ thống nhận tín hiệu lỗi từ Cảm biến/Mô phỏng).
+  2. Hệ thống cập nhật trạng thái cổng sạc sang `Faulty` và loại cổng sạc này khỏi tập tài nguyên khả dụng (Available Pool) của Hub trong CSDL.
+  3. Hệ thống kiểm tra thấy cổng sạc vừa báo hỏng không có phiên sạc `Active` nào đang diễn ra và không có lịch đặt `Scheduled` nào trong tương lai.
+  4. Hệ thống cập nhật lại số lượng cổng sạc khả dụng của Hub trên giao diện Sinh viên và Operator Dashboard.
 - **Luồng rẽ nhánh / Mở rộng:**
-  - **3a. Cổng sạc đang sạc hoặc có lịch hẹn tương lai (`<<extend>>` Tái phân bổ khi gặp sự cố):**
-    - *Đối với phiên đang sạc (`Active`):* Hệ thống tự động chuyển sang cổng trống khác; nếu hết cổng trống, chuyển phiên về `Queued` với cờ `is_critical = true` để đứng đầu hàng đợi ưu tiên.
-    - *Đối với lịch hẹn tương lai (`Scheduled`):* Hệ thống tự động chuyển sang cổng sạc trống khác trong cùng khung giờ; nếu hết cổng, phát cảnh báo đổi giờ cho sinh viên.
+  - **3a. Cổng sạc bị hỏng đang có phiên sạc `Active` hoặc lịch đặt `Scheduled` (`<<extend>>` Tái phân bổ phiên sạc khi cổng sạc gặp sự cố):**
+    - *3a.1. Đối với phiên sạc đang diễn ra (`Active`):* Hệ thống tạm dừng phiên sạc trên cổng bị hỏng và tìm kiếm cổng sạc khác trong Available Pool tại cùng Mobility Hub:
+      - Nếu còn cổng `Available`: Hệ thống tự động chuyển phiên sạc sang cổng sạc mới, cập nhật cổng mới thành `In use` và thông báo mã cổng sạc thay thế cho Sinh viên.
+      - Nếu hết cổng `Available`: Hệ thống chuyển phiên sạc về trạng thái `Queued` kèm cờ khẩn cấp `is_interrupted = true` (`is_critical = true`) để đặt ở vị trí ưu tiên cao nhất của Hàng đợi ưu tiên (Priority Queue) tại Hub và gửi cảnh báo cho Sinh viên cùng Operator.
+    - *3a.2. Đối với lịch đặt trước trong tương lai (`Scheduled`):* Hệ thống tự động tìm một cổng sạc hoạt động khác tại cùng Hub còn trống trong khung giờ `[Start Time, End Time]` để chuyển đổi ngầm (seamless reassignment). Nếu tất cả cổng sạc khác tại Hub đều đã kín lịch trong khung giờ đó, hệ thống đánh dấu lịch đặt bị ảnh hưởng bởi sự cố và gửi thông báo ngay cho Sinh viên để đổi khung giờ hoặc chuyển sang Hub lân cận.
+  - **1a. Khôi phục cổng sạc sau khi sửa chữa (`Faulty → Available`):**
+    - *1a.1.* Operator chọn cổng sạc đang `Faulty` và nhấn "Khôi phục hoạt động (`Available`)".
+    - *1a.2.* Hệ thống chuyển cổng sạc về `Available` và tự động kích hoạt `NIFR-CHG-02` để trích xuất phương tiện đang đứng đầu Hàng đợi ưu tiên (nếu có) vào sạc ngay trên cổng vừa khôi phục.
 
 ---
 
