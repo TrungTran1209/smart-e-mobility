@@ -234,11 +234,11 @@ flowchart LR
     UC_P4_05 --- SimEngine
 
     %% Include / Extend Relationships
-    UC_P2_02 -.->|<<include>>| UC_P1_04
-    UC_P3_02 -.->|<<include>>| UC_P2_06
-    UC_P3_01 -.->|<<extend>>| UC_P3_06
-    UC_P4_04 -.->|<<include>>| UC_P4_03
-    UC_P4_06 -.->|<<include>>| UC_P4_05
+    UC_P2_02 -.->|include| UC_P1_04
+    UC_P3_02 -.->|include| UC_P2_06
+    UC_P3_01 -.->|extend| UC_P3_06
+    UC_P4_04 -.->|include| UC_P4_03
+    UC_P4_06 -.->|include| UC_P4_05
 ```
 
 ## 2.2. Danh mục Yêu cầu chức năng tương tác (Interactive Functional Requirements)
@@ -340,7 +340,7 @@ flowchart LR
     UC_P1_05 --- DB
     UC_P1_06 --- DB
 
-    UC_P1_05 -.->|<<include>>| UC_P1_01
+    UC_P1_05 -.->|include| UC_P1_01
 ```
 
 ### 3.1.2. Kịch bản chi tiết: UC-P1-04 — Lọc xe khả dụng cho thuê (Search and Filter Available Vehicles)
@@ -423,8 +423,8 @@ flowchart LR
     UC_P2_06 --- DB
 
     %% Quan hệ include
-    UC_P2_02 -.->|<<include>>| UC_P2_Check
-    UC_P2_02 -.->|<<include>>| UC_P2_01
+    UC_P2_02 -.->|include| UC_P2_Check
+    UC_P2_02 -.->|include| UC_P2_01
 ```
 
 ### 3.2.2. Kịch bản chi tiết: UC-P2-02 — Đặt xe dùng chung (Reserve Shared Electric Vehicle)
@@ -533,11 +533,11 @@ flowchart LR
     UC_CHG_02 --- AutoWorker
 
     %% Ký hiệu quan hệ UML
-    UC_CHG_02 -.->|<<include>>| UC_CHG_Check
-    UC_CHG_01 -.->|<<extend>>| UC_CHG_Queue
-    UC_CHG_01 -.->|<<include>>| UC_CHG_Schedule
-    UC_CHG_03 -.->|<<include>>| UC_CHG_Schedule
-    UC_CHG_04 -.->|<<extend>>| UC_CHG_Failover
+    UC_CHG_02 -.->|include| UC_CHG_Check
+    UC_CHG_01 -.->|extend| UC_CHG_Queue
+    UC_CHG_01 -.->|include| UC_CHG_Schedule
+    UC_CHG_03 -.->|include| UC_CHG_Schedule
+    UC_CHG_04 -.->|extend| UC_CHG_Failover
 ```
 
 ### 3.3.2. Kịch bản chi tiết: UC-CHG-01 — Gửi yêu cầu sạc phương tiện (Submit Charging Request)
@@ -703,8 +703,8 @@ flowchart LR
     UC_P4_06 --- DB
 
     %% Include relationships
-    UC_P4_04 -.->|<<include>>| UC_P4_03
-    UC_P4_06 -.->|<<include>>| UC_P4_05
+    UC_P4_04 -.->|include| UC_P4_03
+    UC_P4_06 -.->|include| UC_P4_05
 ```
 
 ### 3.4.2. Kịch bản chi tiết: UC-P4-02 — Quản lý và Xử lý sự cố vận hành (Operational Incident Management)
