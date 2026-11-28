@@ -1,4 +1,4 @@
-/** P3: paired private parking/charging and visible queue/session lifecycle. */
+/** Paired private parking/charging and visible queue/session lifecycle. */
 import { useState } from "react";
 import { api, formatTime, localInput, utcInput, query, number } from "../shared/api";
 import type {

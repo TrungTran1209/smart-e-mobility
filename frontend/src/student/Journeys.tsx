@@ -1,4 +1,4 @@
-/** P2: the rental persists while a Student parks temporarily to charge. */
+/** Rental persists while a student parks temporarily to charge. */
 import { useState } from "react";
 import { api, formatTime, number } from "../shared/api";
 import type { Booking, Rental, Vehicle, ChargeRequest } from "../shared/api";

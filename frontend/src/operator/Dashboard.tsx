@@ -1,5 +1,5 @@
-/** P1/P4: one consistent network read and guarded resource maintenance. */
-import { useState } from "react";
+/** Network overview, analytics bar chart, CSV export and resource filter. */
+import { useMemo, useState } from "react";
 import { api, formatTime, number, query } from "../shared/api";
 import type { JsonRecord, Vehicle, Space } from "../shared/api";
 import type { PageProps } from "../shared/view";
@@ -23,75 +23,159 @@ import {
 } from "../shared/ui";
 import { CampusMap } from "../shared/CampusMap";
 
+const VEHICLE_STATUSES = ["ALL", "Available", "Reserved", "In Use", "Charging", "Maintenance"];
+
 export default function Operations(props: PageProps) {
   const { hubs, revision, busy, run } = props;
   const [hubId, setHubId] = useState(hubs[0]?.id ?? "");
+  const [vehicleSearch, setVehicleSearch] = useState("");
+  const [vehicleStatus, setVehicleStatus] = useState("ALL");
   const [maintenance, setMaintenance] = useState<{
     kind: "vehicles" | "parking-spaces";
     entity: Vehicle | Space;
     status: string;
   } | null>(null);
   const [reason, setReason] = useState("");
+
   const overview = useResource<JsonRecord>("/operations/network/overview", revision);
   const detail = useResource<{ vehicles: Vehicle[]; parking_spaces: Space[] }>(
     `/operations/hubs/${hubId}/status`,
     revision,
   );
+
+  const filteredVehicles = useMemo(() => {
+    const rows = detail.data?.vehicles ?? [];
+    return rows.filter((v) => {
+      const matchStatus = vehicleStatus === "ALL" || v.status === vehicleStatus;
+      const matchQuery =
+        !vehicleSearch.trim() ||
+        v.id.toLowerCase().includes(vehicleSearch.trim().toLowerCase()) ||
+        (v.parking_space_id ?? "").toLowerCase().includes(vehicleSearch.trim().toLowerCase());
+      return matchStatus && matchQuery;
+    });
+  }, [detail.data?.vehicles, vehicleSearch, vehicleStatus]);
+
+  const exportCsv = () => {
+    const rows: JsonRecord[] = overview.data?.hubs ?? [];
+    if (!rows.length) return;
+    const header = [
+      "Hub ID",
+      "Tên Hub",
+      "Trạng thái",
+      "Xe thuê được",
+      "Tổng xe",
+      "Chỗ trả xe",
+      "Mức sử dụng (%)",
+      "Cổng sạc đang dùng",
+      "Cổng lỗi",
+      "Sự cố mở",
+    ];
+    const lines = [
+      header.join(","),
+      ...rows.map((h) =>
+        [
+          h.hub_id,
+          `"${String(h.name).replace(/"/g, '""')}"`,
+          h.active ? "Active" : "Inactive",
+          h.vehicles.rentable,
+          h.vehicles.total,
+          h.capacity.spaces_available_for_return,
+          number(h.capacity.effective_utilization_percent, 1),
+          h.charging.in_use_points,
+          h.charging.faulty_points,
+          h.open_incident_count,
+        ].join(","),
+      ),
+    ];
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `campus-hub-health-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (overview.loading) return <Loading />;
   if (overview.error) return <ErrorState error={overview.error} retry={overview.reload} />;
+
   const totals = overview.data?.totals ?? {};
+  const overviewHubs: JsonRecord[] = overview.data?.hubs ?? [];
+
   return (
     <>
       <PageTitle
-        eyebrow="TRUNG TÂM ĐIỀU HÀNH"
         title="Toàn cảnh mạng lưới"
-        description={`Dữ liệu tại ${formatTime(overview.data?.as_of)}. Theo dõi xe, sức chứa và hoạt động sạc trong cùng một mạng lưới.`}
+        description={`Cập nhật lúc ${formatTime(overview.data?.as_of)}. Nhấn vào từng Hub để kiểm tra xe và chỗ đỗ.`}
       >
-        <Button variant="secondary" onClick={props.refresh}>
-          Làm mới
+        <Button variant="secondary" onClick={exportCsv}>
+          <Icon name="download" size={16} />
+          Xuất CSV
         </Button>
         <Button onClick={() => props.go("incidents")}>
-          <Icon name="alert" />
+          <Icon name="alert" size={16} />
           Xử lý sự cố
         </Button>
       </PageTitle>
+
       <div className="kpi-grid">
         <Kpi title="Hub đang mở" value={totals.active_hubs} icon="pin" />
         <Kpi
-          title="Xe có thể thuê"
+          title="Xe sẵn sàng thuê"
           value={totals.rentable_vehicles}
-          detail={`Trong ${totals.shared_vehicles} xe chung`}
+          detail={`Trên tổng ${totals.shared_vehicles} xe chung`}
           icon="bike"
         />
-        <Kpi title="Lượt đang chờ sạc" value={totals.queued_charging_requests} icon="bolt" />
-        <Kpi title="Sự cố chưa đóng" value={totals.open_incidents} icon="alert" />
+        <Kpi title="Đang chờ sạc" value={totals.queued_charging_requests} icon="bolt" />
+        <Kpi title="Sự cố đang mở" value={totals.open_incidents} icon="alert" />
       </div>
-      <Panel
-        title="Mạng lưới trong khuôn viên"
-        action={
-          <span className="badge good">
-            <i />
-            Đọc cùng một thời điểm
-          </span>
-        }
-      >
+
+      <Panel title="So sánh mức sử dụng các Hub" description="Nhấn vào một dòng để xem chi tiết tài nguyên bên dưới.">
+        <div className="util-chart">
+          {overviewHubs.map((h) => {
+            const pct = Math.min(100, Math.max(0, h.capacity.effective_utilization_percent ?? 0));
+            const color = pct >= 85 ? "var(--red)" : pct >= 70 ? "var(--amber)" : "var(--green)";
+            return (
+              <div
+                key={h.hub_id}
+                className={`util-bar-row ${h.hub_id === hubId ? "selected" : ""}`}
+                onClick={() => setHubId(h.hub_id)}
+              >
+                <span className="util-bar-label">{h.name}</span>
+                <div className="util-bar-track">
+                  <div
+                    className="util-bar-fill"
+                    style={{ width: `${pct}%`, background: color }}
+                  />
+                </div>
+                <span className="util-bar-stat">
+                  {number(pct, 0)}% · {h.vehicles.rentable} xe
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </Panel>
+
+      <Panel title="Sơ đồ mạng lưới">
         <CampusMap hubs={hubs} selected={hubId} select={setHubId} />
       </Panel>
-      <Panel title="Sức khỏe từng Hub">
+
+      <Panel title="Chi tiết vận hành từng Hub">
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Hub</th>
                 <th>Xe thuê được</th>
-                <th>Chỗ nhận xe</th>
+                <th>Chỗ trả xe</th>
                 <th>Mức sử dụng</th>
-                <th>Sạc</th>
-                <th>Cảnh báo</th>
+                <th>Cổng sạc</th>
+                <th>Sự cố</th>
               </tr>
             </thead>
             <tbody>
-              {overview.data?.hubs.map((h: JsonRecord) => (
+              {overviewHubs.map((h) => (
                 <tr key={h.hub_id} className={h.hub_id === hubId ? "selected-row" : ""}>
                   <td>
                     <button className="text-button" onClick={() => setHubId(h.hub_id)}>
@@ -110,7 +194,7 @@ export default function Operations(props: PageProps) {
                     {number(h.capacity.effective_utilization_percent, 1)}%
                   </td>
                   <td>
-                    {h.charging.in_use_points}/{h.charging.total_points} cổng đang dùng
+                    {h.charging.in_use_points}/{h.charging.total_points} đang dùng
                     <p className="small muted">
                       {h.charging.queued_charging_requests} chờ · {h.charging.faulty_points} lỗi
                     </p>
@@ -128,8 +212,9 @@ export default function Operations(props: PageProps) {
           </table>
         </div>
       </Panel>
+
       <Panel
-        title={`Tài nguyên · ${hubs.find((h) => h.id === hubId)?.name}`}
+        title={`Tài nguyên tại ${hubs.find((h) => h.id === hubId)?.name ?? hubId}`}
         action={
           <Button variant="ghost" onClick={() => props.go("charging")}>
             Điều phối sạc
@@ -143,6 +228,29 @@ export default function Operations(props: PageProps) {
           <ErrorState error={detail.error} retry={detail.reload} />
         ) : (
           <>
+            <div className="filter-toolbar">
+              <div className="search-input">
+                <Icon name="search" size={16} />
+                <input
+                  placeholder="Tìm mã xe hoặc chỗ đỗ…"
+                  value={vehicleSearch}
+                  onChange={(e) => setVehicleSearch(e.target.value)}
+                />
+              </div>
+              <div className="inline wrap">
+                {VEHICLE_STATUSES.map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    className={`pill ${vehicleStatus === st ? "active" : ""}`}
+                    onClick={() => setVehicleStatus(st)}
+                  >
+                    {st === "ALL" ? "Tất cả" : label(st)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="table-wrap">
               <table>
                 <thead>
@@ -156,10 +264,10 @@ export default function Operations(props: PageProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {detail.data?.vehicles.map((v) => (
+                  {filteredVehicles.map((v) => (
                     <tr key={v.id}>
                       <td>
-                        <strong>{v.id}</strong>
+                        <strong className="mono">{v.id}</strong>
                       </td>
                       <td>{label(v.type)}</td>
                       <td>
@@ -168,7 +276,7 @@ export default function Operations(props: PageProps) {
                       <td>
                         <Status value={v.status} />
                       </td>
-                      <td>{v.parking_space_id ?? "—"}</td>
+                      <td className="mono">{v.parking_space_id ?? "—"}</td>
                       <td>
                         {["Available", "Maintenance"].includes(v.status) && (
                           <Button
@@ -189,16 +297,24 @@ export default function Operations(props: PageProps) {
                       </td>
                     </tr>
                   ))}
+                  {!filteredVehicles.length && (
+                    <tr>
+                      <td colSpan={6} className="center muted">
+                        Không có xe phù hợp bộ lọc hiện tại.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
+
             <h3 className="section-heading">Các chỗ đỗ</h3>
             <div className="space-grid">
               {detail.data?.parking_spaces.map((s) => (
                 <div className={`space-card ${s.status.toLowerCase()}`} key={s.id}>
-                  <strong>{s.id}</strong>
+                  <strong className="mono">{s.id}</strong>
                   <Status value={s.status} />
-                  <span className="small muted">{s.vehicle_id ?? "Chưa có xe"}</span>
+                  <span className="small muted">{s.vehicle_id ?? "Trống"}</span>
                   {["Available", "Unavailable"].includes(s.status) && (
                     <Button
                       variant="ghost"
@@ -221,6 +337,7 @@ export default function Operations(props: PageProps) {
           </>
         )}
       </Panel>
+
       {maintenance && (
         <Modal title={`Cập nhật ${maintenance.entity.id}`} close={() => setMaintenance(null)}>
           <form
@@ -273,9 +390,8 @@ export function AuditPage(props: PageProps) {
   return (
     <>
       <PageTitle
-        eyebrow="TRUY VẾT NGHIỆP VỤ"
         title="Nhật ký thay đổi"
-        description="300 sự kiện gần nhất theo bộ lọc. Nhật ký được ghi cùng giao dịch thay đổi dữ liệu."
+        description="300 sự kiện gần nhất theo bộ lọc."
       />
       <Panel>
         <div className="form-grid">

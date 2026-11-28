@@ -41,11 +41,18 @@ def seed_campus(tx):
         Hub("HUB_LIBRARY", "Thư viện Trung tâm", "Khu học thuật · ĐHQG-HCM", 10.8758, 106.8004),
         Hub("HUB_DORM_A", "Ký túc xá khu A", "Khu lưu trú sinh viên", 10.8845, 106.7821),
         Hub("HUB_CAMPUS_EAST", "Campus phía Đông", "Khu giảng đường phía Đông", 10.8803, 106.8054),
+        Hub("HUB_DORM_B", "Ký túc xá khu B", "Đường Tô Vĩnh Diện · ĐHQG-HCM", 10.8827, 106.7892, True, 4, 2),
+        Hub("HUB_CNTT", "ĐH Công nghệ Thông tin", "Khu phố 6 · Phường Linh Trung", 10.8700, 106.8030, True, 3, 2),
+        Hub("HUB_NVH", "Nhà Văn hóa Sinh viên", "Quảng trường Trung tâm · ĐHQG-HCM", 10.8778, 106.7948, True, 3, 2),
+        Hub("HUB_Q10_BK", "ĐH Bách Khoa · Cơ sở 1", "268 Lý Thường Kiệt · Quận 10", 10.7721, 106.6579, True, 5, 2),
+        Hub("HUB_Q10_VHM", "Vạn Hạnh Mall · Sư Vạn Hạnh", "11 Sư Vạn Hạnh · Quận 10", 10.7707, 106.6699, True, 4, 2),
+        Hub("HUB_Q10_PT", "Nhà Thi đấu Phú Thọ", "1 Lữ Gia · Quận 10", 10.7678, 106.6572, True, 3, 2),
+        Hub("HUB_Q10_TT", "Công viên Hồ Kỳ Hòa · Thành Thái", "527 Sư Vạn Hạnh · Quận 10", 10.7736, 106.6656, True, 3, 2),
         Hub(
             "HUB_SERVICE", "Trạm dịch vụ", "Đang bảo dưỡng hạ tầng", 10.8732, 106.7989, False, 0, 0
         ),
     ]
-    prefixes = ["MET", "LIB", "DORM", "EAST", "SVC"]
+    prefixes = ["MET", "LIB", "DORM", "EAST", "DRB", "UIT", "NVH", "Q10BK", "Q10VH", "Q10PT", "Q10TT", "SVC"]
     for hub, prefix in zip(hubs, prefixes):
         tx.repo(Hub).add(hub)
         for n in range(1, 7 if hub.active else 2):
@@ -55,6 +62,13 @@ def seed_campus(tx):
         ("LIB", [90]),
         ("DORM", [90, 70, 60, 50]),
         ("EAST", [90, 80, 70, 60]),
+        ("DRB", [88, 64, 42]),
+        ("UIT", [95, 76]),
+        ("NVH", [84, 52]),
+        ("Q10BK", [94, 81, 66]),
+        ("Q10VH", [89, 73]),
+        ("Q10PT", [77, 58]),
+        ("Q10TT", [91, 62]),
     ]
     counter = 1
     for prefix, batteries in vehicles:
@@ -73,6 +87,13 @@ def seed_campus(tx):
         ("CP-MET-02", "HUB_METRO", "Available"),
         ("CP-LIB-01", "HUB_LIBRARY", "Faulty"),
         ("CP-DORM-01", "HUB_DORM_A", "Available"),
+        ("CP-DRB-01", "HUB_DORM_B", "Available"),
+        ("CP-UIT-01", "HUB_CNTT", "Available"),
+        ("CP-NVH-01", "HUB_NVH", "Available"),
+        ("CP-Q10BK-01", "HUB_Q10_BK", "Available"),
+        ("CP-Q10VH-01", "HUB_Q10_VHM", "Available"),
+        ("CP-Q10PT-01", "HUB_Q10_PT", "Available"),
+        ("CP-Q10TT-01", "HUB_Q10_TT", "Available"),
     ]:
         tx.repo(Point).add(Point(pid, hub_id, status))
     for pid, student_id, label, battery in [

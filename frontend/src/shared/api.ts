@@ -1,4 +1,4 @@
-/** P1/shared: server authorization is authoritative; never send actor headers. */
+/** Server authorization is authoritative; never send actor headers. */
 export class ApiError extends Error {
   constructor(
     public code: string,

@@ -1,4 +1,4 @@
-/** P4: A freezes a snapshot; B only changes explicit pre-transfers on that snapshot. */
+/** Run A freezes a snapshot; Run B changes explicit pre-transfers on that snapshot. */
 import { useState } from "react";
 import { api, formatTime, number, query } from "../shared/api";
 import type { JsonRecord } from "../shared/api";

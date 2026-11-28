@@ -185,7 +185,10 @@ def create_app(database_url=None, worker_enabled=None, demo_enabled=None):
         if candidate.is_relative_to(dist.resolve()) and candidate.is_file():
             return FileResponse(candidate)
         if (dist / "index.html").exists():
-            return FileResponse(dist / "index.html")
+            return FileResponse(
+                dist / "index.html",
+                headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+            )
         return JSONResponse(
             {"message": "Frontend chưa build. Xem RUN_AND_DEMO.md hoặc chạy Vite ở cổng 5173."},
             status_code=503,

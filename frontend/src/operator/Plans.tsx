@@ -1,4 +1,4 @@
-/** P4: recommendations are drafts; approval acquires live holds transactionally. */
+/** Recommendations are drafts; approval acquires live holds transactionally. */
 import { useState } from "react";
 import { api, formatTime } from "../shared/api";
 import type { JsonRecord, Plan, Vehicle } from "../shared/api";

@@ -4,6 +4,12 @@ import type { User } from "../shared/api";
 import { Button, Field, Icon, Notice } from "../shared/ui";
 import Brand from "../shared/Brand";
 
+const demoAccounts = [
+  { title: "Sinh viên", sub: "Thuê xe & sạc", email: "student@campus.demo" },
+  { title: "Điều phối", sub: "Vận hành Hub", email: "operator@campus.demo" },
+  { title: "Giám sát", sub: "Duyệt điều chuyển", email: "supervisor@campus.demo" },
+];
+
 export default function Login({
   done,
   initialError,
@@ -19,21 +25,39 @@ export default function Login({
   const [studentNumber, setStudentNumber] = useState("");
   const [error, setError] = useState(initialError);
   const [busy, setBusy] = useState(false);
+
+  const loginWith = async (id: string, pass: string) => {
+    setError("");
+    setBusy(true);
+    try {
+      const user = await api<User>("/auth/login", "POST", { identifier: id, password: pass });
+      setPassword("");
+      done(user);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const submit = async () => {
     setError("");
     if (register && password !== confirm) {
       setError("Hai lần nhập mật khẩu chưa khớp.");
       return;
     }
+    if (!register) {
+      await loginWith(identifier, password);
+      return;
+    }
     setBusy(true);
     try {
-      if (register)
-        await api("/auth/register", "POST", {
-          email: identifier,
-          student_number: studentNumber,
-          name,
-          password,
-        });
+      await api("/auth/register", "POST", {
+        email: identifier,
+        student_number: studentNumber,
+        name,
+        password,
+      });
       const user = await api<User>("/auth/login", "POST", { identifier, password });
       setPassword("");
       done(user);
@@ -43,59 +67,52 @@ export default function Login({
       setBusy(false);
     }
   };
+
   return (
     <div className="login-page">
       <section className="login-story">
         <Brand />
-        <div className="login-copy">
-          <span className="eyebrow">DI CHUYỂN XANH, KẾT NỐI GẦN</span>
-          <h1>
-            Khuôn viên của bạn.
-            <br />
-            Hành trình của bạn.
-          </h1>
+        <div>
+          <h1>Di chuyển xanh trong khuôn viên ĐHQG-HCM.</h1>
           <p>
-            Đặt xe, tìm chỗ đỗ và sạc điện.
-            <br />
-            Một tài khoản cho mọi điểm đến trong trường.
+            Đặt xe điện theo khung giờ, theo dõi điểm sạc theo thời gian thực và điều phối toàn
+            mạng lưới Hub trên một nền tảng duy nhất.
           </p>
-          <div className="login-bike">
-            <Icon name="bike" size={220} />
-            <span className="login-orbit">
-              <Icon name="bolt" size={38} />
-            </span>
-          </div>
-          <div className="login-features">
-            <span>
-              <Icon name="pin" />
-              Hub gần bạn
-            </span>
-            <span>
-              <Icon name="shield" />
-              Giữ xe rõ ràng
-            </span>
-            <span>
-              <Icon name="bolt" />
-              Sạc thuận tiện
-            </span>
+          <div className="login-metrics">
+            <div className="login-metric">
+              <strong>Đặt nhanh</strong>
+              <span>Giữ xe tức thì, kiểm tra pin & lịch tự động</span>
+            </div>
+            <div className="login-metric">
+              <strong>Sạc thông minh</strong>
+              <span>Xếp hàng ưu tiên & tự động chuyển cổng lỗi</span>
+            </div>
+            <div className="login-metric">
+              <strong>What-if</strong>
+              <span>Mô phỏng quá tải & lập phương án điều chuyển</span>
+            </div>
           </div>
         </div>
-        <p className="login-footnote">Campus Move · Đồ án Công nghệ phần mềm</p>
+        <span className="small" style={{ color: "#94a3b8" }}>
+          Smart E-Mobility Hub · ĐHQG-HCM
+        </span>
       </section>
+
       <section className="login-form-section">
         <div className="login-form-card">
           <span className="mobile-brand">
             <Brand />
           </span>
-          <p className="eyebrow">CHÀO MỪNG ĐẾN CAMPUS MOVE</p>
-          <h2>{register ? "Tạo tài khoản sinh viên" : "Đăng nhập để bắt đầu"}</h2>
-          <p className="muted">
+          <h2>{register ? "Đăng ký tài khoản sinh viên" : "Đăng nhập"}</h2>
+          <p className="muted small" style={{ marginBottom: 18 }}>
             {register
-              ? "Tự đăng ký dành cho sinh viên trong bản demo."
-              : "Tiếp tục chuyến đi và quản lý hoạt động của bạn."}
+              ? "Tạo tài khoản mới để đặt xe và sạc trong khuôn viên."
+              : "Chọn nhanh vai trò bên dưới hoặc nhập tài khoản của bạn."}
           </p>
+
           <div className="tabs">
             <button
+              type="button"
               className={!register ? "active" : ""}
               onClick={() => {
                 setRegister(false);
@@ -105,15 +122,17 @@ export default function Login({
               Đăng nhập
             </button>
             <button
+              type="button"
               className={register ? "active" : ""}
               onClick={() => {
                 setRegister(true);
                 setError("");
               }}
             >
-              Đăng ký sinh viên
+              Đăng ký
             </button>
           </div>
+
           <form
             className="stack"
             onSubmit={(event) => {
@@ -148,7 +167,7 @@ export default function Login({
                 </Field>
               </>
             )}
-            <Field label={register ? "Email" : "Email hoặc mã số sinh viên"}>
+            <Field label={register ? "Email" : "Email hoặc MSSV"}>
               <input
                 type={register ? "email" : "text"}
                 autoComplete="username"
@@ -185,39 +204,31 @@ export default function Login({
             {error && <Notice tone="error">{error}</Notice>}
             <Button type="submit" disabled={busy}>
               {busy ? "Đang xử lý…" : register ? "Tạo tài khoản & đăng nhập" : "Đăng nhập"}
-              <Icon name="arrow" size={18} />
+              <Icon name="arrow" size={17} />
             </Button>
           </form>
+
           {!register && (
-            <div className="demo-accounts">
-              <span className="eyebrow">TÀI KHOẢN DEMO CÓ SẴN</span>
-              <div className="actions">
-                {[
-                  ["Sinh viên", "student"],
-                  ["Điều phối", "operator"],
-                  ["Giám sát", "supervisor"],
-                ].map(([title, account]) => (
+            <div style={{ marginTop: 22, paddingTop: 18, borderTop: "1px solid var(--line)" }}>
+              <span className="small muted" style={{ fontWeight: 600 }}>
+                Vào nhanh tài khoản demo (1 chạm)
+              </span>
+              <div className="demo-role-grid">
+                {demoAccounts.map((acc) => (
                   <button
-                    key={account}
+                    key={acc.email}
                     type="button"
-                    onClick={() => {
-                      setIdentifier(`${account}@campus.demo`);
-                      setPassword("Campus@123");
-                      setError("");
-                    }}
+                    disabled={busy}
+                    className="demo-role-card"
+                    onClick={() => loginWith(acc.email, "Campus@123")}
                   >
-                    {title}
-                    <Icon name="arrow" size={14} />
+                    <strong>{acc.title}</strong>
+                    <span>{acc.sub}</span>
                   </button>
                 ))}
               </div>
-              <p className="small muted">Chọn vai trò để điền thông tin mẫu rồi bấm Đăng nhập.</p>
             </div>
           )}
-          <p className="login-privacy small muted">
-            <Icon name="shield" size={15} />
-            Phiên đăng nhập riêng cho từng tài khoản.
-          </p>
         </div>
       </section>
     </div>

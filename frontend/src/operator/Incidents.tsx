@@ -1,4 +1,4 @@
-/** P4: explicit lifecycle; closing an incident does not repair its resource. */
+/** Incident lifecycle; closing an incident does not repair its resource. */
 import { useState } from "react";
 import { api, formatTime, query } from "../shared/api";
 import type { Incident, User } from "../shared/api";

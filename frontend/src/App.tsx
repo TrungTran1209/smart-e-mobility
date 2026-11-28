@@ -57,11 +57,33 @@ export default function App() {
   const [menu, setMenu] = useState(false);
   const [lab, setLab] = useState(false);
   const [account, setAccount] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [cmdQuery, setCmdQuery] = useState("");
+  const [theme, setTheme] = useState<"light" | "dark">(() =>
+    localStorage.getItem("campus-theme") === "dark" ? "dark" : "light",
+  );
   const [toast, setToast] = useState<{ message: string; tone: string } | null>(null);
   const refresh = useCallback(() => setRevision((n) => n + 1), []);
   const notify: Notify = (message, tone = "success") => setToast({ message, tone });
   const { busy, run } = useAction(notify, refresh);
   const hubs = useResource<Hub[]>(user ? "/mobility/hubs" : null, revision);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("campus-theme", theme);
+  }, [theme]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((v) => !v);
+        setCmdQuery("");
+      } else if (e.key === "Escape") {
+        setCmdOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   useEffect(() => {
     api<User>("/auth/me")
       .then(setUser)
@@ -178,11 +200,6 @@ export default function App() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="green-note">
-            <Icon name="bolt" />
-            <strong>Move smart. Stay green.</strong>
-            <p>Di chuyển gọn hơn, kết nối gần hơn.</p>
-          </div>
           {user.role !== "STUDENT" && clock?.demo_enabled && (
             <button
               className="lab-button"
@@ -192,7 +209,7 @@ export default function App() {
               }}
             >
               <Icon name="lab" />
-              Mở Demo Lab<span>DEMO</span>
+              Demo Lab<span>DEMO</span>
             </button>
           )}
           <button className="profile-button" onClick={() => setAccount(true)}>
@@ -223,17 +240,42 @@ export default function App() {
             <Icon name="menu" />
           </button>
           <div className="breadcrumb">
-            <span>Campus Move</span>
-            <span>/</span>
             <strong>{current.name}</strong>
           </div>
           <div className="topbar-right">
-            <span className="connection">
-              <i />
-              Campus network
-            </span>
+            <button
+              className="cmd-trigger"
+              type="button"
+              onClick={() => {
+                setCmdOpen(true);
+                setCmdQuery("");
+              }}
+              aria-label="Tìm nhanh (Ctrl+K)"
+            >
+              <Icon name="search" size={15} />
+              <span>Tìm nhanh…</span>
+              <kbd>Ctrl K</kbd>
+            </button>
+            <button
+              className="theme-toggle"
+              type="button"
+              aria-label="Làm mới dữ liệu"
+              title="Làm mới dữ liệu"
+              onClick={refresh}
+            >
+              <Icon name="refresh" size={16} />
+            </button>
+            <button
+              className="theme-toggle"
+              type="button"
+              aria-label={theme === "dark" ? "Chế độ sáng" : "Chế độ tối"}
+              title={theme === "dark" ? "Chế độ sáng" : "Chế độ tối"}
+              onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+            >
+              <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
+            </button>
             {clock && (
-              <span className="clock-chip">
+              <span className="clock-chip" title="Thời gian hệ thống">
                 <Icon name="clock" size={15} />
                 {new Date(clock.current_time).toLocaleTimeString("vi-VN", {
                   hour: "2-digit",
@@ -292,6 +334,84 @@ export default function App() {
         </div>
       )}
       {lab && props && <DemoLab {...props} close={() => setLab(false)} />}
+      {cmdOpen && (
+        <div className="cmd-overlay" onClick={() => setCmdOpen(false)}>
+          <div className="cmd-box" onClick={(e) => e.stopPropagation()}>
+            <div className="cmd-head">
+              <Icon name="search" size={18} />
+              <input
+                autoFocus
+                placeholder="Chuyển trang hoặc thao tác nhanh…"
+                value={cmdQuery}
+                onChange={(e) => setCmdQuery(e.target.value)}
+              />
+              <button className="icon-button" aria-label="Đóng" onClick={() => setCmdOpen(false)}>
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+            <div className="cmd-list">
+              <div className="cmd-section">Điều hướng</div>
+              {navigation
+                .filter((item) => item.name.toLowerCase().includes(cmdQuery.toLowerCase()))
+                .map((item) => (
+                  <button
+                    key={item.id}
+                    className="cmd-item"
+                    onClick={() => {
+                      go(item.id);
+                      setCmdOpen(false);
+                    }}
+                  >
+                    <span className="cmd-item-left">
+                      <Icon name={item.icon} size={17} />
+                      <span>{item.name}</span>
+                    </span>
+                    <Icon name="arrow" size={15} />
+                  </button>
+                ))}
+              <div className="cmd-section">Thao tác</div>
+              <button
+                className="cmd-item"
+                onClick={() => {
+                  setTheme((t) => (t === "dark" ? "light" : "dark"));
+                  setCmdOpen(false);
+                }}
+              >
+                <span className="cmd-item-left">
+                  <Icon name={theme === "dark" ? "sun" : "moon"} size={17} />
+                  <span>Chuyển sang giao diện {theme === "dark" ? "sáng" : "tối"}</span>
+                </span>
+              </button>
+              <button
+                className="cmd-item"
+                onClick={() => {
+                  refresh();
+                  setCmdOpen(false);
+                }}
+              >
+                <span className="cmd-item-left">
+                  <Icon name="refresh" size={17} />
+                  <span>Làm mới dữ liệu</span>
+                </span>
+              </button>
+              {user.role !== "STUDENT" && clock?.demo_enabled && (
+                <button
+                  className="cmd-item"
+                  onClick={() => {
+                    setLab(true);
+                    setCmdOpen(false);
+                  }}
+                >
+                  <span className="cmd-item-left">
+                    <Icon name="lab" size={17} />
+                    <span>Mở Demo Lab</span>
+                  </span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
       {account && (
         <Modal title="Tài khoản của bạn" close={() => setAccount(false)}>
           <div className="stack">
