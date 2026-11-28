@@ -11,7 +11,6 @@ import {
   ErrorState,
   Field,
   Icon,
-  JsonDetails,
   Loading,
   Modal,
   Notice,
@@ -117,7 +116,42 @@ export default function Plans(props: PageProps) {
               Chưa có cặp nguồn và đích đáp ứng toàn bộ điều kiện điều chuyển.
             </p>
           )}
-          <JsonDetails value={analysis.hub_gaps} title="Xem nhu cầu và lượng dư / thiếu" />
+          {Array.isArray(analysis.hub_gaps) && analysis.hub_gaps.length > 0 && (
+            <div className="table-wrap" style={{ marginTop: 14 }}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Hub</th>
+                    <th>Xe khả dụng</th>
+                    <th>Nhu cầu dự kiến</th>
+                    <th>Dư / Thiếu</th>
+                    <th>Chỗ nhận</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {analysis.hub_gaps.map((g: JsonRecord) => (
+                    <tr key={g.hub_id}>
+                      <td>
+                        <strong>{hubs.find((h) => h.id === g.hub_id)?.name ?? g.hub_id}</strong>
+                      </td>
+                      <td>{g.eligible_count}</td>
+                      <td>{g.forecast_demand}</td>
+                      <td>
+                        {g.surplus > 0 ? (
+                          <span className="badge good">Dư {g.surplus}</span>
+                        ) : g.shortage > 0 ? (
+                          <span className="badge warm">Thiếu {g.shortage}</span>
+                        ) : (
+                          <span className="muted">Cân bằng</span>
+                        )}
+                      </td>
+                      <td>{g.return_slots}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </Panel>
       )}
       <Panel title="Các kế hoạch">
@@ -311,7 +345,6 @@ export default function Plans(props: PageProps) {
                     ))}
                   </>
                 )}
-                <JsonDetails value={detail.data} />
               </div>
             )
           )}

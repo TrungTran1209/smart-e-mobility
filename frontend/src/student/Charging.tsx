@@ -18,7 +18,6 @@ import {
   ErrorState,
   Field,
   Icon,
-  JsonDetails,
   Loading,
   Modal,
   Notice,
@@ -791,7 +790,6 @@ export default function Charging(props: PageProps) {
                     </Button>
                   )}
                 </div>
-                <JsonDetails value={detail.data} />
               </div>
             )
           )}
