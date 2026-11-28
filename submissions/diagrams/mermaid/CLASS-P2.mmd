@@ -1,0 +1,54 @@
+classDiagram
+  class AuthService {
+    +register()
+    +login()
+    +authenticate()
+    +logout()
+  }
+  class ReservationService {
+    +create()
+    +pickup()
+    +return_vehicle()
+    +reserve_parking()
+    +check_in()
+    +check_out()
+    +resume()
+    +cancel()
+  }
+  class User {
+    +str id
+    +str role
+    +str password_hash
+  }
+  class AuthSession {
+    +str id
+    +str expires_at
+  }
+  class Booking {
+    +str id
+    +str vehicle_id
+    +str status
+    +str start_time
+    +str end_time
+  }
+  class Rental {
+    +str id
+    +str status
+  }
+  class ParkingBooking {
+    +str id
+    +str status
+    +str parking_space_id
+  }
+  class PrivateVehicle {
+    +str id
+    +float battery_percent
+  }
+  AuthService --> User : authenticates
+  User o-- AuthSession : sessions
+  User --> Booking : owns
+  Booking --> Rental : optional pickup
+  User o-- PrivateVehicle : owns
+  ParkingBooking --> PrivateVehicle : reserves for
+  ReservationService --> Booking : lifecycle
+  ReservationService --> ParkingBooking : lifecycle

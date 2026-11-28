@@ -1,2 +1,1 @@
-"""P4 Operations subsystem package."""
-
+"""Operations module."""

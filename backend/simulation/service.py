@@ -1,632 +1,395 @@
-"""UC-P4-05 & UC-P4-06: Simulation orchestration, decision persistence, export & plan draft handoff."""
+"""P4: snapshot orchestration, fair A/B comparison and reviewable plan drafts."""
 
-from __future__ import annotations
+import copy
+import math
+from backend.reservation.models import Booking, ParkingBooking, PrivateVehicle, Rental
+from backend.charging.models import ChargeRequest, ChargeSession, Point
+from backend.mobility.models import Hub, Space, Vehicle
+from backend.operations.models import Incident, Plan, TransferItem
+from backend.simulation.models import SimulationRun, Snapshot
+from backend.shared.rules import data, iso, require, checksum
+from backend.simulation.engine import SCENARIOS, run_engine, Workspace
+from backend.shared.common import get, staff, new_id, audit
 
-import csv
-import io
-import time
-import uuid
-from typing import Any, Optional
-
-from fastapi import HTTPException
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
-from backend.operations.adapters import (
-    P1MobilityAdapter,
-    SeededP2ReservationAdapter,
-    SeededP3ChargingAdapter,
-)
-from backend.operations.audit_service import record_audit
-from backend.operations.orm_models import OperationalSnapshotORM
-from backend.operations.redistribution_service import RedistributionService
-from backend.operations.schemas import RedistributionPlanCreateRequest
-from backend.operations.snapshot_service import SnapshotService
-from backend.shared.auth import ActorContext
-from backend.shared.contracts import P1MobilityPort, P2DemandPort, P3ChargingPort, utc_iso, utc_now
-from backend.simulation.engine import SimulationEngine, get_scenario_templates
-from backend.simulation.orm_models import (
-    RecommendationType,
-    SimulationDecisionORM,
-    SimulationRecommendationORM,
-    SimulationResultORM,
-    SimulationRunORM,
-    SimulationRunStatus,
-    SimulationScenarioORM,
-)
-from backend.simulation.schemas import (
-    CreatePlanFromRecommendationRequest,
-    SimulationCancelRequest,
-    SimulationCreateRequest,
-    SimulationDecisionCreateRequest,
-)
-
-
-def _next_run_id(db: Session) -> str:
-    count = len(db.scalars(select(SimulationRunORM.run_id)).all())
-    return f"SIM-2026-{count + 1:04d}-{uuid.uuid4().hex[:4].upper()}"
+STATE_TYPES = {
+    "hubs": Hub,
+    "vehicles": Vehicle,
+    "spaces": Space,
+    "private_vehicles": PrivateVehicle,
+    "bookings": Booking,
+    "rentals": Rental,
+    "parking_bookings": ParkingBooking,
+    "points": Point,
+    "requests": ChargeRequest,
+    "sessions": ChargeSession,
+    "incidents": Incident,
+    "plans": Plan,
+    "transfer_items": TransferItem,
+}
 
 
 class SimulationService:
-    """Orchestrates What-if Simulation runs, enforcing strict snapshot isolation."""
+    def __init__(self, context):
+        self.ctx = context
+        self.engine = run_engine
 
-    def __init__(
-        self,
-        p1_adapter: Optional[P1MobilityPort] = None,
-        p2_adapter: Optional[P2DemandPort] = None,
-        p3_adapter: Optional[P3ChargingPort] = None,
-        engine: Optional[SimulationEngine] = None,
-    ) -> None:
-        self.p1_adapter = p1_adapter or P1MobilityAdapter()
-        self.p2_adapter = p2_adapter or SeededP2ReservationAdapter()
-        self.p3_adapter = p3_adapter or SeededP3ChargingAdapter()
-        self.snapshot_service = SnapshotService(
-            p1_adapter=self.p1_adapter,
-            p2_adapter=self.p2_adapter,
-            p3_adapter=self.p3_adapter,
-        )
-        self.redistribution_service = RedistributionService(
-            p1_adapter=self.p1_adapter,
-            p2_adapter=self.p2_adapter,
-            p3_adapter=self.p3_adapter,
-        )
-        self.engine = engine or SimulationEngine()
-
-    def list_templates(self) -> list[dict[str, Any]]:
-        return [tpl.model_dump() for tpl in get_scenario_templates()]
-
-    def create_and_run_simulation(
-        self, db: Session, req: SimulationCreateRequest, actor: ActorContext
-    ) -> dict[str, Any]:
-        # 1. Capture or load immutable snapshot
-        if req.snapshot_id:
-            snapshot = db.get(OperationalSnapshotORM, req.snapshot_id)
-            if snapshot is None:
-                raise HTTPException(
-                    status_code=404, detail=f"Snapshot '{req.snapshot_id}' not found."
-                )
-        else:
-            snapshot = self.snapshot_service.capture_snapshot(
-                db=db, horizon_minutes=req.horizon_minutes, require_p1=True
-            )
-
-        # Validate target_hub_ids against snapshot hubs
-        known_hub_ids = {h["id"] for h in (snapshot.payload.get("p1") or {}).get("hubs", [])}
-        unknown_hubs = [hid for hid in req.target_hub_ids if hid not in known_hub_ids]
-        if unknown_hubs:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Unknown target_hub_ids: {', '.join(unknown_hubs)}.",
-            )
-
-        # 2. Record pre-run operational hashes to prove S_after == S_before
-        pre_hashes = self.snapshot_service.compute_live_operational_hashes(
-            horizon_minutes=req.horizon_minutes
-        )
-
-        # 3. Persist Scenario & Run (parameters frozen once QUEUED)
-        scenario = SimulationScenarioORM(
-            scenario_id=f"SCN-{uuid.uuid4().hex[:10].upper()}",
-            name=req.name,
-            scenario_type=req.scenario_type.value,
-            description=req.description,
-            target_hub_ids=req.target_hub_ids,
-            parameters=req.parameters.model_dump(),
-            start_offset_minutes=req.start_offset_minutes,
-            duration_minutes=req.duration_minutes,
-            horizon_minutes=req.horizon_minutes,
-            step_minutes=req.step_minutes,
-            is_template=False,
-            created_by=actor.actor_id,
-            created_at=utc_now(),
-        )
-        db.add(scenario)
-        db.flush()
-
-        run = SimulationRunORM(
-            run_id=_next_run_id(db),
-            scenario_id=scenario.scenario_id,
-            snapshot_id=snapshot.snapshot_id,
-            status=SimulationRunStatus.QUEUED.value,
-            engine_version=self.engine.engine_version,
-            scenario_snapshot_json=req.model_dump(),
-            pre_run_source_hash=pre_hashes["COMBINED"],
-            isolation_verified=False,
-            created_by=actor.actor_id,
-            created_at=utc_now(),
-        )
-        db.add(run)
-        db.flush()
-
-        if req.defer_execution:
-            post_hashes = self.snapshot_service.compute_live_operational_hashes(
-                horizon_minutes=req.horizon_minutes
-            )
-            run.post_run_source_hash = post_hashes["COMBINED"]
-            run.isolation_verified = run.pre_run_source_hash == run.post_run_source_hash
-            record_audit(
-                db=db,
-                actor=actor,
-                action="SIMULATION_QUEUED",
-                entity_type="SIMULATION_RUN",
-                entity_id=run.run_id,
-                old_value=None,
-                new_value={"status": run.status, "snapshot_id": snapshot.snapshot_id},
-                reason=req.name,
-            )
-            db.commit()
-            db.refresh(run)
-            return self.serialize_run(db, run)
-
-        return self._execute_queued_run(db=db, run=run, snapshot=snapshot, req=req, actor=actor)
-
-    def _execute_queued_run(
-        self,
-        db: Session,
-        run: SimulationRunORM,
-        snapshot: OperationalSnapshotORM,
-        req: SimulationCreateRequest,
-        actor: ActorContext,
-    ) -> dict[str, Any]:
-        run.status = SimulationRunStatus.RUNNING.value
-        run.started_at = utc_now()
-        t0 = time.perf_counter()
-
-        try:
-            sim_out = self.engine.execute(snapshot_payload=snapshot.payload, req=req)
-            elapsed_ms = int((time.perf_counter() - t0) * 1000)
-
-            post_hashes = self.snapshot_service.compute_live_operational_hashes(
-                horizon_minutes=req.horizon_minutes
-            )
-            run.post_run_source_hash = post_hashes["COMBINED"]
-            run.isolation_verified = run.pre_run_source_hash == run.post_run_source_hash
-            run.status = SimulationRunStatus.COMPLETED.value
-            run.completed_at = utc_now()
-            run.execution_ms = elapsed_ms
-
-            result_row = SimulationResultORM(
-                result_id=f"RES-{uuid.uuid4().hex[:10].upper()}",
-                run_id=run.run_id,
-                baseline_kpis=sim_out["baseline_kpis"],
-                scenario_kpis=sim_out["scenario_kpis"],
-                deltas=sim_out["deltas"],
-                hub_impacts=sim_out["hub_impacts"],
-                timeline_series=sim_out["timeline_series"],
-                execution_log=sim_out["execution_log"],
-                generated_at=utc_now(),
-            )
-            db.add(result_row)
-            db.flush()
-
-            for idx, rec in enumerate(sim_out["recommendations"], start=1):
-                db.add(
-                    SimulationRecommendationORM(
-                        recommendation_id=f"SREC-{run.run_id.split('-')[-1]}-{idx:02d}-{uuid.uuid4().hex[:4].upper()}",
-                        result_id=result_row.result_id,
-                        run_id=run.run_id,
-                        recommendation_type=rec["recommendation_type"],
-                        priority=rec["priority"],
-                        priority_label=rec["priority_label"],
-                        title=rec["title"],
-                        rationale=rec["rationale"],
-                        input_metrics=rec["input_metrics"],
-                        constraint_checks=rec["constraint_checks"],
-                        expected_impact=rec["expected_impact"],
-                        action_payload=rec["action_payload"],
-                        status="PROPOSED",
-                    )
-                )
-
-            record_audit(
-                db=db,
-                actor=actor,
-                action="SIMULATION_COMPLETED",
-                entity_type="SIMULATION_RUN",
-                entity_id=run.run_id,
-                old_value={"status": "RUNNING"},
-                new_value={
-                    "status": run.status,
-                    "snapshot_id": snapshot.snapshot_id,
-                    "isolation_verified": run.isolation_verified,
-                    "execution_ms": elapsed_ms,
-                },
-                reason=req.name,
-            )
-            db.commit()
-            db.refresh(run)
-            return self.serialize_run(db, run)
-
-        except Exception as exc:
-            elapsed_ms = int((time.perf_counter() - t0) * 1000)
-            post_hashes = self.snapshot_service.compute_live_operational_hashes(
-                horizon_minutes=req.horizon_minutes
-            )
-            run.post_run_source_hash = post_hashes["COMBINED"]
-            run.isolation_verified = run.pre_run_source_hash == run.post_run_source_hash
-            run.status = SimulationRunStatus.FAILED.value
-            run.completed_at = utc_now()
-            run.execution_ms = elapsed_ms
-            run.error_summary = str(exc)
-
-            record_audit(
-                db=db,
-                actor=actor,
-                action="SIMULATION_FAILED",
-                entity_type="SIMULATION_RUN",
-                entity_id=run.run_id,
-                old_value={"status": "RUNNING"},
-                new_value={
-                    "status": run.status,
-                    "error_summary": run.error_summary,
-                    "isolation_verified": run.isolation_verified,
-                },
-                reason=str(exc),
-            )
-            db.commit()
-            db.refresh(run)
-            return self.serialize_run(db, run)
-
-    def cancel_run(
-        self,
-        db: Session,
-        run_id: str,
-        req: SimulationCancelRequest,
-        actor: ActorContext,
-    ) -> dict[str, Any]:
-        run = db.get(SimulationRunORM, run_id)
-        if run is None:
-            raise HTTPException(status_code=404, detail=f"Simulation run '{run_id}' not found.")
-        if SimulationRunStatus(run.status) not in {
-            SimulationRunStatus.QUEUED,
-            SimulationRunStatus.RUNNING,
-        }:
-            raise HTTPException(
-                status_code=409,
-                detail=f"Cannot cancel simulation run in '{run.status}' state (NFR-SIM-05).",
-            )
-
-        old_status = run.status
-        run.status = SimulationRunStatus.CANCELLED.value
-        run.cancel_reason = req.reason.strip()
-        run.completed_at = utc_now()
-        post_hashes = self.snapshot_service.compute_live_operational_hashes()
-        run.post_run_source_hash = post_hashes["COMBINED"]
-        run.isolation_verified = run.pre_run_source_hash == run.post_run_source_hash
-
-        record_audit(
-            db=db,
-            actor=actor,
-            action="SIMULATION_CANCELLED",
-            entity_type="SIMULATION_RUN",
-            entity_id=run.run_id,
-            old_value={"status": old_status},
-            new_value={"status": run.status, "isolation_verified": run.isolation_verified},
-            reason=run.cancel_reason,
-        )
-        db.commit()
-        db.refresh(run)
-        return self.serialize_run(db, run)
-
-    def list_runs(self, db: Session, limit: int = 50) -> list[dict[str, Any]]:
-        stmt = (
-            select(SimulationRunORM)
-            .order_by(SimulationRunORM.created_at.desc())
-            .limit(max(1, min(limit, 200)))
-        )
-        return [self.serialize_run(db, r) for r in db.scalars(stmt).all()]
-
-    def get_run(self, db: Session, run_id: str) -> dict[str, Any]:
-        run = db.get(SimulationRunORM, run_id)
-        if run is None:
-            raise HTTPException(status_code=404, detail=f"Simulation run '{run_id}' not found.")
-        return self.serialize_run(db, run)
-
-    def get_run_results(self, db: Session, run_id: str) -> dict[str, Any]:
-        run = db.get(SimulationRunORM, run_id)
-        if run is None:
-            raise HTTPException(status_code=404, detail=f"Simulation run '{run_id}' not found.")
-        if run.status != SimulationRunStatus.COMPLETED.value or run.result is None:
-            raise HTTPException(
-                status_code=409,
-                detail=f"Simulation run '{run_id}' is in '{run.status}' status; final KPI results are only available when COMPLETED (UC-P4-06 1a).",
-            )
-
-        snapshot = db.get(OperationalSnapshotORM, run.snapshot_id)
-        live_hashes = self.snapshot_service.compute_live_operational_hashes()
-        state_diverged = live_hashes["P1"] != (snapshot.source_hashes.get("P1") if snapshot else "")
-
+    def state(self, tx):
         return {
-            "run": self.serialize_run(db, run),
-            "snapshot": SnapshotService.serialize_snapshot_meta(snapshot) if snapshot else None,
-            "operational_state_diverged_since_snapshot": state_diverged,
-            "revalidation_notice": (
-                "Historical / Revalidate before approval: live P1 state has changed since this simulation snapshot."
-                if state_diverged
-                else "Snapshot matches current live P1 inventory."
-            ),
-            "baseline_kpis": run.result.baseline_kpis,
-            "scenario_kpis": run.result.scenario_kpis,
-            "deltas": run.result.deltas,
-            "hub_impacts": run.result.hub_impacts,
-            "timeline_series": run.result.timeline_series,
-            "execution_log": run.result.execution_log,
-            "recommendations": [
-                {
-                    "recommendation_id": r.recommendation_id,
-                    "recommendation_type": r.recommendation_type,
-                    "priority": r.priority,
-                    "priority_label": r.priority_label,
-                    "title": r.title,
-                    "rationale": r.rationale,
-                    "input_metrics": r.input_metrics,
-                    "constraint_checks": r.constraint_checks,
-                    "expected_impact": r.expected_impact,
-                    "action_payload": r.action_payload,
-                    "linked_plan_id": r.linked_plan_id,
-                    "status": r.status,
-                    "requires_live_revalidation": state_diverged,
-                }
-                for r in run.recommendations
-            ],
-            "decisions": [
-                {
-                    "decision_id": d.decision_id,
-                    "decision_type": d.decision_type,
-                    "decision_note": d.decision_note,
-                    "selected_recommendation_id": d.selected_recommendation_id,
-                    "actor_id": d.actor_id,
-                    "actor_name": d.actor_name,
-                    "created_at": utc_iso(d.created_at),
-                }
-                for d in run.decisions
-            ],
+            key: [data(row) for row in tx.repo(kind).list()] for key, kind in STATE_TYPES.items()
         }
 
-    def save_decision(
-        self,
-        db: Session,
-        run_id: str,
-        req: SimulationDecisionCreateRequest,
-        actor: ActorContext,
-    ) -> dict[str, Any]:
-        run = db.get(SimulationRunORM, run_id)
-        if run is None:
-            raise HTTPException(status_code=404, detail=f"Simulation run '{run_id}' not found.")
-        if run.status != SimulationRunStatus.COMPLETED.value:
-            raise HTTPException(
-                status_code=409,
-                detail="Decisions can only be saved on COMPLETED simulation runs.",
-            )
+    def source_hash(self, tx):
+        return checksum(self.state(tx))
 
-        note = req.decision_note.strip()
-        if not note:
-            raise HTTPException(status_code=422, detail="decision_note is required (UC-P4-06 5a).")
+    def capture(self, tx, horizon):
+        payload = self.state(tx)
+        model = {
+            "charge_rate_percent_per_minute": self.ctx.charging.RATE,
+            "safety_reserve": 1,
+            "travel_minutes": 18,
+        }
+        snapshot = Snapshot(
+            new_id("SNP"),
+            iso(tx.now),
+            horizon,
+            payload,
+            model,
+            checksum({"payload": payload, "model_parameters": model}),
+        )
+        tx.repo(Snapshot).add(snapshot)
+        return snapshot
 
-        if req.selected_recommendation_id:
-            rec = next(
-                (r for r in run.recommendations if r.recommendation_id == req.selected_recommendation_id),
-                None,
-            )
-            if rec is None:
-                raise HTTPException(
-                    status_code=404,
-                    detail=f"Recommendation '{req.selected_recommendation_id}' not found in run.",
+    def normalize(self, snapshot, input):
+        result = copy.deepcopy(input)
+        kind = result["scenario_type"]
+        require(kind in SCENARIOS, "Kịch bản không hợp lệ.", "VALIDATION_ERROR", 422)
+        hubs = {h["id"]: h for h in snapshot.payload["hubs"]}
+        target = hubs.get(result["target_hub_id"])
+        require(
+            target is not None and target["active"],
+            "Hub mô phỏng cần tồn tại và đang hoạt động.",
+            "VALIDATION_ERROR",
+            422,
+        )
+        horizon, step = result["horizon_minutes"], result["step_minutes"]
+        require(
+            0 < step <= horizon and horizon / step <= 1000,
+            "Bước thời gian phải dương, không vượt horizon; tối đa 1000 mốc xuất kết quả.",
+            "VALIDATION_ERROR",
+            422,
+        )
+        supplied = result.get("parameters", {})
+        allowed = {
+            "demand_increase_percent",
+            "closed_parking_spaces",
+            "charging_demand_increase_percent",
+            "failed_charging_points",
+            "source_hub_id",
+            "clustering_vehicle_count",
+            "pre_transfers",
+        }
+        require(
+            set(supplied).issubset(allowed),
+            "Tham số mô phỏng không được hỗ trợ.",
+            "VALIDATION_ERROR",
+            422,
+        )
+        params = {key: 0 for key in allowed - {"pre_transfers", "source_hub_id"}}
+        params.update(source_hub_id=None, pre_transfers=[])
+        for key, default in SCENARIOS[kind][1].items():
+            params[key] = supplied.get(key, default)
+        params["pre_transfers"] = supplied.get("pre_transfers", [])
+        require(
+            isinstance(params["pre_transfers"], list),
+            "Pre-transfers cần là danh sách.",
+            "VALIDATION_ERROR",
+            422,
+        )
+        for key, value in params.items():
+            if key not in {"source_hub_id", "pre_transfers"}:
+                require(
+                    isinstance(value, (float, int))
+                    and not isinstance(value, bool)
+                    and math.isfinite(value)
+                    and value >= 0,
+                    "Tham số số phải hữu hạn và không âm.",
+                    "VALIDATION_ERROR",
+                    422,
                 )
-            rec.status = "DECISION_RECORDED"
+        field = next(k for k in SCENARIOS[kind][1] if k != "source_hub_id")
+        require(params[field] > 0, "Mức tác động phải lớn hơn 0.", "VALIDATION_ERROR", 422)
+        ws = Workspace(data(snapshot), params)
+        if kind == "HUB_CAPACITY_STRESS":
+            require(
+                isinstance(params[field], int) and params[field] <= len(ws.spaces(target["id"])),
+                "Số chỗ đóng phải nguyên và không vượt chỗ trống có thể đóng.",
+                "VALIDATION_ERROR",
+                422,
+            )
+        if kind == "CHARGER_FAILURE":
+            available = sum(
+                p["hub_id"] == target["id"] and p["status"] != "Faulty"
+                for p in snapshot.payload["points"]
+            )
+            require(
+                isinstance(params[field], int) and params[field] <= available,
+                "Số cổng hỏng phải nguyên và không vượt cổng đang hoạt động.",
+                "VALIDATION_ERROR",
+                422,
+            )
+        if kind == "VEHICLE_CLUSTERING":
+            source = hubs.get(params["source_hub_id"])
+            require(
+                source
+                and source["active"]
+                and source["id"] != target["id"]
+                and isinstance(params[field], int)
+                and params[field] <= len(ws.eligible(source["id"])),
+                "Nguồn hoặc số xe tập trung không hợp lệ.",
+                "VALIDATION_ERROR",
+                422,
+            )
+        for entry in params["pre_transfers"]:
+            require(
+                isinstance(entry, dict)
+                and set(entry) == {"source_hub_id", "target_hub_id", "quantity", "apply_at_minute"},
+                "Can thiệp cần nguồn, đích, số xe và phút áp dụng.",
+                "VALIDATION_ERROR",
+                422,
+            )
+            source, destination = hubs.get(entry["source_hub_id"]), hubs.get(entry["target_hub_id"])
+            require(
+                source
+                and destination
+                and source["active"]
+                and destination["active"]
+                and source["id"] != destination["id"],
+                "Hub can thiệp không hợp lệ.",
+                "VALIDATION_ERROR",
+                422,
+            )
+            require(
+                isinstance(entry["quantity"], int)
+                and not isinstance(entry["quantity"], bool)
+                and entry["quantity"] > 0,
+                "Số xe can thiệp phải là số nguyên dương.",
+                "VALIDATION_ERROR",
+                422,
+            )
+            at = entry["apply_at_minute"]
+            require(
+                isinstance(at, (int, float)) and math.isfinite(at) and 0 <= at <= horizon,
+                "Phút can thiệp phải thuộc horizon.",
+                "VALIDATION_ERROR",
+                422,
+            )
+        result["parameters"] = params
+        result["snapshot_id"] = snapshot.id
+        return result
 
-        decision = SimulationDecisionORM(
-            decision_id=f"DEC-{uuid.uuid4().hex[:10].upper()}",
-            run_id=run.run_id,
-            decision_type=req.decision_type.strip().upper(),
-            decision_note=note,
-            selected_recommendation_id=req.selected_recommendation_id,
-            actor_id=actor.actor_id,
-            actor_name=actor.actor_name,
-            created_at=utc_now(),
-        )
-        db.add(decision)
-        record_audit(
-            db=db,
-            actor=actor,
-            action="SIMULATION_DECISION_SAVED",
-            entity_type="SIMULATION_RUN",
-            entity_id=run.run_id,
-            old_value=None,
-            new_value={
-                "decision_id": decision.decision_id,
-                "decision_type": decision.decision_type,
-                "selected_recommendation_id": decision.selected_recommendation_id,
-            },
-            reason=note,
-        )
-        db.commit()
+    def create(self, actor, input):
+        staff(actor)
+
+        def execute(internal=False):
+            def prepare(tx):
+                snapshot = (
+                    get(tx, Snapshot, input["snapshot_id"])
+                    if input.get("snapshot_id")
+                    else self.capture(tx, input["horizon_minutes"])
+                )
+                normalized = self.normalize(snapshot, input)
+                return snapshot, normalized, self.source_hash(tx), iso(tx.now)
+
+            snapshot, normalized, before_hash, created_at = self.ctx.command(
+                prepare, internal=internal
+            )
+            run = SimulationRun(
+                new_id("RUN"),
+                snapshot.id,
+                created_at,
+                normalized,
+                normalized["parameters"],
+                before_hash,
+                "",
+            )
+            before_input = checksum(data(snapshot))
+            try:
+                result = self.engine(data(snapshot), normalized)
+                run.result = {"run_id": run.id, **result}
+                run.isolation_verified = (
+                    result["isolation_verified"] and checksum(data(snapshot)) == before_input
+                )
+            except Exception as exc:
+                run.status, run.error_message = "FAILED", str(exc)
+                run.isolation_verified = checksum(data(snapshot)) == before_input
+            with self.ctx.db.read() as tx:
+                run.post_run_source_hash = self.source_hash(tx)
+            run.source_hashes_match = run.pre_run_source_hash == run.post_run_source_hash
+            run.live_state_changed_during_run = not run.source_hashes_match
+
+            def save(tx):
+                tx.repo(SimulationRun).add(run)
+                audit(
+                    tx,
+                    actor,
+                    "SIMULATION_" + run.status,
+                    run,
+                    after={
+                        "snapshot_id": run.snapshot_id,
+                        "source_hashes_match": run.source_hashes_match,
+                        "isolation_verified": run.isolation_verified,
+                    },
+                )
+
+            # Saving a report must not reconcile live state between hash and report.
+            with self.ctx.coordinator.command(internal=internal):
+                with self.ctx.db.write() as tx:
+                    save(tx)
+            return self.public_run(run)
+
+        if self.ctx.settings.demo_enabled:
+            with self.ctx.coordinator.exclusive():
+                return execute(True)
+        return execute()
+
+    @staticmethod
+    def public_run(run):
+        result = data(run)
+        result.pop("result")
+        return result
+
+    def comparison(self, tx, actor, run_a, run_b):
+        staff(actor)
+        require(run_a != run_b, "Cần chọn hai lượt chạy khác nhau.", "VALIDATION_ERROR", 422)
+        a, b = get(tx, SimulationRun, run_a), get(tx, SimulationRun, run_b)
+        require(a.status == b.status == "COMPLETED", "Cả hai lượt chạy cần hoàn tất.")
+        sa, sb = get(tx, Snapshot, a.snapshot_id), get(tx, Snapshot, b.snapshot_id)
+        same = sa.id == sb.id and sa.checksum == sb.checksum
+        background = lambda r: {
+            k: v for k, v in r.input.items() if k not in {"snapshot_id", "parameters"}
+        } | {"parameters": {k: v for k, v in r.resolved_parameters.items() if k != "pre_transfers"}}
+        warnings = []
+        fair = same and background(a) == background(b)
+        if not same:
+            warnings.append("Hai run khác snapshot; không thể quy khác biệt riêng cho can thiệp.")
+        if background(a) != background(b):
+            warnings.append("Cấu hình nền khác nhau.")
+        if fair and a.result["baseline"] != b.result["baseline"]:
+            fair = False
+            warnings.append("MODEL_BASELINE_MISMATCH")
+        metrics = {}
+        for key, av in a.result["scenario"].items():
+            bv = b.result["scenario"][key]
+            difference = bv - av if av is not None and bv is not None else None
+            percent = (
+                difference / abs(av) * 100
+                if difference is not None and av
+                else 0 if av == bv == 0 else None
+            )
+            if av == 0 and bv not in {None, 0}:
+                warnings.append(f"{key}: giá trị A=0, không tính phần trăm tương đối.")
+            better = (
+                "HIGHER"
+                if key == "served_demand"
+                else (
+                    "CONTEXT"
+                    if key in {"available_vehicles", "effective_utilization_percent"}
+                    else "LOWER"
+                )
+            )
+            metrics[key] = {
+                "a": av,
+                "b": bv,
+                "absolute_delta": difference,
+                "percent_change": percent,
+                "unit": (
+                    "PERCENTAGE_POINTS"
+                    if "percent" in key
+                    else "MINUTES" if "minutes" in key else "COUNT"
+                ),
+                "better_when": better,
+                "improved": (
+                    None
+                    if difference is None or better == "CONTEXT"
+                    else difference > 0 if better == "HIGHER" else difference < 0
+                ),
+            }
+        ta = {f["minute"]: f for f in a.result["timeline"]}
+        tb = {f["minute"]: f for f in b.result["timeline"]}
+        frames = [
+            {
+                "minute": minute,
+                "baseline_a": ta.get(minute, {}).get("baseline"),
+                "baseline_b": tb.get(minute, {}).get("baseline"),
+                "scenario_a": ta.get(minute, {}).get("scenario"),
+                "scenario_b": tb.get(minute, {}).get("scenario"),
+            }
+            for minute in sorted(set(ta) | set(tb))
+        ]
         return {
-            "decision_id": decision.decision_id,
-            "run_id": decision.run_id,
-            "decision_type": decision.decision_type,
-            "decision_note": decision.decision_note,
-            "selected_recommendation_id": decision.selected_recommendation_id,
-            "actor_id": decision.actor_id,
-            "actor_name": decision.actor_name,
-            "created_at": utc_iso(decision.created_at),
+            "run_a": a.id,
+            "run_b": b.id,
+            "snapshot_a": sa.id,
+            "snapshot_b": sb.id,
+            "same_snapshot": same,
+            "fair_comparison": fair,
+            "warnings": warnings,
+            "improvement_delta": metrics,
+            "timeline_compare": frames,
         }
 
-    def create_plan_draft_from_recommendation(
-        self,
-        db: Session,
-        run_id: str,
-        recommendation_id: str,
-        req: CreatePlanFromRecommendationRequest,
-        actor: ActorContext,
-    ) -> dict[str, Any]:
-        """Convert a REDISTRIBUTION simulation recommendation into a live-revalidated DRAFT plan.
-
-        Strictly obeys BR-OPS-10 & UC-P4-06 7a:
-        - Never auto-approves or auto-executes.
-        - Captures a fresh live snapshot from P1 instead of trusting stale simulation state.
-        """
-        run = db.get(SimulationRunORM, run_id)
-        if run is None:
-            raise HTTPException(status_code=404, detail=f"Simulation run '{run_id}' not found.")
-        if run.status != SimulationRunStatus.COMPLETED.value:
-            raise HTTPException(status_code=409, detail="Simulation run must be COMPLETED.")
-
-        rec = next(
-            (r for r in run.recommendations if r.recommendation_id == recommendation_id), None
+    def drafts(self, tx, actor, run_id):
+        staff(actor)
+        run = get(tx, SimulationRun, run_id)
+        entries = run.resolved_parameters["pre_transfers"]
+        require(
+            run.status == "COMPLETED"
+            and entries
+            and len(run.result["pre_transfer_outcomes"]) == len(entries)
+            and all(o["status"] == "APPLIED" for o in run.result["pre_transfer_outcomes"]),
+            "Phương án cần có tất cả can thiệp được áp dụng thành công.",
+            "CONSTRAINT_VIOLATION",
         )
-        if rec is None:
-            raise HTTPException(
-                status_code=404, detail=f"Recommendation '{recommendation_id}' not found."
-            )
-        if rec.recommendation_type != RecommendationType.REDISTRIBUTION.value:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Only REDISTRIBUTION recommendations can generate a RedistributionPlan draft (got '{rec.recommendation_type}').",
-            )
-
-        payload = rec.action_payload or {}
-        source_hub_id = payload.get("source_hub_id")
-        target_hub_id = payload.get("target_hub_id")
-        quantity = int(payload.get("quantity", 1))
-        if not source_hub_id or not target_hub_id:
-            raise HTTPException(
-                status_code=422,
-                detail="Recommendation action_payload is missing source_hub_id or target_hub_id.",
-            )
-
-        plan_name = req.name or f"[What-if Draft] {rec.title}"
-        plan_dto = self.redistribution_service.create_plan(
-            db=db,
-            req=RedistributionPlanCreateRequest(
-                name=plan_name,
-                source_hub_id=source_hub_id,
-                target_hub_id=target_hub_id,
-                quantity=quantity,
-                horizon_minutes=60,
-                reason=req.reason,
-                submit_immediately=False,  # Always DRAFT (BR-OPS-10: never auto-approve!)
-                snapshot_id=None,  # Force fresh live snapshot capture (UC-P4-06 7a)
-            ),
-            actor=actor,
-            source_run_id=run.run_id,
-            source_recommendation_id=rec.recommendation_id,
-        )
-
-        rec.linked_plan_id = plan_dto["plan_id"]
-        rec.status = "DRAFT_PLAN_CREATED"
-        record_audit(
-            db=db,
-            actor=actor,
-            action="SIMULATION_RECOMMENDATION_TO_DRAFT_PLAN",
-            entity_type="SIMULATION_RECOMMENDATION",
-            entity_id=rec.recommendation_id,
-            old_value={"linked_plan_id": None},
-            new_value={"linked_plan_id": plan_dto["plan_id"], "plan_status": plan_dto["status"]},
-            reason=req.reason,
-        )
-        db.commit()
-        return plan_dto
-
-    def export_report(
-        self, db: Session, run_id: str, fmt: str = "json"
-    ) -> tuple[str, str, Any]:
-        """Export simulation comparison report in JSON, CSV, or Markdown."""
-        results = self.get_run_results(db=db, run_id=run_id)
-        fmt_clean = fmt.strip().lower()
-
-        if fmt_clean == "json":
-            return "application/json", f"{run_id}_report.json", results
-
-        if fmt_clean == "csv":
-            buf = io.StringIO()
-            writer = csv.writer(buf)
-            writer.writerow(["Section", "Entity", "Metric", "Baseline", "Scenario", "Delta"])
-            for metric, b_val in results["baseline_kpis"].items():
-                writer.writerow(
-                    [
-                        "NETWORK_KPI",
-                        "ALL_HUBS",
-                        metric,
-                        b_val,
-                        results["scenario_kpis"][metric],
-                        results["deltas"][metric],
-                    ]
-                )
-            for h in results["hub_impacts"]:
-                for metric in ("available_vehicles", "unmet_demand", "peak_utilization_pct", "available_chargers", "charging_queue"):
-                    writer.writerow(
-                        [
-                            "HUB_IMPACT",
-                            h["hub_id"],
-                            metric,
-                            h["baseline"][metric],
-                            h["scenario"][metric],
-                            h["delta"].get(metric, ""),
-                        ]
-                    )
-            return "text/csv", f"{run_id}_report.csv", buf.getvalue()
-
-        if fmt_clean in {"md", "markdown"}:
-            run_info = results["run"]
-            lines = [
-                f"# What-if Simulation Report — {run_info['run_id']}",
-                "",
-                f"- **Scenario**: {run_info['scenario']['name']} (`{run_info['scenario']['scenario_type']}`)",
-                f"- **Snapshot ID**: `{run_info['snapshot_id']}`",
-                f"- **Engine Version**: `{run_info['engine_version']}`",
-                f"- **Operational Isolation Verified**: `{run_info['isolation_verified']}`",
-                "",
-                "## Network-Level KPI Comparison",
-                "",
-                "| Metric | Baseline | Scenario | Delta |",
-                "|---|---:|---:|---:|",
+        plans, warnings, used = [], [], set()
+        created = False
+        for index, entry in enumerate(entries):
+            key = f"{run_id}:{index}"
+            existing = tx.repo(Plan).list(origin_key=key)
+            if existing:
+                plans.append(self.ctx.operations.plan_payload(tx, existing[0]))
+                used.update(existing[0].vehicle_ids)
+                continue
+            get(tx, Hub, entry["source_hub_id"])
+            get(tx, Hub, entry["target_hub_id"])
+            eligible = [
+                v
+                for v in self.ctx.operations.eligible(tx, entry["source_hub_id"])
+                if v.id not in used
             ]
-            for k, b_val in results["baseline_kpis"].items():
-                s_val = results["scenario_kpis"][k]
-                d_val = results["deltas"][k]
-                sign = "+" if isinstance(d_val, (int, float)) and d_val > 0 else ""
-                lines.append(f"| `{k}` | {b_val} | {s_val} | {sign}{d_val} |")
-            lines.extend(["", "## Recommendations", ""])
-            for rec in results["recommendations"]:
-                lines.append(
-                    f"- **[{rec['priority_label']}] {rec['title']}** (`{rec['recommendation_type']}`): {rec['rationale']}"
+            ids = [v.id for v in eligible[: entry["quantity"]]]
+            if len(ids) < entry["quantity"]:
+                warnings.append(
+                    f"Can thiệp {index + 1}: live chỉ chọn được {len(ids)}/{entry['quantity']} xe; cần review trước duyệt."
                 )
-            return "text/markdown", f"{run_id}_report.md", "\n".join(lines)
-
-        raise HTTPException(
-            status_code=422, detail="Unsupported export format. Use 'json', 'csv', or 'markdown'."
-        )
-
-    def serialize_run(self, db: Session, run: SimulationRunORM) -> dict[str, Any]:
-        scenario = db.get(SimulationScenarioORM, run.scenario_id)
-        return {
-            "run_id": run.run_id,
-            "scenario_id": run.scenario_id,
-            "snapshot_id": run.snapshot_id,
-            "status": run.status,
-            "engine_version": run.engine_version,
-            "pre_run_source_hash": run.pre_run_source_hash,
-            "post_run_source_hash": run.post_run_source_hash,
-            "isolation_verified": run.isolation_verified,
-            "started_at": utc_iso(run.started_at) if run.started_at else None,
-            "completed_at": utc_iso(run.completed_at) if run.completed_at else None,
-            "execution_ms": run.execution_ms,
-            "error_summary": run.error_summary,
-            "cancel_reason": run.cancel_reason,
-            "created_by": run.created_by,
-            "created_at": utc_iso(run.created_at),
-            "message": "Simulation executed on isolated hypothetical workspace; operational data is untouched.",
-            "scenario": {
-                "name": scenario.name if scenario else "",
-                "scenario_type": scenario.scenario_type if scenario else "",
-                "description": scenario.description if scenario else None,
-                "target_hub_ids": scenario.target_hub_ids if scenario else [],
-                "start_offset_minutes": scenario.start_offset_minutes if scenario else 0,
-                "duration_minutes": scenario.duration_minutes if scenario else 60,
-                "horizon_minutes": scenario.horizon_minutes if scenario else 120,
-                "step_minutes": scenario.step_minutes if scenario else 5,
-                "parameters": scenario.parameters if scenario else {},
-            },
-        }
-
+            used.update(ids)
+            plan = Plan(
+                new_id("PLAN"),
+                entry["source_hub_id"],
+                entry["target_hub_id"],
+                ids,
+                entry["quantity"],
+                actor.id,
+                iso(tx.now),
+                "DRAFT",
+                simulation_origin={
+                    "run_id": run.id,
+                    "pre_transfer_index": index,
+                    "apply_at_minute": entry["apply_at_minute"],
+                },
+                origin_key=key,
+            )
+            tx.repo(Plan).add(plan)
+            audit(tx, actor, "SIMULATION_DRAFT_CREATED", plan)
+            plans.append(self.ctx.operations.plan_payload(tx, plan))
+            created = True
+        return {"plans": plans, "warnings": warnings, "created": created}

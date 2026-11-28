@@ -1,0 +1,7 @@
+stateDiagram-v2
+  [*] --> RESERVED
+  RESERVED --> CHECKED_IN: đến đúng giờ, occupant hợp lệ
+  RESERVED --> CANCELLED: hủy cả lịch liên kết nếu có
+  RESERVED --> EXPIRED: no-show
+  CHECKED_IN --> CHECKED_IN: sạc đầy / dừng, vẫn chiếm chỗ
+  CHECKED_IN --> COMPLETED: check-out nhả chỗ và cổng

@@ -1,815 +1,857 @@
-"""Isolated, deterministic discrete-time-step What-if Simulation Engine (UC-P4-05 & UC-P4-06).
-
-ABSOLUTE ISOLATION GUARANTEE (NFR-SIM-01 / BR-OPS-11):
-- Operates exclusively on deep-copied plain dicts from an immutable OperationalSnapshot.
-- Never imports or calls any write method on P1, P2, or P3 modules.
-"""
-
-from __future__ import annotations
+"""P4 pure, identity-preserving discrete-event simulation. No database/HTTP imports."""
 
 import copy
-from dataclasses import dataclass, field
-from typing import Any
+import math
+from datetime import timedelta
+from backend.shared.rules import parse, iso, overlap, require, checksum
+from backend.charging.priority import priority
+from backend.mobility.rules import rank_alternatives
+from backend.charging.rules import charging_metrics
 
-from backend.simulation.orm_models import RecommendationType, ScenarioType
-from backend.simulation.schemas import ScenarioTemplateDTO, SimulationCreateRequest
-from config.settings import settings
-
-# Fixed priority order when multiple scenario event types occur at the same step (Spec UC-P4-05 6a)
-EVENT_PRIORITY_ORDER: tuple[str, ...] = (
-    "CHARGER_FAILURE",
-    "VEHICLE_FAILURE",
-    "HUB_CAPACITY_STRESS",
-    "VEHICLE_CLUSTERING",
-    "DEMAND_SURGE",
-    "CHARGING_DEMAND_SURGE",
-)
-
-
-def get_scenario_templates() -> list[ScenarioTemplateDTO]:
-    """Return the 5 official What-if Scenario templates required by P4 specification."""
-    return [
-        ScenarioTemplateDTO(
-            template_id="TPL-DEMAND-SURGE",
-            scenario_type=ScenarioType.DEMAND_SURGE,
-            name="Metro Peak-Hour Demand Surge (+40%)",
-            description="Simulates a +40% student rental arrival surge at Metro Station during peak commuter arrival.",
-            default_target_hub_ids=["HUB_METRO"],
-            start_offset_minutes=0,
-            duration_minutes=60,
-            horizon_minutes=120,
-            step_minutes=5,
-            parameters={
-                "demand_increase_pct": 40.0,
-                "charging_demand_increase_pct": 15.0,
-                "vehicle_failures": 0,
-                "charger_failures": 0,
-                "unavailable_parking_spaces": 0,
-                "clustering_inflow_vehicles": 0,
-            },
-        ),
-        ScenarioTemplateDTO(
-            template_id="TPL-CAPACITY-STRESS",
-            scenario_type=ScenarioType.HUB_CAPACITY_STRESS,
-            name="Hub Capacity Stress & Bay Closure",
-            description="Simulates temporary bay unavailability combined with heavy incoming vehicle returns pushing occupancy above 95%.",
-            default_target_hub_ids=["HUB_METRO"],
-            start_offset_minutes=0,
-            duration_minutes=90,
-            horizon_minutes=120,
-            step_minutes=5,
-            parameters={
-                "demand_increase_pct": -15.0,
-                "charging_demand_increase_pct": 0.0,
-                "vehicle_failures": 0,
-                "charger_failures": 0,
-                "unavailable_parking_spaces": 2,
-                "clustering_inflow_vehicles": 4,
-            },
-        ),
-        ScenarioTemplateDTO(
-            template_id="TPL-CHARGING-SURGE",
-            scenario_type=ScenarioType.CHARGING_DEMAND_SURGE,
-            name="Campus Charging Demand Surge (+60%)",
-            description="Simulates heightened low-battery fleet returns and private-EV charging demand across key hubs.",
-            default_target_hub_ids=["HUB_METRO", "HUB_LIBRARY"],
-            start_offset_minutes=0,
-            duration_minutes=90,
-            horizon_minutes=120,
-            step_minutes=5,
-            parameters={
-                "demand_increase_pct": 10.0,
-                "charging_demand_increase_pct": 60.0,
-                "vehicle_failures": 0,
-                "charger_failures": 0,
-                "unavailable_parking_spaces": 0,
-                "clustering_inflow_vehicles": 0,
-            },
-        ),
-        ScenarioTemplateDTO(
-            template_id="TPL-CHARGER-FAILURE",
-            scenario_type=ScenarioType.CHARGER_FAILURE,
-            name="Charging Station Partial Outage (2 Chargers Faulty)",
-            description="Simulates 2 charging points going offline at target Hub(s), shifting active sessions into the priority queue.",
-            default_target_hub_ids=["HUB_METRO"],
-            start_offset_minutes=0,
-            duration_minutes=120,
-            horizon_minutes=120,
-            step_minutes=5,
-            parameters={
-                "demand_increase_pct": 0.0,
-                "charging_demand_increase_pct": 20.0,
-                "vehicle_failures": 0,
-                "charger_failures": 2,
-                "unavailable_parking_spaces": 0,
-                "clustering_inflow_vehicles": 0,
-            },
-        ),
-        ScenarioTemplateDTO(
-            template_id="TPL-VEHICLE-CLUSTERING",
-            scenario_type=ScenarioType.VEHICLE_CLUSTERING,
-            name="Asymmetric One-Way Vehicle Clustering",
-            description="Simulates one-way morning flow draining Dormitory hubs while clustering returned vehicles at Metro & Library.",
-            default_target_hub_ids=["HUB_METRO", "HUB_LIBRARY"],
-            start_offset_minutes=0,
-            duration_minutes=75,
-            horizon_minutes=120,
-            step_minutes=5,
-            parameters={
-                "demand_increase_pct": 25.0,
-                "charging_demand_increase_pct": 10.0,
-                "vehicle_failures": 0,
-                "charger_failures": 0,
-                "unavailable_parking_spaces": 0,
-                "clustering_inflow_vehicles": 5,
-            },
-        ),
-    ]
+SCENARIOS = {
+    "DEMAND_SURGE": ("Tăng nhu cầu di chuyển", {"demand_increase_percent": 120}),
+    "HUB_CAPACITY_STRESS": ("Giảm sức chứa chỗ đỗ", {"closed_parking_spaces": 1}),
+    "CHARGING_DEMAND_SURGE": ("Tăng nhu cầu sạc", {"charging_demand_increase_percent": 100}),
+    "CHARGER_FAILURE": ("Cổng sạc gặp sự cố", {"failed_charging_points": 1}),
+    "VEHICLE_CLUSTERING": (
+        "Xe tập trung lệch",
+        {"source_hub_id": "HUB_CAMPUS_EAST", "clustering_vehicle_count": 2},
+    ),
+}
 
 
-@dataclass
-class HypotheticalHubState:
-    hub_id: str
-    hub_name: str
-    active: bool
-    usable_capacity: int
-    occupied: int
-    reserved: int
-    available_vehicles: int
-    low_battery_vehicles: int
-    maintenance_vehicles: int
-    base_demand_per_60m: float
-    base_returns_per_60m: float
-    safety_reserve: int
-    total_chargers: int
-    available_chargers: int
-    in_use_chargers: int
-    faulty_chargers: int
-    charging_queue: int
-    # Deterministic accumulators & telemetry
-    rental_acc: float = 0.0
-    return_acc: float = 0.0
-    charge_req_acc: float = 0.0
-    charge_done_acc: float = 0.0
-    unmet_demand: int = 0
-    served_demand: int = 0
-    rejected_returns: int = 0
-    peak_utilization_pct: float = 0.0
-    peak_queue: int = 0
-
-    def utilization_pct(self) -> float:
-        if self.usable_capacity <= 0:
-            return 0.0
-        return round(min(100.0, (self.occupied + self.reserved) / self.usable_capacity * 100.0), 1)
-
-    def return_slots(self) -> int:
-        return max(0, self.usable_capacity - self.occupied - self.reserved)
-
-
-@dataclass
-class HypotheticalWorkspace:
-    hubs: dict[str, HypotheticalHubState] = field(default_factory=dict)
-    event_log: list[dict[str, Any]] = field(default_factory=list)
-    timeline: list[dict[str, Any]] = field(default_factory=list)
-
-
-class SimulationEngine:
-    """Deterministic rule-based discrete-time-step What-if simulation engine."""
-
-    engine_version: str = settings.simulation_engine_version
-
-    def clone_hypothetical_workspace(self, snapshot_payload: dict[str, Any]) -> HypotheticalWorkspace:
-        """Clone an immutable snapshot dict into an isolated HypotheticalWorkspace."""
-        cloned = copy.deepcopy(snapshot_payload)
-        p1 = cloned.get("p1") or {}
-        p2 = cloned.get("p2") or {}
-        p3 = cloned.get("p3") or {}
-
-        vehicles_by_hub: dict[str, list[dict[str, Any]]] = {}
-        for v in p1.get("vehicles", []):
-            vehicles_by_hub.setdefault(v["hub_id"], []).append(v)
-
-        points_by_hub: dict[str, list[dict[str, Any]]] = {}
-        for pt in p3.get("charging_points", []):
-            points_by_hub.setdefault(pt["hub_id"], []).append(pt)
-
-        queue_by_hub: dict[str, list[dict[str, Any]]] = {}
-        for q in p3.get("priority_queue", []):
-            queue_by_hub.setdefault(q["hub_id"], []).append(q)
-
-        demand_map = p2.get("hub_demand", {})
-        ws = HypotheticalWorkspace()
-
-        for h in p1.get("hubs", []):
-            hid = h["id"]
-            h_vehs = vehicles_by_hub.get(hid, [])
-            h_pts = points_by_hub.get(hid, [])
-            h_q = queue_by_hub.get(hid, [])
-            dem = demand_map.get(hid, {})
-
-            avail_vehs = sum(
-                v["status"] == "Available" and v["battery_percent"] > settings.low_battery_threshold_pct
-                for v in h_vehs
-            )
-            low_bat = sum(v["battery_percent"] <= settings.low_battery_threshold_pct for v in h_vehs)
-            maint = sum(v["status"] == "Maintenance" for v in h_vehs)
-
-            usable = int(h.get("usable_capacity", 0))
-            occ = int(h.get("occupied", 0))
-            res = int(h.get("reserved", 0))
-            init_util = round((occ + res) / usable * 100.0, 1) if usable > 0 else 0.0
-
-            avail_c = sum(p["status"] == "Available" for p in h_pts)
-            in_use_c = sum(p["status"] == "In Use" for p in h_pts)
-            faulty_c = sum(p["status"] == "Faulty" for p in h_pts)
-
-            ws.hubs[hid] = HypotheticalHubState(
-                hub_id=hid,
-                hub_name=h["name"],
-                active=bool(h["active"]),
-                usable_capacity=usable,
-                occupied=occ,
-                reserved=res,
-                available_vehicles=avail_vehs,
-                low_battery_vehicles=low_bat,
-                maintenance_vehicles=maint,
-                base_demand_per_60m=float(dem.get("forecast_demand", 2 if h["active"] else 0)),
-                base_returns_per_60m=float(dem.get("expected_returns", 1 if h["active"] else 0)),
-                safety_reserve=int(dem.get("safety_reserve", settings.default_safety_reserve if h["active"] else 0)),
-                total_chargers=len(h_pts),
-                available_chargers=avail_c,
-                in_use_chargers=in_use_c,
-                faulty_chargers=faulty_c,
-                charging_queue=len(h_q),
-                peak_utilization_pct=init_util,
-                peak_queue=len(h_q),
-            )
-        return ws
-
-    def _simulate_trajectory(
-        self,
-        snapshot_payload: dict[str, Any],
-        req: SimulationCreateRequest,
-        apply_scenario: bool,
-    ) -> HypotheticalWorkspace:
-        ws = self.clone_hypothetical_workspace(snapshot_payload)
-        active_hub_ids = [hid for hid, st in ws.hubs.items() if st.active]
-        target_ids = (
-            [hid for hid in req.target_hub_ids if hid in ws.hubs]
-            if req.target_hub_ids
-            else active_hub_ids
-        )
-        non_target_active_ids = [hid for hid in active_hub_ids if hid not in target_ids]
-
-        params = req.parameters
-        window_start = req.start_offset_minutes
-        window_end = req.start_offset_minutes + req.duration_minutes
-        one_shot_applied = False
-        one_shot_restored = False
-        charger_outage_applied: dict[str, int] = {}
-        bay_closure_applied: dict[str, int] = {}
-
-        # Record initial t=0 frame
-        ws.timeline.append(self._capture_step_frame(ws, minute=0))
-
-        t = 0
-        while t < req.horizon_minutes:
-            dt = min(req.step_minutes, req.horizon_minutes - t)
-            if apply_scenario and params.inject_engine_error and t >= dt:
-                raise RuntimeError("Injected deterministic simulation engine fault during time-step execution.")
-
-            in_window = apply_scenario and (window_start <= t < window_end)
-
-            # Apply one-shot disruptions in fixed EVENT_PRIORITY_ORDER at window_start
-            if apply_scenario and not one_shot_applied and t >= window_start:
-                one_shot_applied = True
-                ws.event_log.append(
+class Workspace:
+    def __init__(self, snapshot, parameters):
+        self.state = copy.deepcopy(snapshot["payload"])
+        self.start = parse(snapshot["captured_at"])
+        self.model = snapshot["model_parameters"]
+        self.parameters = parameters
+        self.minute = 0.0
+        self.serial = 0
+        self.trips = []
+        self.outcomes = []
+        self.applied = set()
+        self.hub_counters = {
+            h["id"]: {
+                "served": 0,
+                "unmet": 0,
+                "rejected": 0,
+                "demand_acc": 0.0,
+                "charging_acc": 0.0,
+            }
+            for h in self.state["hubs"]
+        }
+        self.peak = 0.0
+        self.hub_peaks = {h["id"]: 0.0 for h in self.state["hubs"]}
+        self.initial_ids = {v["id"] for v in self.state["vehicles"]}
+        for rental in self.state["rentals"]:
+            if rental["status"] == "ACTIVE":
+                due = max(
+                    0,
+                    (parse(rental["started_at"]) - self.start).total_seconds() / 60
+                    + self.model["travel_minutes"],
+                )
+                vehicle = self.find("vehicles", rental["vehicle_id"])
+                target = (
+                    vehicle["hub_id"]
+                    if vehicle["parking_space_id"]
+                    else self.destination(rental["start_hub_id"])
+                )
+                self.trips.append(
                     {
-                        "minute": t,
-                        "priority_order": list(EVENT_PRIORITY_ORDER),
-                        "event": "SCENARIO_WINDOW_STARTED",
-                        "target_hubs": target_ids,
+                        "vehicle_id": rental["vehicle_id"],
+                        "target": target,
+                        "due": due,
+                        "rental_id": rental["id"],
                     }
                 )
-                # 1. CHARGER_FAILURE
-                if params.charger_failures > 0:
-                    for hid in target_ids:
-                        h = ws.hubs[hid]
-                        working = h.available_chargers + h.in_use_chargers
-                        fail_n = min(params.charger_failures, working)
-                        if fail_n > 0:
-                            from_avail = min(fail_n, h.available_chargers)
-                            from_in_use = fail_n - from_avail
-                            h.available_chargers -= from_avail
-                            h.in_use_chargers -= from_in_use
-                            h.faulty_chargers += fail_n
-                            # Displaced active sessions join priority queue
-                            h.charging_queue += from_in_use
-                            h.peak_queue = max(h.peak_queue, h.charging_queue)
-                            charger_outage_applied[hid] = fail_n
-                            ws.event_log.append(
-                                {
-                                    "minute": t,
-                                    "event": "CHARGER_FAILURE",
-                                    "hub_id": hid,
-                                    "failed_chargers": fail_n,
-                                    "displaced_to_queue": from_in_use,
-                                }
-                            )
 
-                # 2. VEHICLE_FAILURE
-                if params.vehicle_failures > 0:
-                    for hid in target_ids:
-                        h = ws.hubs[hid]
-                        v_fail = min(params.vehicle_failures, h.available_vehicles)
-                        if v_fail > 0:
-                            h.available_vehicles -= v_fail
-                            h.maintenance_vehicles += v_fail
-                            ws.event_log.append(
-                                {
-                                    "minute": t,
-                                    "event": "VEHICLE_FAILURE",
-                                    "hub_id": hid,
-                                    "failed_vehicles": v_fail,
-                                }
-                            )
+    @property
+    def now(self):
+        return self.start + timedelta(minutes=self.minute)
 
-                # 3. HUB_CAPACITY_STRESS (bay closure)
-                if params.unavailable_parking_spaces > 0:
-                    for hid in target_ids:
-                        h = ws.hubs[hid]
-                        empty_slots = h.return_slots()
-                        close_n = min(params.unavailable_parking_spaces, empty_slots)
-                        if close_n == 0 and h.usable_capacity > (h.occupied + h.reserved):
-                            close_n = min(
-                                params.unavailable_parking_spaces,
-                                h.usable_capacity - h.occupied - h.reserved,
-                            )
-                        # Even if slots are tight, reduce usable capacity down to occupied+reserved
-                        if close_n > 0:
-                            h.usable_capacity -= close_n
-                            bay_closure_applied[hid] = close_n
-                            h.peak_utilization_pct = max(h.peak_utilization_pct, h.utilization_pct())
-                            ws.event_log.append(
-                                {
-                                    "minute": t,
-                                    "event": "HUB_CAPACITY_STRESS",
-                                    "hub_id": hid,
-                                    "closed_spaces": close_n,
-                                }
-                            )
+    def rows(self, kind):
+        return self.state[kind]
 
-            # Restore temporary charger/bay closures if scenario window ends before horizon
-            if apply_scenario and one_shot_applied and not one_shot_restored and t >= window_end:
-                one_shot_restored = True
-                for hid, count in charger_outage_applied.items():
-                    h = ws.hubs[hid]
-                    h.faulty_chargers = max(0, h.faulty_chargers - count)
-                    h.available_chargers += count
-                for hid, count in bay_closure_applied.items():
-                    h = ws.hubs[hid]
-                    h.usable_capacity += count
-                ws.event_log.append({"minute": t, "event": "SCENARIO_WINDOW_ENDED"})
+    def find(self, kind, entity_id):
+        return next(r for r in self.rows(kind) if r["id"] == entity_id)
 
-            # Advance discrete step for each active hub
-            for hid in sorted(ws.hubs.keys()):
-                h = ws.hubs[hid]
-                if not h.active:
-                    continue
+    def identifier(self, prefix):
+        self.serial += 1
+        return f"SIM-{prefix}-{self.serial:05}"
 
-                is_target = hid in target_ids
-                demand_mult = (
-                    max(0.0, 1.0 + params.demand_increase_pct / 100.0)
-                    if (in_window and is_target)
-                    else 1.0
-                )
-                charge_mult = (
-                    max(0.0, 1.0 + params.charging_demand_increase_pct / 100.0)
-                    if (in_window and is_target)
-                    else 1.0
-                )
-
-                extra_inflow_per_min = 0.0
-                extra_outflow_per_min = 0.0
-                if in_window and params.clustering_inflow_vehicles > 0 and req.duration_minutes > 0:
-                    if is_target:
-                        extra_inflow_per_min = params.clustering_inflow_vehicles / float(
-                            req.duration_minutes
-                        )
-                    elif non_target_active_ids:
-                        extra_outflow_per_min = (
-                            params.clustering_inflow_vehicles
-                            / float(req.duration_minutes)
-                            / len(non_target_active_ids)
-                        )
-
-                # Rental arrivals during dt
-                h.rental_acc += (
-                    (h.base_demand_per_60m / 60.0) * demand_mult + extra_outflow_per_min
-                ) * dt
-                rentals_due = int(h.rental_acc + 1e-9)
-                h.rental_acc -= rentals_due
-
-                served = min(rentals_due, h.available_vehicles)
-                unmet = rentals_due - served
-                h.available_vehicles -= served
-                h.occupied = max(0, h.occupied - served)
-                h.served_demand += served
-                h.unmet_demand += unmet
-
-                # Vehicle returns during dt
-                h.return_acc += ((h.base_returns_per_60m / 60.0) + extra_inflow_per_min) * dt
-                returns_due = int(h.return_acc + 1e-9)
-                h.return_acc -= returns_due
-
-                accepted_returns = min(returns_due, h.return_slots())
-                rejected_ret = returns_due - accepted_returns
-                h.occupied += accepted_returns
-                h.rejected_returns += rejected_ret
-                # 75% of returned vehicles have sufficient charge; remainder need charging
-                for idx in range(accepted_returns):
-                    if (h.served_demand + idx) % 4 == 0:
-                        h.low_battery_vehicles += 1
-                        h.charging_queue += 1
-                    else:
-                        h.available_vehicles += 1
-
-                # Charging queue & session progression during dt
-                base_charge_rate_per_60m = max(1.0, h.low_battery_vehicles * 0.5)
-                if in_window and is_target and params.charging_demand_increase_pct > 0:
-                    h.charge_req_acc += (
-                        (base_charge_rate_per_60m / 60.0)
-                        * (charge_mult - 1.0)
-                        * dt
-                    )
-                    extra_q = int(h.charge_req_acc + 1e-9)
-                    h.charge_req_acc -= extra_q
-                    h.charging_queue += extra_q
-
-                # Complete active charging sessions (~1 session per 45 mins per active charger)
-                if h.in_use_chargers > 0:
-                    h.charge_done_acc += (h.in_use_chargers / 45.0) * dt
-                    done_n = min(h.in_use_chargers, int(h.charge_done_acc + 1e-9))
-                    h.charge_done_acc -= done_n
-                    h.in_use_chargers -= done_n
-                    h.available_chargers += done_n
-                    restored_fleet = min(done_n, h.low_battery_vehicles)
-                    h.low_battery_vehicles -= restored_fleet
-                    h.available_vehicles += restored_fleet
-
-                # Assign queued vehicles to free chargers
-                assign_n = min(h.charging_queue, h.available_chargers)
-                h.charging_queue -= assign_n
-                h.available_chargers -= assign_n
-                h.in_use_chargers += assign_n
-
-                h.peak_utilization_pct = max(h.peak_utilization_pct, h.utilization_pct())
-                h.peak_queue = max(h.peak_queue, h.charging_queue)
-
-            t += dt
-            ws.timeline.append(self._capture_step_frame(ws, minute=t))
-
-        return ws
-
-    @staticmethod
-    def _capture_step_frame(ws: HypotheticalWorkspace, minute: int) -> dict[str, Any]:
-        active = [h for h in ws.hubs.values() if h.active]
-        return {
-            "minute": minute,
-            "available_vehicles": sum(h.available_vehicles for h in active),
-            "unmet_demand_cumulative": sum(h.unmet_demand for h in active),
-            "peak_utilization_pct": max((h.utilization_pct() for h in active), default=0.0),
-            "available_chargers": sum(h.available_chargers for h in active),
-            "charging_queue": sum(h.charging_queue for h in active),
-        }
-
-    @staticmethod
-    def calculate_kpis(ws: HypotheticalWorkspace) -> dict[str, Any]:
-        active = [h for h in ws.hubs.values() if h.active]
-        total_chargers = sum(h.total_chargers for h in active)
-        avail_chargers = sum(h.available_chargers for h in active)
-        working_chargers = sum(h.available_chargers + h.in_use_chargers for h in active)
-        total_queue = sum(h.charging_queue for h in active)
-
-        charger_avail_pct = (
-            round(working_chargers / total_chargers * 100.0, 1) if total_chargers > 0 else 100.0
-        )
-        avg_eff_util = (
-            round(sum(h.utilization_pct() for h in active) / len(active), 1) if active else 0.0
-        )
-        peak_util = round(max((h.peak_utilization_pct for h in active), default=0.0), 1)
-        est_wait_min = (
-            round((total_queue / max(1, working_chargers)) * 22.0, 1) if total_queue > 0 else 0.0
+    def held_vehicle(self, vehicle_id):
+        plans = {p["id"] for p in self.rows("plans") if p["status"] in {"APPROVED", "IN_PROGRESS"}}
+        return any(
+            i["vehicle_id"] == vehicle_id and i["plan_id"] in plans and i["status"] != "ARRIVED"
+            for i in self.rows("transfer_items")
         )
 
-        # Redistribution vehicles needed across shortage hubs
-        shortage_total = sum(
-            max(0, h.safety_reserve - h.available_vehicles) + h.unmet_demand for h in active
-        )
-
-        return {
-            "available_vehicles": sum(h.available_vehicles for h in active),
-            "served_demand": sum(h.served_demand for h in active),
-            "unmet_demand": sum(h.unmet_demand for h in active),
-            "rejected_returns": sum(h.rejected_returns for h in active),
-            "effective_utilization_pct": avg_eff_util,
-            "peak_utilization_pct": peak_util,
-            "available_chargers": avail_chargers,
-            "working_chargers": working_chargers,
-            "faulty_chargers": sum(h.faulty_chargers for h in active),
-            "charger_availability_pct": charger_avail_pct,
-            "charging_queue_length": total_queue,
-            "estimated_wait_minutes": est_wait_min,
-            "redistribution_needed_vehicles": shortage_total,
-        }
-
-    def execute(
-        self, snapshot_payload: dict[str, Any], req: SimulationCreateRequest
-    ) -> dict[str, Any]:
-        """Run both Baseline and Scenario trajectories on isolated clones and generate recommendations."""
-        baseline_ws = self._simulate_trajectory(snapshot_payload, req=req, apply_scenario=False)
-        scenario_ws = self._simulate_trajectory(snapshot_payload, req=req, apply_scenario=True)
-
-        base_kpis = self.calculate_kpis(baseline_ws)
-        scen_kpis = self.calculate_kpis(scenario_ws)
-
-        deltas = {
-            key: round(scen_kpis[key] - base_kpis[key], 1)
-            if isinstance(scen_kpis[key], float)
-            else int(scen_kpis[key] - base_kpis[key])
-            for key in base_kpis
-        }
-
-        hub_impacts: list[dict[str, Any]] = []
-        for hid in sorted(scenario_ws.hubs.keys()):
-            bh = baseline_ws.hubs[hid]
-            sh = scenario_ws.hubs[hid]
-            hub_impacts.append(
-                {
-                    "hub_id": hid,
-                    "hub_name": sh.hub_name,
-                    "active": sh.active,
-                    "baseline": {
-                        "available_vehicles": bh.available_vehicles,
-                        "unmet_demand": bh.unmet_demand,
-                        "rejected_returns": bh.rejected_returns,
-                        "effective_utilization_pct": bh.utilization_pct(),
-                        "peak_utilization_pct": bh.peak_utilization_pct,
-                        "available_chargers": bh.available_chargers,
-                        "faulty_chargers": bh.faulty_chargers,
-                        "charging_queue": bh.charging_queue,
-                    },
-                    "scenario": {
-                        "available_vehicles": sh.available_vehicles,
-                        "unmet_demand": sh.unmet_demand,
-                        "rejected_returns": sh.rejected_returns,
-                        "effective_utilization_pct": sh.utilization_pct(),
-                        "peak_utilization_pct": sh.peak_utilization_pct,
-                        "available_chargers": sh.available_chargers,
-                        "faulty_chargers": sh.faulty_chargers,
-                        "charging_queue": sh.charging_queue,
-                        "return_slots_remaining": sh.return_slots(),
-                    },
-                    "delta": {
-                        "available_vehicles": sh.available_vehicles - bh.available_vehicles,
-                        "unmet_demand": sh.unmet_demand - bh.unmet_demand,
-                        "peak_utilization_pct": round(
-                            sh.peak_utilization_pct - bh.peak_utilization_pct, 1
-                        ),
-                        "available_chargers": sh.available_chargers - bh.available_chargers,
-                        "charging_queue": sh.charging_queue - bh.charging_queue,
-                    },
-                }
+    def eligible(self, hub_id, horizon_minutes=None):
+        if not self.find("hubs", hub_id)["active"]:
+            return []
+        end = iso(
+            self.now
+            + timedelta(
+                minutes=self.model["travel_minutes"] if horizon_minutes is None else horizon_minutes
             )
-
-        # Merge baseline & scenario timeline
-        combined_timeline: list[dict[str, Any]] = []
-        for b_step, s_step in zip(baseline_ws.timeline, scenario_ws.timeline):
-            combined_timeline.append(
-                {
-                    "minute": s_step["minute"],
-                    "baseline": b_step,
-                    "scenario": s_step,
-                }
-            )
-
-        recommendations = self._generate_recommendations(
-            baseline_ws=baseline_ws,
-            scenario_ws=scenario_ws,
-            base_kpis=base_kpis,
-            scen_kpis=scen_kpis,
         )
-
-        return {
-            "baseline_kpis": base_kpis,
-            "scenario_kpis": scen_kpis,
-            "deltas": deltas,
-            "hub_impacts": hub_impacts,
-            "timeline_series": combined_timeline,
-            "execution_log": scenario_ws.event_log,
-            "recommendations": recommendations,
-        }
-
-    def _generate_recommendations(
-        self,
-        baseline_ws: HypotheticalWorkspace,
-        scenario_ws: HypotheticalWorkspace,
-        base_kpis: dict[str, Any],
-        scen_kpis: dict[str, Any],
-    ) -> list[dict[str, Any]]:
-        recs: list[dict[str, Any]] = []
-        active_hubs = [h for h in scenario_ws.hubs.values() if h.active]
-
-        # 1. Redistribution recommendations for hubs with unmet demand or depleted fleet
-        surplus_hubs = sorted(
-            [h for h in active_hubs if (h.available_vehicles - h.safety_reserve) > 0],
-            key=lambda h: (-(h.available_vehicles - h.safety_reserve), h.hub_id),
-        )
-        deficit_hubs = sorted(
+        return sorted(
             [
-                h
-                for h in active_hubs
-                if h.unmet_demand > 0 or h.available_vehicles < h.safety_reserve
+                v
+                for v in self.rows("vehicles")
+                if v["hub_id"] == hub_id
+                and v["status"] in {"Available", "Reserved"}
+                and v["battery_percent"] > 25
+                and not self.held_vehicle(v["id"])
+                and not any(
+                    b["vehicle_id"] == v["id"]
+                    and b["status"] == "RESERVED"
+                    and overlap(iso(self.now), end, b["start_time"], b["end_time"])
+                    for b in self.rows("bookings")
+                )
+                and not any(
+                    r["vehicle_id"] == v["id"] and r["status"] == "ACTIVE"
+                    for r in self.rows("rentals")
+                )
+                and not any(
+                    s["vehicle_type"] == "SHARED"
+                    and s["vehicle_id"] == v["id"]
+                    and s["status"] == "ACTIVE"
+                    for s in self.rows("sessions")
+                )
             ],
-            key=lambda h: (-(h.unmet_demand + max(0, h.safety_reserve - h.available_vehicles)), h.hub_id),
+            key=lambda v: (-v["battery_percent"], v["id"]),
         )
 
-        for tgt in deficit_hubs:
-            needed = tgt.unmet_demand + max(0, tgt.safety_reserve - tgt.available_vehicles)
-            if needed <= 0:
+    def spaces(self, hub_id):
+        held_plans = {
+            p["id"] for p in self.rows("plans") if p["status"] in {"APPROVED", "IN_PROGRESS"}
+        }
+        held = {
+            i["target_parking_space_id"]
+            for i in self.rows("transfer_items")
+            if i["plan_id"] in held_plans and i["status"] != "ARRIVED"
+        }
+        return [
+            s
+            for s in self.rows("spaces")
+            if s["hub_id"] == hub_id
+            and s["status"] != "Unavailable"
+            and not s["vehicle_id"]
+            and s["id"] not in held
+            and not any(
+                b["parking_space_id"] == s["id"]
+                and b["status"] in {"RESERVED", "CHECKED_IN"}
+                and parse(b["end_time"]) > self.now
+                for b in self.rows("parking_bookings")
+            )
+        ]
+
+    def capacity(self, hub_id):
+        rows = [s for s in self.rows("spaces") if s["hub_id"] == hub_id]
+        usable = sum(s["status"] != "Unavailable" for s in rows)
+        occupied = sum(bool(s["vehicle_id"]) for s in rows)
+        reserved = sum(s["status"] == "Reserved" and not s["vehicle_id"] for s in rows)
+        return {
+            "usable": usable,
+            "occupied": occupied,
+            "reserved": reserved,
+            "utilization": (occupied + reserved) / usable * 100 if usable else None,
+        }
+
+    def destination(self, source_id):
+        hubs = [h for h in self.rows("hubs") if h["active"] and h["id"] != source_id]
+        weighted = [h["id"] for h in hubs for _ in range(max(1, math.ceil(h["returns_per_hour"])))]
+        return weighted[self.serial % len(weighted)] if weighted else source_id
+
+    def depart(self, vehicle):
+        if vehicle["parking_space_id"]:
+            space = self.find("spaces", vehicle["parking_space_id"])
+            space.update(vehicle_kind=None, vehicle_id=None, status="Available")
+        vehicle.update(hub_id=None, parking_space_id=None, status="In Use")
+
+    def park(self, vehicle, hub_id, space):
+        space.update(vehicle_kind="SHARED", vehicle_id=vehicle["id"], status="Occupied")
+        vehicle.update(hub_id=hub_id, parking_space_id=space["id"], status="Available")
+
+    def battery(self, request):
+        return self.find(
+            "vehicles" if request["vehicle_type"] == "SHARED" else "private_vehicles",
+            request["vehicle_id"],
+        )["battery_percent"]
+
+    def enqueue(self, vehicle, kind="SHARED", hub_id=None):
+        if any(
+            r["vehicle_type"] == kind
+            and r["vehicle_id"] == vehicle["id"]
+            and r["status"] in {"QUEUED", "ACTIVE"}
+            for r in self.rows("requests")
+        ):
+            return
+        self.rows("requests").append(
+            {
+                "id": self.identifier("CHG"),
+                "hub_id": hub_id or vehicle["hub_id"],
+                "vehicle_type": kind,
+                "vehicle_id": vehicle["id"],
+                "context": "FLEET" if kind == "SHARED" else "PRIVATE",
+                "status": "QUEUED",
+                "queued_at": iso(self.now),
+                "operator_override": False,
+                "is_interrupted": False,
+                "charging_point_id": None,
+                "start_time": None,
+                "end_time": None,
+                "pickup_deadline": None,
+            }
+        )
+
+    def close_session(self, session, interrupted=False, fault=False):
+        session["status"] = "INTERRUPTED" if interrupted else "COMPLETED"
+        request = self.find("requests", session["request_id"])
+        request.update(status="QUEUED" if interrupted else "COMPLETED", charging_point_id=None)
+        if interrupted:
+            request["queued_at"] = request.get("queued_at") or session["started_at"]
+            request["is_interrupted"] = request["is_interrupted"] or fault
+        point = self.find("points", session["charging_point_id"])
+        point["status"] = "Faulty" if fault else "Available"
+        if request["vehicle_type"] == "SHARED":
+            vehicle = self.find("vehicles", request["vehicle_id"])
+            vehicle["status"] = (
+                "In Use"
+                if request["context"] == "RENTAL"
+                else (
+                    "Reserved"
+                    if any(
+                        b["vehicle_id"] == vehicle["id"] and b["status"] == "RESERVED"
+                        for b in self.rows("bookings")
+                    )
+                    else "Available"
+                )
+            )
+
+    def allocate(self):
+        for request in self.rows("requests"):
+            if (
+                request["status"] == "QUEUED"
+                and request.get("end_time")
+                and self.now >= parse(request["end_time"])
+            ):
+                request.update(status="COMPLETED", charging_point_id=None, message="SCHEDULE_ENDED")
+        for hub in self.rows("hubs"):
+            if not hub["active"]:
                 continue
-            donor = next((s for s in surplus_hubs if s.hub_id != tgt.hub_id), None)
-            if donor is not None:
-                donor_surplus = max(1, donor.available_vehicles - donor.safety_reserve)
-                # Ensure at least 1 if donor has any vehicle above 0 for draft creation, capped by slots
-                slots_cap = max(1, tgt.return_slots())
-                suggest_qty = max(1, min(donor_surplus, needed, slots_cap, settings.default_dispatch_capacity))
-                recs.append(
+            windows = [
+                r
+                for r in self.rows("requests")
+                if r["hub_id"] == hub["id"]
+                and r["status"] == "SCHEDULED"
+                and r.get("start_time")
+                and parse(r["start_time"]) <= self.now < parse(r["end_time"])
+            ]
+            held = {r["charging_point_id"] for r in windows}
+            points = [
+                p
+                for p in self.rows("points")
+                if p["hub_id"] == hub["id"] and p["status"] == "Available" and p["id"] not in held
+            ]
+            queue = [
+                r
+                for r in self.rows("requests")
+                if r["hub_id"] == hub["id"] and r["status"] == "QUEUED"
+            ]
+
+            def key(r):
+                booked = r["vehicle_type"] == "SHARED" and any(
+                    b["vehicle_id"] == r["vehicle_id"]
+                    and b["status"] == "RESERVED"
+                    and self.now <= parse(b["start_time"]) <= self.now + timedelta(minutes=60)
+                    for b in self.rows("bookings")
+                )
+                return priority(
+                    self.battery(r),
+                    r["queued_at"],
+                    self.now,
+                    r["operator_override"] or r["is_interrupted"],
+                    booked,
+                    r["id"],
+                )
+
+            queue.sort(key=key)
+            for request in queue:
+                if not points:
+                    break
+                if request["vehicle_type"] == "SHARED":
+                    vehicle = self.find("vehicles", request["vehicle_id"])
+                    if (
+                        vehicle["hub_id"] != hub["id"]
+                        or vehicle["status"] == "Maintenance"
+                        or self.held_vehicle(vehicle["id"])
+                    ):
+                        continue
+                battery = self.battery(request)
+                if battery >= 100:
+                    request["status"] = "COMPLETED"
+                    continue
+                point = points.pop(0)
+                end = self.now + timedelta(
+                    minutes=(100 - battery) / self.model["charge_rate_percent_per_minute"]
+                )
+                if request.get("end_time"):
+                    end = min(end, parse(request["end_time"]))
+                self.rows("sessions").append(
                     {
-                        "recommendation_type": RecommendationType.REDISTRIBUTION.value,
-                        "priority": 1,
-                        "priority_label": "HIGH" if tgt.unmet_demand >= 2 else "MEDIUM",
-                        "title": f"Pre-position {suggest_qty} vehicle(s) from {donor.hub_name} to {tgt.hub_name}",
-                        "rationale": (
-                            f"Scenario increases unmet demand at {tgt.hub_name} to {tgt.unmet_demand} "
-                            f"(baseline: {baseline_ws.hubs[tgt.hub_id].unmet_demand}) while {donor.hub_name} "
-                            f"retains {donor.available_vehicles} available vehicles (safety reserve={donor.safety_reserve})."
-                        ),
-                        "input_metrics": {
-                            "target_hub_id": tgt.hub_id,
-                            "source_hub_id": donor.hub_id,
-                            "scenario_unmet_demand": tgt.unmet_demand,
-                            "donor_available_vehicles": donor.available_vehicles,
-                            "target_return_slots": tgt.return_slots(),
-                        },
-                        "constraint_checks": [
-                            {
-                                "code": "DONOR_RESERVE_CHECK",
-                                "passed": (donor.available_vehicles - suggest_qty) >= donor.safety_reserve,
-                                "detail": f"Donor {donor.hub_id} retains ≥ {donor.safety_reserve} safety reserve.",
-                            },
-                            {
-                                "code": "TARGET_ACTIVE_AND_CAPACITY",
-                                "passed": tgt.active and tgt.return_slots() >= suggest_qty,
-                                "detail": f"Target {tgt.hub_id} active={tgt.active}, return_slots={tgt.return_slots()}.",
-                            },
-                        ],
-                        "expected_impact": {
-                            "unmet_demand_reduction": min(tgt.unmet_demand, suggest_qty),
-                            "fleet_added_at_target": suggest_qty,
-                        },
-                        "action_payload": {
-                            "source_hub_id": donor.hub_id,
-                            "target_hub_id": tgt.hub_id,
-                            "quantity": suggest_qty,
-                        },
+                        "id": self.identifier("CHS"),
+                        "request_id": request["id"],
+                        "charging_point_id": point["id"],
+                        "vehicle_type": request["vehicle_type"],
+                        "vehicle_id": request["vehicle_id"],
+                        "hub_id": hub["id"],
+                        "status": "ACTIVE",
+                        "started_at": iso(self.now),
+                        "progressed_at": iso(self.now),
+                        "current_battery_percent": battery,
+                        "estimated_end_time": iso(end),
                     }
                 )
+                point["status"] = "In use"
+                request.update(status="ACTIVE", charging_point_id=point["id"])
+                if request["vehicle_type"] == "SHARED" and request["context"] == "FLEET":
+                    self.find("vehicles", request["vehicle_id"])["status"] = "Charging"
 
-        # 2. Capacity stress / overflow mitigation
-        for h in active_hubs:
-            if h.peak_utilization_pct >= 85.0 or h.rejected_returns > 0:
-                relief_hub = next(
-                    (
-                        alt
-                        for alt in sorted(active_hubs, key=lambda x: (x.utilization_pct(), x.hub_id))
-                        if alt.hub_id != h.hub_id and alt.return_slots() >= 2
-                    ),
-                    None,
-                )
-                if relief_hub is not None:
-                    relocate_qty = min(3, max(1, h.available_vehicles - h.safety_reserve), relief_hub.return_slots())
-                    rec_type = (
-                        RecommendationType.REDISTRIBUTION.value
-                        if relocate_qty >= 1 and h.available_vehicles > h.safety_reserve
-                        else RecommendationType.CAPACITY_MITIGATION.value
-                    )
-                    recs.append(
-                        {
-                            "recommendation_type": rec_type,
-                            "priority": 2,
-                            "priority_label": "HIGH" if h.peak_utilization_pct >= 95.0 else "MEDIUM",
-                            "title": (
-                                f"Relieve {h.hub_name} dock saturation ({h.peak_utilization_pct}% peak) "
-                                f"toward {relief_hub.hub_name}"
-                            ),
-                            "rationale": (
-                                f"{h.hub_name} reaches {h.peak_utilization_pct}% peak effective utilization "
-                                f"with {h.rejected_returns} overflow return(s). Diverting vehicles/returns to "
-                                f"{relief_hub.hub_name} ({relief_hub.return_slots()} free slots) restores return buffer."
-                            ),
-                            "input_metrics": {
-                                "congested_hub_id": h.hub_id,
-                                "peak_utilization_pct": h.peak_utilization_pct,
-                                "rejected_returns": h.rejected_returns,
-                                "relief_hub_id": relief_hub.hub_id,
-                            },
-                            "constraint_checks": [
-                                {
-                                    "code": "RELIEF_HUB_CAPACITY",
-                                    "passed": relief_hub.return_slots() >= max(1, relocate_qty),
-                                    "detail": f"{relief_hub.hub_id} has {relief_hub.return_slots()} open return bays.",
-                                }
-                            ],
-                            "expected_impact": {
-                                "utilization_reduction_pct": round(
-                                    max(1, relocate_qty) / max(1, h.usable_capacity) * 100.0, 1
-                                ),
-                                "overflow_prevented": h.rejected_returns,
-                            },
-                            "action_payload": {
-                                "source_hub_id": h.hub_id,
-                                "target_hub_id": relief_hub.hub_id,
-                                "quantity": max(1, relocate_qty),
-                            },
-                        }
-                    )
+    def transfer(self, entry, index):
+        source = self.find("hubs", entry["source_hub_id"])
+        target = self.find("hubs", entry["target_hub_id"])
+        pending = {b["vehicle_id"] for b in self.rows("bookings") if b["status"] == "RESERVED"}
+        choices = [v for v in self.eligible(source["id"]) if v["id"] not in pending]
+        spaces, quantity = self.spaces(target["id"]), entry["quantity"]
+        valid = (
+            source["active"]
+            and target["active"]
+            and len(choices) - quantity
+            >= math.ceil(source["new_requests_per_hour"]) + self.model["safety_reserve"]
+            and len(spaces) >= quantity
+        )
+        outcome = {
+            "index": index,
+            "apply_at_minute": entry["apply_at_minute"],
+            "requested_quantity": quantity,
+            "applied_quantity": quantity if valid else 0,
+            "status": "APPLIED" if valid else "REJECTED",
+            "vehicle_ids": [],
+            "reason": (
+                None
+                if valid
+                else "Không đủ xe, dự trữ nguồn hoặc chỗ đích tại thời điểm can thiệp."
+            ),
+        }
+        if valid:
+            for vehicle, space in zip(choices[:quantity], spaces[:quantity]):
+                for request in self.rows("requests"):
+                    if (
+                        request["vehicle_type"] == "SHARED"
+                        and request["vehicle_id"] == vehicle["id"]
+                        and request["status"] == "QUEUED"
+                    ):
+                        request["status"] = "CANCELLED"
+                self.depart(vehicle)
+                self.park(vehicle, target["id"], space)
+                outcome["vehicle_ids"].append(vehicle["id"])
+        self.outcomes.append(outcome)
 
-        # 3. Charging queue / charger fault mitigation
-        if (
-            scen_kpis["charging_queue_length"] > base_kpis["charging_queue_length"]
-            or scen_kpis["faulty_chargers"] > base_kpis["faulty_chargers"]
-        ):
-            recs.append(
-                {
-                    "recommendation_type": RecommendationType.CHARGING_POLICY.value,
-                    "priority": 2 if scen_kpis["faulty_chargers"] > base_kpis["faulty_chargers"] else 3,
-                    "priority_label": "HIGH" if scen_kpis["estimated_wait_minutes"] >= 25 else "MEDIUM",
-                    "title": "Coordinate P3 Smart Charging cap (80% SoC) & technician dispatch",
-                    "rationale": (
-                        f"Charging queue rises from {base_kpis['charging_queue_length']} to "
-                        f"{scen_kpis['charging_queue_length']} (est. wait {scen_kpis['estimated_wait_minutes']} min; "
-                        f"faulty chargers: {scen_kpis['faulty_chargers']}). Advisory sent to P3 without mutating queue directly."
-                    ),
-                    "input_metrics": {
-                        "baseline_queue": base_kpis["charging_queue_length"],
-                        "scenario_queue": scen_kpis["charging_queue_length"],
-                        "faulty_chargers": scen_kpis["faulty_chargers"],
-                        "estimated_wait_minutes": scen_kpis["estimated_wait_minutes"],
-                    },
-                    "constraint_checks": [
-                        {
-                            "code": "P3_BOUNDARY_RESPECTED",
-                            "passed": True,
-                            "detail": "Advisory recommendation only; P3 retains exclusive control of ChargingSession and PriorityQueue.",
-                        }
-                    ],
-                    "expected_impact": {
-                        "estimated_wait_reduction_minutes": round(
-                            scen_kpis["estimated_wait_minutes"] * 0.3, 1
+    def scenario(self, input):
+        target = self.find("hubs", input["target_hub_id"])
+        kind, p = input["scenario_type"], input["parameters"]
+        if kind == "HUB_CAPACITY_STRESS":
+            for space in self.spaces(target["id"])[: p["closed_parking_spaces"]]:
+                space["status"] = "Unavailable"
+        elif kind == "CHARGER_FAILURE":
+            points = [
+                r
+                for r in self.rows("points")
+                if r["hub_id"] == target["id"] and r["status"] != "Faulty"
+            ]
+            for point in points[: p["failed_charging_points"]]:
+                for session in self.rows("sessions"):
+                    if (
+                        session["status"] == "ACTIVE"
+                        and session["charging_point_id"] == point["id"]
+                    ):
+                        self.close_session(session, True, True)
+                point["status"] = "Faulty"
+                for request in self.rows("requests"):
+                    if (
+                        request["status"] == "SCHEDULED"
+                        and request.get("charging_point_id") == point["id"]
+                    ):
+                        candidates = [
+                            p
+                            for p in self.rows("points")
+                            if p["hub_id"] == point["hub_id"]
+                            and p["status"] != "Faulty"
+                            and not any(
+                                r["id"] != request["id"]
+                                and r["status"] in {"SCHEDULED", "ACTIVE"}
+                                and r.get("start_time")
+                                and r.get("charging_point_id") == p["id"]
+                                and overlap(
+                                    request["start_time"],
+                                    request["end_time"],
+                                    r["start_time"],
+                                    r["end_time"],
+                                )
+                                for r in self.rows("requests")
+                            )
+                        ]
+                        request["charging_point_id"] = candidates[0]["id"] if candidates else None
+                        request["message"] = (
+                            "Đã chuyển lịch sang cổng thay thế."
+                            if candidates
+                            else "Cổng gặp lỗi; cần đổi giờ hoặc hủy lịch."
                         )
-                    },
-                    "action_payload": {"advisory_target": "P3_CHARGING", "soc_cap_pct": 80},
-                }
-            )
-
-        if not recs:
-            recs.append(
+        elif kind == "VEHICLE_CLUSTERING":
+            self.transfer(
                 {
-                    "recommendation_type": RecommendationType.CAPACITY_MITIGATION.value,
-                    "priority": 3,
-                    "priority_label": "LOW",
-                    "title": "Maintain current fleet posture (Network absorbs scenario within thresholds)",
-                    "rationale": (
-                        "Simulated KPIs remain within safe capacity and availability margins; "
-                        "no immediate fleet transfer is required."
-                    ),
-                    "input_metrics": {
-                        "unmet_demand": scen_kpis["unmet_demand"],
-                        "peak_utilization_pct": scen_kpis["peak_utilization_pct"],
-                    },
-                    "constraint_checks": [
-                        {
-                            "code": "THRESHOLD_CHECK",
-                            "passed": True,
-                            "detail": "All hubs remain within manageable operating bounds.",
-                        }
-                    ],
-                    "expected_impact": {"operational_disruption": 0},
-                    "action_payload": {},
-                }
+                    "source_hub_id": p["source_hub_id"],
+                    "target_hub_id": target["id"],
+                    "quantity": p["clustering_vehicle_count"],
+                    "apply_at_minute": 0,
+                },
+                -1,
             )
 
-        recs.sort(key=lambda r: (r["priority"], r["title"]))
-        return recs
+    def step(self, minute, input=None):
+        elapsed = minute - self.minute
+        self.minute = minute
+        for session in self.rows("sessions"):
+            if session["status"] != "ACTIVE":
+                continue
+            dt = max(0, (self.now - parse(session["progressed_at"])).total_seconds() / 60)
+            battery = min(
+                100,
+                session["current_battery_percent"]
+                + dt * self.model["charge_rate_percent_per_minute"],
+            )
+            session.update(current_battery_percent=battery, progressed_at=iso(self.now))
+            self.find(
+                "vehicles" if session["vehicle_type"] == "SHARED" else "private_vehicles",
+                session["vehicle_id"],
+            )["battery_percent"] = battery
+            request = self.find("requests", session["request_id"])
+            if battery >= 100 - 1e-8 or (
+                request.get("end_time") and self.now >= parse(request["end_time"])
+            ):
+                self.close_session(session)
+            elif any(
+                r["status"] == "SCHEDULED"
+                and r.get("charging_point_id") == session["charging_point_id"]
+                and parse(r["start_time"]) <= self.now < parse(r["end_time"])
+                for r in self.rows("requests")
+            ):
+                self.close_session(session, True)
+        for booking in self.rows("bookings"):
+            if booking["status"] == "RESERVED" and self.now >= min(
+                parse(booking["pickup_deadline"]), parse(booking["end_time"])
+            ):
+                booking["status"] = "EXPIRED"
+                vehicle = self.find("vehicles", booking["vehicle_id"])
+                if vehicle["status"] == "Reserved" and not any(
+                    b["vehicle_id"] == vehicle["id"] and b["status"] == "RESERVED"
+                    for b in self.rows("bookings")
+                ):
+                    vehicle["status"] = "Available"
+        for booking in self.rows("parking_bookings"):
+            if booking["status"] == "RESERVED" and self.now >= min(
+                parse(booking["pickup_deadline"]), parse(booking["end_time"])
+            ):
+                booking["status"] = "EXPIRED"
+                space = self.find("spaces", booking["parking_space_id"])
+                if not space["vehicle_id"]:
+                    remains = any(
+                        b["parking_space_id"] == space["id"]
+                        and b["status"] == "RESERVED"
+                        and parse(b["end_time"]) > self.now
+                        for b in self.rows("parking_bookings")
+                    )
+                    space["status"] = "Reserved" if remains else "Available"
+                for request in self.rows("requests"):
+                    if (
+                        request.get("parking_reservation_id") == booking["id"]
+                        and request["status"] == "SCHEDULED"
+                    ):
+                        request.update(status="CANCELLED", charging_point_id=None)
+        self.process_returns()
+        for hub in self.rows("hubs"):
+            if not hub["active"]:
+                continue
+            counters = self.hub_counters[hub["id"]]
+            multiplier = (
+                1 + input["parameters"]["demand_increase_percent"] / 100
+                if input
+                and input["scenario_type"] == "DEMAND_SURGE"
+                and hub["id"] == input["target_hub_id"]
+                else 1
+            )
+            counters["demand_acc"] += hub["new_requests_per_hour"] / 60 * elapsed * multiplier
+            due = math.floor(counters["demand_acc"] + 1e-9)
+            counters["demand_acc"] -= due
+            for _ in range(due):
+                eligible = self.eligible(hub["id"])
+                if not eligible:
+                    counters["unmet"] += 1
+                    continue
+                vehicle = eligible[0]
+                for request in self.rows("requests"):
+                    if (
+                        request["vehicle_type"] == "SHARED"
+                        and request["vehicle_id"] == vehicle["id"]
+                        and request["status"] == "QUEUED"
+                    ):
+                        request["status"] = "CANCELLED"
+                self.depart(vehicle)
+                vehicle["battery_percent"] = max(
+                    0, vehicle["battery_percent"] - 0.6 * self.model["travel_minutes"]
+                )
+                self.serial += 1
+                self.trips.append(
+                    {
+                        "vehicle_id": vehicle["id"],
+                        "target": self.destination(hub["id"]),
+                        "due": minute + self.model["travel_minutes"],
+                    }
+                )
+                counters["served"] += 1
+            if (
+                input
+                and input["scenario_type"] == "CHARGING_DEMAND_SURGE"
+                and hub["id"] == input["target_hub_id"]
+            ):
+                counters["charging_acc"] += (
+                    input["parameters"]["charging_demand_increase_percent"] / 100 * 2 / 60 * elapsed
+                )
+                arrivals = math.floor(counters["charging_acc"] + 1e-9)
+                counters["charging_acc"] -= arrivals
+                for _ in range(arrivals):
+                    spaces = self.spaces(hub["id"])
+                    if not spaces:
+                        counters["rejected"] += 1
+                        continue
+                    private = {"id": self.identifier("PRIVATE"), "battery_percent": 40}
+                    self.rows("private_vehicles").append(private)
+                    spaces[0].update(
+                        status="Occupied", vehicle_kind="PRIVATE", vehicle_id=private["id"]
+                    )
+                    self.enqueue(private, "PRIVATE", hub["id"])
+        self.allocate()
 
+    def process_returns(self):
+        """Existing rentals return once; a rental charging at a Hub reuses its bay."""
+        for trip in list(self.trips):
+            if trip["due"] > self.minute:
+                continue
+            vehicle = self.find("vehicles", trip["vehicle_id"])
+            own = (
+                self.find("spaces", vehicle["parking_space_id"])
+                if vehicle["parking_space_id"] and vehicle["hub_id"] == trip["target"]
+                else None
+            )
+            spaces = [own] if own else self.spaces(trip["target"])
+            if not spaces:
+                self.hub_counters[trip["target"]]["rejected"] += 1
+                trip["due"] = self.minute + 1
+                continue
+            self.park(vehicle, trip["target"], spaces[0])
+            self.trips.remove(trip)
+            if trip.get("rental_id"):
+                rental = self.find("rentals", trip["rental_id"])
+                rental.update(status="COMPLETED", end_hub_id=trip["target"], ended_at=iso(self.now))
+                self.find("bookings", rental["reservation_id"])["status"] = "COMPLETED"
+                for request in self.rows("requests"):
+                    if (
+                        request["vehicle_type"] == "SHARED"
+                        and request["vehicle_id"] == vehicle["id"]
+                        and request["context"] == "RENTAL"
+                        and request["status"] in {"ACTIVE", "QUEUED"}
+                    ):
+                        request.update(context="FLEET", student_id=None, rental_session_id=None)
+            if any(
+                s["vehicle_type"] == "SHARED"
+                and s["vehicle_id"] == vehicle["id"]
+                and s["status"] == "ACTIVE"
+                for s in self.rows("sessions")
+            ):
+                vehicle["status"] = "Charging"
+            elif any(
+                b["vehicle_id"] == vehicle["id"] and b["status"] == "RESERVED"
+                for b in self.rows("bookings")
+            ):
+                vehicle["status"] = "Reserved"
+            if vehicle["battery_percent"] <= 25:
+                self.enqueue(vehicle)
+
+    def redirect_state(self):
+        result = []
+        for hub in self.rows("hubs"):
+            cap, eligible = self.capacity(hub["id"]), self.eligible(hub["id"], 1 / 60000)
+            metrics = charging_metrics(
+                self.rows("points"),
+                self.rows("sessions"),
+                self.rows("requests"),
+                self.rows("vehicles"),
+                self.rows("private_vehicles"),
+                self.rows("bookings"),
+                hub["id"],
+                self.now,
+                self.model["charge_rate_percent_per_minute"],
+            )
+            metrics.pop("request_waits")
+            result.append(
+                {
+                    "hub": hub,
+                    "resources": {
+                        "available_vehicles": len(eligible),
+                        "high_battery_vehicles": sum(v["battery_percent"] > 80 for v in eligible),
+                        "spaces_available_for_return": (
+                            len(self.spaces(hub["id"])) if hub["active"] else 0
+                        ),
+                        "effective_utilization_percent": cap["utilization"],
+                        **metrics,
+                    },
+                }
+            )
+        return result
+
+    def kpis(self, hub_id=None):
+        hubs = [
+            h for h in self.rows("hubs") if h["active"] and (hub_id is None or h["id"] == hub_id)
+        ]
+        capacities = [self.capacity(h["id"]) for h in hubs]
+        counters = [self.hub_counters[h["id"]] for h in hubs]
+        usable = sum(c["usable"] for c in capacities)
+        utilization = (
+            sum(c["occupied"] + c["reserved"] for c in capacities) / usable * 100
+            if usable
+            else None
+        )
+        for hub, cap in zip(hubs, capacities):
+            if cap["utilization"] is not None:
+                self.hub_peaks[hub["id"]] = max(self.hub_peaks[hub["id"]], cap["utilization"])
+        if hub_id is None:
+            self.peak = max(self.hub_peaks.values(), default=0)
+        waits = [
+            r["resources"]["estimated_wait_minutes"]
+            for r in self.redirect_state()
+            if any(h["id"] == r["hub"]["id"] for h in hubs)
+        ]
+        return {
+            "available_vehicles": sum(len(self.eligible(h["id"], 1 / 60000)) for h in hubs),
+            "served_demand": sum(c["served"] for c in counters),
+            "unmet_demand": sum(c["unmet"] for c in counters),
+            "rejected_returns": sum(c["rejected"] for c in counters),
+            "charging_queue_length": sum(
+                r["status"] == "QUEUED" and any(h["id"] == r["hub_id"] for h in hubs)
+                for r in self.rows("requests")
+            ),
+            "faulty_charging_points": sum(
+                p["status"] == "Faulty" and any(h["id"] == p["hub_id"] for h in hubs)
+                for p in self.rows("points")
+            ),
+            "estimated_wait_minutes": (
+                max(waits) if waits and all(w is not None for w in waits) else None
+            ),
+            "effective_utilization_percent": utilization,
+            "peak_utilization_percent": (
+                (self.peak if hub_id is None else self.hub_peaks[hub_id]) if usable else None
+            ),
+        }
+
+    def verify(self):
+        require(
+            {v["id"] for v in self.rows("vehicles")} == self.initial_ids,
+            "Mô hình làm thay đổi danh tính đội xe.",
+        )
+        occupied = [
+            (s["vehicle_kind"], s["vehicle_id"]) for s in self.rows("spaces") if s["vehicle_id"]
+        ]
+        require(len(occupied) == len(set(occupied)), "Một xe nằm ở nhiều chỗ đỗ.")
+        for vehicle in self.rows("vehicles"):
+            if vehicle["parking_space_id"]:
+                space = self.find("spaces", vehicle["parking_space_id"])
+                require(
+                    space["vehicle_kind"] == "SHARED"
+                    and space["vehicle_id"] == vehicle["id"]
+                    and space["hub_id"] == vehicle["hub_id"],
+                    "Vị trí mô phỏng không nhất quán.",
+                )
+        for space in self.rows("spaces"):
+            if space["vehicle_kind"] == "SHARED" and space["vehicle_id"]:
+                require(
+                    self.find("vehicles", space["vehicle_id"])["parking_space_id"] == space["id"],
+                    "Chỗ đỗ còn giữ xe đã ở nơi khác.",
+                )
+        sessions = [s for s in self.rows("sessions") if s["status"] == "ACTIVE"]
+        require(
+            len({s["charging_point_id"] for s in sessions}) == len(sessions),
+            "Trùng cổng sạc trong mô phỏng.",
+        )
+        require(
+            len({(s["vehicle_type"], s["vehicle_id"]) for s in sessions}) == len(sessions),
+            "Một xe có nhiều phiên sạc active.",
+        )
+        for session in sessions:
+            require(
+                self.find("points", session["charging_point_id"])["status"] == "In use",
+                "Phiên active không có cổng In use.",
+            )
+            if session["vehicle_type"] == "SHARED":
+                vehicle = self.find("vehicles", session["vehicle_id"])
+                require(
+                    vehicle["hub_id"] == session["hub_id"] and vehicle["parking_space_id"],
+                    "Xe đang sạc không còn ở đúng Hub.",
+                )
+
+
+def run_engine(snapshot, input):
+    before = checksum(snapshot)
+    horizon, step = input["horizon_minutes"], input["step_minutes"]
+    frames, states = [], []
+    for scenario in (False, True):
+        ws = Workspace(snapshot, input["parameters"])
+        if scenario:
+            ws.scenario(input)
+        interventions = input["parameters"]["pre_transfers"] if scenario else []
+        grid = [0.0]
+        while grid[-1] + step < horizon - 1e-9:
+            grid.append(grid[-1] + step)
+        grid.append(horizon)
+        timeline = []
+        while True:
+            ws.process_returns()
+            for index, transfer in enumerate(interventions):
+                if index not in ws.applied and transfer["apply_at_minute"] <= ws.minute + 1e-9:
+                    ws.transfer(transfer, index)
+                    ws.applied.add(index)
+            ws.allocate()
+            ws.verify()
+            current = ws.kpis()
+            if any(abs(ws.minute - point) < 1e-7 for point in grid):
+                timeline.append({"minute": ws.minute, **current})
+            if ws.minute >= horizon - 1e-9:
+                break
+            times = [horizon, ws.minute + 1] + [x for x in grid if x > ws.minute + 1e-8]
+            times += [
+                t["apply_at_minute"]
+                for i, t in enumerate(interventions)
+                if i not in ws.applied and t["apply_at_minute"] > ws.minute + 1e-8
+            ]
+            times += [t["due"] for t in ws.trips if t["due"] > ws.minute + 1e-8]
+            for session in ws.rows("sessions"):
+                if session["status"] == "ACTIVE":
+                    minute = (parse(session["estimated_end_time"]) - ws.start).total_seconds() / 60
+                    if minute > ws.minute + 1e-8:
+                        times.append(minute)
+            for row in ws.rows("requests") + ws.rows("bookings") + ws.rows("parking_bookings"):
+                if row["status"] in {"SCHEDULED", "RESERVED", "ACTIVE", "QUEUED"}:
+                    for field in ["start_time", "end_time", "pickup_deadline"]:
+                        if row.get(field):
+                            minute = (parse(row[field]) - ws.start).total_seconds() / 60
+                            if minute > ws.minute + 1e-8:
+                                times.append(minute)
+            ws.step(min(times), input if scenario else None)
+        frames.append(timeline)
+        states.append(ws)
+    baseline, scenario = states
+    b, s = baseline.kpis(), scenario.kpis()
+    delta = {k: s[k] - b[k] if s[k] is not None and b[k] is not None else None for k in b}
+    impacts = []
+    for hub in baseline.rows("hubs"):
+        hb, hs = baseline.kpis(hub["id"]), scenario.kpis(hub["id"])
+        impacts.append(
+            {
+                "hub_id": hub["id"],
+                "baseline": hb,
+                "scenario": hs,
+                "delta": {
+                    k: hs[k] - hb[k] if hs[k] is not None and hb[k] is not None else None
+                    for k in hb
+                },
+            }
+        )
+    intent = {
+        "DEMAND_SURGE": "pickup",
+        "HUB_CAPACITY_STRESS": "return",
+        "VEHICLE_CLUSTERING": "return",
+        "CHARGING_DEMAND_SURGE": "charging",
+        "CHARGER_FAILURE": "charging",
+    }[input["scenario_type"]]
+    redirect = rank_alternatives(
+        scenario.redirect_state(), input["target_hub_id"], intent, iso(scenario.now)
+    )
+    recommendations = [
+        {
+            "type": "USER_REDIRECT",
+            "hub_id": input["target_hub_id"],
+            "alternative_hub_id": (
+                redirect["alternatives"][0]["hub_id"] if redirect["alternatives"] else None
+            ),
+            "vehicle_count": None,
+            "redirect": redirect,
+            "explanation": "Gợi ý trên trạng thái giả định cuối kỳ. "
+            + (
+                redirect["alternatives"][0]["reason"]
+                if redirect["alternatives"]
+                else redirect["empty_reason"] or "Hub vẫn đủ tài nguyên, chưa cần chuyển."
+            ),
+        }
+    ]
+    if s["unmet_demand"] > 0:
+        recommendations.append(
+            {
+                "type": "REDISTRIBUTION",
+                "hub_id": input["target_hub_id"],
+                "alternative_hub_id": None,
+                "vehicle_count": s["unmet_demand"],
+                "redirect": None,
+                "explanation": "Thử phương án B điều chuyển sớm; mức cải thiện phải được tính lại trên cùng snapshot.",
+            }
+        )
+    if s["charging_queue_length"]:
+        recommendations.append(
+            {
+                "type": "ADJUST_CHARGING",
+                "hub_id": input["target_hub_id"],
+                "alternative_hub_id": None,
+                "vehicle_count": None,
+                "redirect": None,
+                "explanation": "Kiểm tra hàng đợi và cổng lỗi trong vận hành trước khi can thiệp ưu tiên.",
+            }
+        )
+    return {
+        "captured_at": snapshot["captured_at"],
+        "snapshot_checksum": snapshot["checksum"],
+        "baseline": b,
+        "scenario": s,
+        "delta": delta,
+        "hub_impacts": impacts,
+        "timeline": [
+            {
+                "minute": a["minute"],
+                "baseline": {k: a[k] for k in b},
+                "scenario": {k: z[k] for k in b},
+            }
+            for a, z in zip(frames[0], frames[1])
+        ],
+        "recommendations": recommendations,
+        "assumptions": [
+            "Profile nhu cầu demo; không phải dự báo hành vi thực tế.",
+            "Chuyến đi 18 phút, tiêu hao 0.6 điểm pin/phút; đích chọn tất định theo trọng số returns profile.",
+            "Xe chung bảo toàn ID; mỗi lượt trả phải thuộc một chuyến đã tồn tại.",
+            "Yêu cầu đã giữ nhưng không có arrival giả định sẽ no-show đúng hạn.",
+            "Sạc 1 điểm pin/phút; xe cá nhân vẫn đỗ sau khi đầy.",
+            "Nhu cầu sạc tăng tạo lượt xe cá nhân giả định pin 40%, chỉ nhận khi còn chỗ.",
+            "Pre-transfer tức thời tại phút chỉ định, all-or-nothing; không tự điều chuyển live.",
+        ],
+        "isolation_verified": checksum(snapshot) == before,
+        "pre_transfer_outcomes": [o for o in scenario.outcomes if o["index"] >= 0],
+    }

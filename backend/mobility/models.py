@@ -1,58 +1,35 @@
-"""P1 Mobility Hub & Vehicle domain models and enums."""
+"""Business records owned by this module; no SQL or HTTP dependencies."""
 
-from enum import Enum
-from typing import Optional
-
-from pydantic import BaseModel, Field
+from dataclasses import dataclass
 
 
-class VehicleType(str, Enum):
-    BIKE = "BIKE"
-    MOTORBIKE = "MOTORBIKE"
-
-
-class VehicleStatus(str, Enum):
-    AVAILABLE = "Available"
-    RESERVED = "Reserved"
-    IN_USE = "In Use"
-    CHARGING = "Charging"
-    MAINTENANCE = "Maintenance"
-
-
-class ParkingStatus(str, Enum):
-    AVAILABLE = "Available"
-    RESERVED = "Reserved"
-    OCCUPIED = "Occupied"
-    UNAVAILABLE = "Unavailable"
-
-
-class Hub(BaseModel):
+@dataclass
+class Hub:
     id: str
     name: str
     address: str
     latitude: float
     longitude: float
     active: bool = True
+    new_requests_per_hour: float = 1
+    returns_per_hour: float = 1
 
 
-class Vehicle(BaseModel):
+@dataclass
+class Vehicle:
     id: str
-    type: VehicleType
-    hub_id: str
-    parking_space_id: Optional[str] = None
-    battery_percent: int = Field(ge=0, le=100)
-    status: VehicleStatus
+    type: str
+    hub_id: str | None
+    parking_space_id: str | None
+    battery_percent: float
+    status: str = "Available"
+    version: int = 1
 
 
-class ParkingSpace(BaseModel):
+@dataclass
+class Space:
     id: str
     hub_id: str
-    kind: str = "Standard"
-    status: ParkingStatus
-    vehicle_id: Optional[str] = None
-
-
-class MaintenanceUpdate(BaseModel):
-    status: str
-    note: str = Field(min_length=1, max_length=500)
-
+    status: str = "Available"
+    vehicle_kind: str | None = None
+    vehicle_id: str | None = None

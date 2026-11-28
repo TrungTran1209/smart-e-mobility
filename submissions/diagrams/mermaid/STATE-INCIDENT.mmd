@@ -1,0 +1,7 @@
+stateDiagram-v2
+  [*] --> NEW
+  NEW --> ACKNOWLEDGED: tiếp nhận
+  ACKNOWLEDGED --> INVESTIGATING: bắt đầu điều tra
+  INVESTIGATING --> RESOLVED: có resolution summary
+  RESOLVED --> CLOSED: xác nhận đóng
+  NEW --> NEW: gộp tín hiệu / tăng severity sau 30 phút

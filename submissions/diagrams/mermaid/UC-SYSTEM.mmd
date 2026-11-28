@@ -1,0 +1,40 @@
+flowchart LR
+  Guest["Chưa đăng nhập"]
+  Operator["Điều phối viên"]
+  Student["Sinh viên"]
+  Supervisor["Giám sát viên"]
+  subgraph System["Campus Move"]
+    Login(["Đăng nhập / đăng xuất"])
+    Register(["Đăng ký Student"])
+    Find(["Tra cứu Hub và xe"])
+    Book(["Đặt xe theo giờ"])
+    Trip(["Nhận, đi và trả xe"])
+    Park(["Đỗ xe cá nhân"])
+    Charge(["Sạc và theo dõi lượt"])
+    Maintain(["Bảo trì tài nguyên"])
+    Overview(["Giám sát mạng lưới"])
+    Incident(["Xử lý sự cố"])
+    Plan(["Lập / theo dõi điều chuyển"])
+    Approve(["Duyệt điều chuyển"])
+    Sim(["Mô phỏng và so sánh A/B"])
+    Lab(["Demo clock / race / reset"])
+  end
+  Guest --> Login
+  Guest --> Register
+  Student --> Login
+  Student --> Find
+  Student --> Book
+  Student --> Trip
+  Student --> Park
+  Student --> Charge
+  Operator --> Login
+  Operator --> Find
+  Operator --> Maintain
+  Operator --> Overview
+  Operator --> Incident
+  Operator --> Plan
+  Operator --> Charge
+  Operator --> Sim
+  Operator --> Lab
+  Supervisor --> Approve
+  Supervisor -.->|"kế thừa quyền"| Operator

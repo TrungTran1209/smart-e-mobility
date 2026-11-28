@@ -1,0 +1,21 @@
+flowchart TD
+  Start(("Bắt đầu"))
+  B0["Ghi nhận hoặc mở hồ sơ sự cố"]
+  Start --> B0
+  B1["Xác thực resource, staff và trạng thái"]
+  B0 --> B1
+  Guard{"Input và bước chuyển hợp lệ?"}
+  B1 --> Guard
+  Finish(("Kết thúc"))
+  S0["Tạo/gộp hoặc cập nhật Incident"]
+  Guard -->|"Có"| S0
+  S1["Thêm timeline/audit và commit"]
+  S0 --> S1
+  S2["Khôi phục tài nguyên bằng thao tác riêng khi cần"]
+  S1 --> S2
+  S2 --> Finish
+  F0["Rollback"]
+  Guard -->|"Không"| F0
+  F1["Yêu cầu sửa input / thực hiện đúng thứ tự"]
+  F0 --> F1
+  F1 --> Finish

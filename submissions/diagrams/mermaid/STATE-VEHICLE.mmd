@@ -1,0 +1,16 @@
+stateDiagram-v2
+  [*] --> Available
+  Available --> Reserved: tạo lịch giữ
+  Reserved --> InUse: pickup đúng giờ
+  Reserved --> Available: hủy / hết hạn lịch cuối
+  InUse --> InUse: đỗ tạm sạc / resume
+  InUse --> Available: return, không sạc active và không còn lịch
+  InUse --> Reserved: return không sạc, còn lịch đã giữ
+  InUse --> Charging: return bàn giao sạc FLEET
+  Available --> Charging: allocate FLEET
+  Reserved --> Charging: allocate FLEET cho xe có lịch
+  Charging --> Available: đầy / dừng, không còn lịch
+  Charging --> Reserved: đầy / dừng / gián đoạn, còn lịch giữ
+  Charging --> InUse: pickup đơn đã giữ và dừng sạc
+  Available --> Maintenance: staff bảo trì
+  Maintenance --> Available: staff khôi phục

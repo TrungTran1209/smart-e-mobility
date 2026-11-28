@@ -1,0 +1,19 @@
+flowchart TB
+  subgraph Frontend["frontend/src"]
+    Student["student"] --> Client["shared: API, hooks, UI"]
+    Operator["operator"] --> Client
+    SimUI["simulation"] --> Client
+  end
+  subgraph Backend["backend"]
+    Web["main.py / app.py"] --> P1["mobility"]
+    Web --> P2["reservation"]
+    Web --> P3["charging"]
+    Web --> P4["operations"]
+    Web --> Sim["simulation"]
+    P1 --> Shared["shared: ports / persistence / HTTP / campus / rules / seed"]
+    P2 --> Shared
+    P3 --> Shared
+    P4 --> Shared
+    Sim --> Shared
+  end
+  Client -->|"HTTP JSON / cookie"| Web

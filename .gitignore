@@ -39,6 +39,15 @@ pnpm-debug.log*
 Thumbs.db
 Desktop.ini
 
-# Diagram sources
-*.puml
+# Diagram sources are deliverables and must be tracked
 *.drawio
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+.tools/
+.cache/
+artifacts/pytest/
+artifacts/browser-profile/

@@ -1,0 +1,17 @@
+flowchart LR
+  Operator["Điều phối viên"]
+  Student["Sinh viên"]
+  subgraph System["Campus Move"]
+    Find(["Tra cứu Hub / xe"])
+    Capacity(["Xem sức chứa / chỗ"])
+    Filter(["Lọc xe theo khoảng giờ"])
+    Redirect(["Gợi ý Hub thay thế"])
+    Maintain(["Bảo trì / khôi phục"])
+  end
+  Student --> Find
+  Student --> Capacity
+  Student --> Filter
+  Operator --> Find
+  Operator --> Maintain
+  Filter -.->|"include"| Find
+  Redirect -.->|"extend: thiếu cung"| Filter

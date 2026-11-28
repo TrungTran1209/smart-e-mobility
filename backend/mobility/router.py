@@ -1,95 +1,112 @@
-"""P1 Mobility API Router."""
+"""HTTP endpoints owned by mobility; business rules are in service.py."""
 
-from typing import Optional
+from backend.mobility.models import Hub, Space, Vehicle
+from backend.mobility.schemas import MaintenanceInput
+from backend.shared.common import get
+from backend.shared.http import Actor, Ctx, read, write
+from backend.shared.rules import data, interval, require
+from fastapi import APIRouter
+from typing import Literal
 
-from backend.shared.auth import ActorContext, require_permission
-from fastapi import APIRouter, Depends, Query
-
-from backend.mobility import service
-from backend.mobility.models import MaintenanceUpdate, VehicleStatus, VehicleType
-
-router = APIRouter(prefix="/api/v1/mobility", tags=["mobility"])
-
-
-@router.get("/hubs")
-def list_hubs(
-    search: Optional[str] = Query(None, description="Search hub name or address"),
-    sort_by_utilization: bool = False,
-    _actor: ActorContext = Depends(require_permission("mobility:read")),
-) -> list[dict]:
-    return service.list_hubs_summary(search=search, sort_by_utilization=sort_by_utilization)
+router = APIRouter(tags=["mobility"])
 
 
-@router.get("/hubs/{hub_id}")
-def get_hub_detail(
+@router.get("/api/v1/mobility/hubs")
+def hubs(user: Actor, ctx: Ctx, search: str = ""):
+    return read(ctx, lambda tx: ctx.mobility.catalog(tx, user, search))
+
+
+@router.get("/api/v1/mobility/hubs/{hub_id}")
+def hub(hub_id: str, user: Actor, ctx: Ctx):
+    return read(
+        ctx,
+        lambda tx: {
+            **data(ctx.mobility.hub(tx, hub_id)),
+            "capacity": ctx.mobility.capacity(tx, hub_id),
+        },
+    )
+
+
+@router.get("/api/v1/mobility/hubs/{hub_id}/capacity")
+def capacity(hub_id: str, user: Actor, ctx: Ctx):
+    return read(ctx, lambda tx: ctx.mobility.capacity(tx, hub_id))
+
+
+@router.get("/api/v1/mobility/hubs/{hub_id}/vehicles")
+def vehicles(
     hub_id: str,
-    _actor: ActorContext = Depends(require_permission("mobility:read")),
-) -> dict:
-    return service.get_hub_detail(hub_id)
-
-
-@router.get("/hubs/{hub_id}/vehicles")
-def list_vehicles(
-    hub_id: str,
+    user: Actor,
+    ctx: Ctx,
     available_only: bool = False,
-    vehicle_type: Optional[VehicleType] = None,
-    status: Optional[VehicleStatus] = None,
-    _actor: ActorContext = Depends(require_permission("mobility:read")),
-) -> list[dict]:
-    return service.list_vehicles(
-        hub_id=hub_id,
-        available_only=available_only,
-        vehicle_type=vehicle_type,
-        status=status,
+    type: Literal["BIKE", "MOTORBIKE"] | None = None,
+):
+    return read(
+        ctx,
+        lambda tx: [
+            ctx.mobility.vehicle(tx, v)
+            for v in tx.repo(Vehicle).list(hub_id=get(tx, Hub, hub_id).id)
+            if (not type or v.type == type) and (not available_only or ctx.mobility.rentable(tx, v))
+        ],
     )
 
 
-@router.get("/vehicles/{vehicle_id}/availability")
-def check_vehicle_availability(
+@router.get("/api/v1/mobility/vehicles/{vehicle_id}")
+def vehicle(vehicle_id: str, user: Actor, ctx: Ctx):
+    return read(ctx, lambda tx: ctx.mobility.vehicle(tx, get(tx, Vehicle, vehicle_id)))
+
+
+@router.get("/api/v1/mobility/vehicles/{vehicle_id}/availability")
+def availability(
     vehicle_id: str,
-    _actor: ActorContext = Depends(require_permission("mobility:read")),
-) -> dict:
-    return service.check_vehicle_availability(vehicle_id)
+    user: Actor,
+    ctx: Ctx,
+    start_time: str | None = None,
+    end_time: str | None = None,
+):
+    require(
+        bool(start_time) == bool(end_time), "Cần cả hai mốc thời gian.", "VALIDATION_ERROR", 422
+    )
+
+    def calculate(tx):
+        a, b = interval(start_time, end_time, tx.now) if end_time else (None, None)
+        available = ctx.mobility.rentable(tx, get(tx, Vehicle, vehicle_id), a, b)
+        return {
+            "vehicle_id": vehicle_id,
+            "available": available,
+            "reasons": [] if available else ["Xe không đủ điều kiện hoặc có lịch xung đột."],
+        }
+
+    return read(ctx, calculate)
 
 
-@router.get("/hubs/{hub_id}/parking-spaces")
-def list_parking_spaces(
-    hub_id: str,
-    _actor: ActorContext = Depends(require_permission("mobility:read")),
-) -> dict:
-    return service.list_parking_spaces(hub_id)
-
-
-@router.get("/hubs/{hub_id}/capacity")
-def get_hub_capacity(
-    hub_id: str,
-    _actor: ActorContext = Depends(require_permission("mobility:read")),
-) -> dict:
-    return {"hub_id": hub_id, **service.capacity_metrics(hub_id)}
-
-
-@router.patch("/vehicles/{vehicle_id}/status")
-def update_vehicle_status(
-    vehicle_id: str,
-    update: MaintenanceUpdate,
-    _actor: ActorContext = Depends(require_permission("mobility:write")),
-) -> dict:
-    return service.update_vehicle_status(
-        vehicle_id=vehicle_id,
-        target_status_str=update.status,
-        note=update.note,
+@router.get("/api/v1/mobility/hubs/{hub_id}/parking-spaces")
+def spaces(hub_id: str, user: Actor, ctx: Ctx):
+    return read(
+        ctx, lambda tx: [data(s) for s in tx.repo(Space).list(hub_id=get(tx, Hub, hub_id).id)]
     )
 
 
-@router.patch("/parking-spaces/{space_id}/status")
-def update_parking_status(
-    space_id: str,
-    update: MaintenanceUpdate,
-    _actor: ActorContext = Depends(require_permission("mobility:write")),
-) -> dict:
-    return service.update_parking_status(
-        space_id=space_id,
-        target_status_str=update.status,
-        note=update.note,
+@router.get("/api/v1/mobility/hubs/{hub_id}/alternatives")
+def alternatives(
+    hub_id: str,
+    user: Actor,
+    ctx: Ctx,
+    intent: Literal["pickup", "return", "charging"] = "pickup",
+):
+    return read(ctx, lambda tx: ctx.mobility.alternatives(tx, hub_id, intent))
+
+
+@router.patch("/api/v1/mobility/vehicles/{entity_id}/maintenance")
+def vehicle_maintenance(entity_id: str, body: MaintenanceInput, user: Actor, ctx: Ctx):
+    return write(
+        ctx,
+        lambda tx: ctx.mobility.maintenance(tx, user, "vehicle", entity_id, **body.model_dump()),
     )
 
+
+@router.patch("/api/v1/mobility/parking-spaces/{entity_id}/maintenance")
+def space_maintenance(entity_id: str, body: MaintenanceInput, user: Actor, ctx: Ctx):
+    return write(
+        ctx,
+        lambda tx: ctx.mobility.maintenance(tx, user, "space", entity_id, **body.model_dump()),
+    )

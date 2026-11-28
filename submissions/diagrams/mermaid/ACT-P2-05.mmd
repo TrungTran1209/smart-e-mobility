@@ -1,0 +1,21 @@
+flowchart TD
+  Start(("Bắt đầu"))
+  B0["Student chọn Hub và pin sau chuyến"]
+  Start --> B0
+  B1["Lock xe/chỗ; kiểm tra Rental và owner"]
+  B0 --> B1
+  Guard{"Hub nhận được xe và pin khai báo hợp lệ?"}
+  B1 --> Guard
+  Finish(("Kết thúc"))
+  S0["Ghi occupant và hoàn tất Rental/Booking"]
+  Guard -->|"Có"| S0
+  S1["Chuyển RENTAL sang FLEET hoặc auto-charge"]
+  S0 --> S1
+  S2["Audit và commit cùng giao dịch"]
+  S1 --> S2
+  S2 --> Finish
+  F0["Rollback, chuyến vẫn ACTIVE"]
+  Guard -->|"Không"| F0
+  F1["Thông báo Hub đầy / xung đột và gợi ý Hub khác"]
+  F0 --> F1
+  F1 --> Finish

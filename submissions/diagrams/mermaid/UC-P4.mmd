@@ -1,0 +1,22 @@
+flowchart LR
+  Operator["Điều phối viên"]
+  Supervisor["Giám sát viên"]
+  subgraph System["Campus Move"]
+    Overview(["Dashboard mạng"])
+    Incident(["Xử lý sự cố"])
+    Plan(["Tạo / theo dõi kế hoạch"])
+    Approve(["Duyệt / từ chối"])
+    Sim(["Chạy mô phỏng"])
+    Review(["Xem / so sánh / xuất kết quả"])
+    Draft(["Tạo draft từ B"])
+    Audit(["Tra cứu audit"])
+  end
+  Operator --> Overview
+  Operator --> Incident
+  Operator --> Plan
+  Operator --> Sim
+  Operator --> Review
+  Operator --> Draft
+  Operator --> Audit
+  Supervisor --> Approve
+  Supervisor -.->|"kế thừa quyền"| Operator

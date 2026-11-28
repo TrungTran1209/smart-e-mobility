@@ -1,0 +1,89 @@
+# Submission #2 — UI, Sequence, Activity và State
+
+**Smart E-Mobility Hub — Campus Move** · Nhóm **[mã nhóm]**  
+Thành viên **[điền 4 họ tên/MSSV]** · Bản mẫu ngày 28/11/2026.
+
+## 1. Nguyên tắc thiết kế giao diện
+
+Giao diện dùng nền sáng, màu xanh cho hành động chính, amber cho chờ/cảnh báo và màu nâu đỏ cho lỗi. Màu luôn đi cùng nhãn trạng thái/lý do; không chỉ dùng màu để truyền đạt kết quả. Tên và thứ tự thao tác phản ánh nghiệp vụ: “Giữ xe” tạo booking, “Nhận xe” mới tạo rental, “Trả xe & kết thúc” mới hoàn tất chuyến. Sạc giữa chuyến là đỗ tạm; sạc đầy PRIVATE không đồng nghĩa rời bãi.
+
+Desktop dùng sidebar và bảng vận hành; mobile có menu/bottom navigation cho Student, form co một cột và bảng cuộn trong panel. Hub có sơ đồ SVG minh họa và bộ chọn tên; sơ đồ không dùng chỉ đường. Dữ liệu không phải hardcode phía React; UI gọi API có session cookie, hiển thị loading/error/empty và thông báo kết quả thật. Backend luôn xác thực lại quyền, version và tài nguyên.
+
+Login/registration không tự tạo role staff. Nút tài khoản demo chỉ điền credentials, vẫn phải qua login backend. Modal dùng native dialog, có nút đóng/Escape; form có nhãn accessible và focus; kiểm tra lỗi input cả client và server. Các thao tác hủy booking, đánh dấu cổng hỏng và reset demo có nội dung giải thích/xác nhận phù hợp.
+
+## 2. Danh mục màn hình và tương tác
+
+| Màn hình | Vai trò | Input / hành động | Kết quả và lỗi quan trọng |
+|---|---|---|---|
+| Đăng nhập / đăng ký | Guest | Email/MSSV, password; đăng ký thêm tên/MSSV | Phiên cookie; sai thông tin401, email/MSSV trùng409, role thừa422 |
+| Khám phá Hub | Student/staff | Hub, loại xe, giờ nhận/kết thúc | Xe/SoC/khả dụng theo lịch, lý do chặn; stale version409 |
+| Xác nhận giữ xe | Student | Chọn xe | Hub, xe, hạn nhận; chưa tạo Rental |
+| Chuyến đi | Student | Hủy/nhận xe, trả xe, đỗ tạm sạc/resume | Booking/rental/xe nhất quán; sai chủ403, đầy Hub409 |
+| Đỗ xe & sạc | Student | Xe cá nhân, lịch, pin, check-in/out, stop/cancel | Cặp parking+point; queue/reason/ETA; đầy sạc vẫn đang đỗ |
+| Tổng quan mạng | Staff | Chọn Hub | Đếm xe/capacity/sạc/sự cố; có xe đang đi không thuộc Hub |
+| Điều phối sạc | Staff | Hub, request FLEET, override, fault/repair | Failover giữ request/SoC, lịch có cảnh báo, audit |
+| Sự cố / hồ sơ | Staff | Tạo/gộp, assign, note, lifecycle | Timeline và resolution summary; không tự repair tài nguyên |
+| Điều chuyển | Staff/Supervisor | Tạo/sửa, duyệt, dispatch, cập nhật item | Giữ tài nguyên khi approve; arrival nguyên tử; quyền approve chỉ Supervisor |
+| What-if | Staff | A: kịch bản/Hub/horizon/step; B: pre-transfers | KPI/timeline, fair comparison, export JSON, tạo DRAFT |
+| Demo Lab | Staff | Advance, race, reset | Mốc phát sinh thật, một winner, reset whitelist; thông báo DEMO_BUSY |
+| Nhật ký | Staff | Loại/mã đối tượng | Before/after, actor, timestamp; chỉ đọc |
+
+## 3. Mẫu giao diện / bằng chứng chạy
+
+Các hình bên dưới được sinh bằng kiểm tra trình duyệt tự động trên code MVP, không lấy từ báo cáo nhóm tham khảo. Chúng đồng thời là mẫu bố cục UI. Nhóm cần tự chạy lại và chụp chuỗi ảnh khi hoàn thiện báo cáo; không gán kiểm thử tự động cho một thành viên đã thực hiện thủ công.
+
+![Đăng nhập desktop](assets/screens/01-login-desktop.png)
+
+![Khám phá Hub desktop](assets/screens/03-explore-desktop.png)
+
+![Khám phá Hub mobile](assets/screens/04-explore-mobile.png)
+
+![Chuyến đi đang hoạt động](assets/screens/06-rental-active.png)
+
+![Cặp lịch đỗ và sạc](assets/screens/09-paired-schedule.png)
+
+![Dashboard vận hành](assets/screens/13-network-overview.png)
+
+![Hồ sơ sự cố](assets/screens/16-incident-timeline.png)
+
+![Mô phỏng A/B](assets/screens/20-simulation-ab.png)
+
+## 4. Sơ đồ Sequence và Activity theo cá nhân
+
+Mỗi UC chi tiết trong Submission #1 có một cặp sequence/activity; mỗi hình có cả PlantUML và Mermaid. Danh mục và nguồn: [diagrams/README](diagrams/README.md). Bản PDF mẫu ghép phụ lục hình tương ứng.
+
+| Chủ trì | Use case | Sequence | Activity |
+|---|---|---|---|
+| Người 1 | UC-P1-04 lọc xe | SEQ-P1-04 | ACT-P1-04 |
+| Người 1 | UC-P1-06 bảo trì | SEQ-P1-06 | ACT-P1-06 |
+| Người 2 | UC-P2-02 đặt xe | SEQ-P2-02 | ACT-P2-02 |
+| Người 2 | UC-P2-05 trả xe | SEQ-P2-05 | ACT-P2-05 |
+| Người 3 | UC-CHG-01 sạc tức thời | SEQ-CHG-01 | ACT-CHG-01 |
+| Người 3 | UC-CHG-02 lịch đỗ+sạc | SEQ-CHG-02 | ACT-CHG-02 |
+| Người 3 | UC-CHG-03 hàng chờ/override | SEQ-CHG-03 | ACT-CHG-03 |
+| Người 3 | UC-CHG-04 fault/failover | SEQ-CHG-04 | ACT-CHG-04 |
+| Người 4 | UC-P4-02 sự cố | SEQ-P4-02 | ACT-P4-02 |
+| Người 4 | UC-P4-05 mô phỏng | SEQ-P4-05 | ACT-P4-05 |
+
+Sequence mô tả cookie/auth tại HTTP boundary và việc ghi audit/commit ở transaction ngoài cùng. Với UC-P4-05 có nhiều transaction ngắn: capture snapshot, đọc hash và lưu report; engine chạy ở giữa không giữ DB handle. Lỗi engine được lưu FAILED; không giả rollback mọi snapshot/report đã ghi hợp lệ.
+
+Activity mô tả nhánh thành công và thất bại có guard. Những điều kiện “không còn cổng rảnh” và “không có chỗ đỗ” cần phân biệt: hết cổng rảnh có thể vào QUEUED, nhưng không thể nhận xe vào Hub nếu thiếu chỗ phù hợp. Lỗi sau một bước của giao dịch ghép phải rollback cả giao dịch.
+
+## 5. State-chart bổ sung
+
+| Sơ đồ | Nội dung / điểm cần giải thích |
+|---|---|
+| STATE-VEHICLE | Reserved có lịch; InUse là tên hình cho giá trị `In Use`; sạc RENTAL không đổi sang Charging |
+| STATE-BOOKING | RESERVED/PICKED_UP/COMPLETED và nhánh CANCELLED/EXPIRED tại biên deadline |
+| STATE-PARKING | CHECKED_IN giữ occupant sau sạc; check-out mới COMPLETED |
+| STATE-CHARGING | Request khác Session; ACTIVE có thể QUEUED lại khi fault/preemption, giữ pin |
+| STATE-INCIDENT | Trạng thái xử lý khác severity; escalation không tự đóng/repair |
+| STATE-PLAN | DRAFT/PROPOSED chưa giữ; APPROVED có hold; IN_PROGRESS đã xuất phát; đủ item mới COMPLETED |
+
+Không thêm trạng thái “In Transit” vào Vehicle để làm tắt điều chuyển: vị trí null và TransferItem mô tả vận chuyển. Không thêm `CHECKED_OUT` vào enum ParkingBooking: bản lưu dùng COMPLETED. Phân biệt nhãn UI với giá trị dữ liệu theo Contract.
+
+## 6. Đánh giá UI cần nhóm tự hoàn thiện
+
+Checklist kiểm tra thủ công: tab bằng bàn phím, đóng/mở modal, form sai giờ/trùng lịch, mạng mất kết nối, 390px/320px, zoom trình duyệt, bảng rộng, dữ liệu hàng chờ dài, người dùng mới chưa có xe cá nhân, hai cửa sổ Student. Không đưa số đo SUS hay mức hài lòng khi chưa có người dùng tham gia khảo sát.
+
+Thiết kế tham khảo cách tổ chức màn hình và độ phủ chức năng của bài khác, nhưng source UI/SVG, screenshot và dữ liệu thử của bản này được tạo trên repo của nhóm. Không sử dụng ảnh, logo hay thông tin thành viên nhóm tham khảo làm minh chứng của nhóm mình.

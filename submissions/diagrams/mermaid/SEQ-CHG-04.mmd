@@ -1,0 +1,24 @@
+sequenceDiagram
+  actor Person as Operator
+  participant UI as React UI
+  participant API as FastAPI + Auth
+  participant Service as Application service
+  participant DB as Repository / SQLite
+  Person->>UI: Chọn thao tác và nhập dữ liệu
+  UI->>API: HTTP request + session cookie
+  API->>Service: Xác thực actor, role và input
+  Service->>DB: BEGIN IMMEDIATE, reconcile clock
+  alt Đúng quyền và điều kiện nghiệp vụ
+  Service->>DB: Reconcile pin, đóng Session INTERRUPTED
+  Service->>DB: Cùng request QUEUED, is_interrupted true, Point Faulty
+  Service->>DB: Chuyển lịch hoặc gắn message khi không có cổng
+  Service->>Service: report_incident và allocate cổng khác
+  Service->>DB: Lưu phiên mới nếu failover được
+  Service->>DB: Lưu audit cùng thay đổi, COMMIT
+  Service-->>API: Kết quả nghiệp vụ
+  API-->>UI: data JSON, cập nhật màn hình
+  else Lỗi quyền, input hoặc tài nguyên
+  Service->>DB: ROLLBACK, không để thay đổi dở dang
+  Service-->>API: DomainError với mã và lý do
+  API-->>UI: 401 / 403 / 404 / 409 / 422
+  end

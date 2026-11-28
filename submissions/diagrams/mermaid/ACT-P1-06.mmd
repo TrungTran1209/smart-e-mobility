@@ -1,0 +1,19 @@
+flowchart TD
+  Start(("Bắt đầu"))
+  B0["Staff chọn tài nguyên và nhập lý do"]
+  Start --> B0
+  B1["Bắt đầu write transaction và recheck"]
+  B0 --> B1
+  Guard{"Trạng thái và quyền giữ cho phép?"}
+  B1 --> Guard
+  Finish(("Kết thúc"))
+  S0["Hủy queue FLEET nếu cần"]
+  Guard -->|"Có"| S0
+  S1["Đổi trạng thái, lưu audit và commit"]
+  S0 --> S1
+  S1 --> Finish
+  F0["Rollback cả thay đổi và audit"]
+  Guard -->|"Không"| F0
+  F1["Thông báo xung đột, giữ trạng thái cũ"]
+  F0 --> F1
+  F1 --> Finish

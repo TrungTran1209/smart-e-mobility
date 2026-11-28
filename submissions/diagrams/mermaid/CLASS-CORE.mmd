@@ -1,0 +1,45 @@
+classDiagram
+  class CampusApplication {
+    +TransactionManager db
+    +command()
+    +reconcile()
+    +advance()
+    +race()
+    +reset()
+  }
+  class TransactionManager {
+    +read()
+    +write()
+  }
+  class Transaction {
+    +datetime now
+    +repo()
+    +lock()
+    +clear_business_data()
+  }
+  class Repository {
+    +get()
+    +list()
+    +add()
+    +save()
+    +remove()
+  }
+  class Passwords {
+    +hash()
+    +verify()
+  }
+  class SQLAlchemyTransactionManager {
+    +initialize()
+    +read()
+    +write()
+  }
+  class WritePolicy {
+    +begin()
+    +lock()
+  }
+  CampusApplication --> TransactionManager : uses
+  CampusApplication --> Passwords : uses
+  TransactionManager --> Transaction : context
+  Transaction --> Repository : repo
+  SQLAlchemyTransactionManager ..|> TransactionManager : structural protocol
+  SQLAlchemyTransactionManager --> WritePolicy : dialect policy

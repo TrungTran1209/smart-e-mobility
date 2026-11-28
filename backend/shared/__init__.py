@@ -1,2 +1,1 @@
-"""Shared infrastructure, contracts, and RBAC utilities."""
-
+"""Shared module."""

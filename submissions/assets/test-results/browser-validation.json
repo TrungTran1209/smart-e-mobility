@@ -1,0 +1,184 @@
+{
+  "at": "2026-11-28T11:37:36.119383+00:00",
+  "browser_version": "158.0.8127.88",
+  "screenshots": [
+    {
+      "file": "01-login-desktop.png",
+      "title": "Đăng nhập và tài khoản mẫu",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/",
+      "body_overflow": false
+    },
+    {
+      "file": "02-login-mobile.png",
+      "title": "Đăng nhập trên điện thoại",
+      "width": 390,
+      "url": "http://127.0.0.1:8000/",
+      "body_overflow": false
+    },
+    {
+      "file": "03-explore-desktop.png",
+      "title": "Tìm Hub và xe đủ pin",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#explore",
+      "body_overflow": false
+    },
+    {
+      "file": "04-explore-mobile.png",
+      "title": "Khám phá Hub trên điện thoại",
+      "width": 390,
+      "url": "http://127.0.0.1:8000/#explore",
+      "body_overflow": false
+    },
+    {
+      "file": "05-booking-receipt.png",
+      "title": "Booking, Hub và hạn nhận",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#explore",
+      "body_overflow": false
+    },
+    {
+      "file": "06-rental-active.png",
+      "title": "Pickup và chuyến đang hoạt động",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#journeys",
+      "body_overflow": false
+    },
+    {
+      "file": "07-rental-charge.png",
+      "title": "Sạc giữa chuyến vẫn giữ Rental ACTIVE",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#charging",
+      "body_overflow": false
+    },
+    {
+      "file": "08-return-completed.png",
+      "title": "Trả xe và bàn giao cùng lượt sạc cho FLEET",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#journeys",
+      "body_overflow": false
+    },
+    {
+      "file": "09-paired-schedule.png",
+      "title": "Đặt đồng thời chỗ và cổng",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#charging",
+      "body_overflow": false
+    },
+    {
+      "file": "10-private-full-occupied.png",
+      "title": "Sạc đầy nhưng chỗ PRIVATE vẫn đang đỗ",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#charging",
+      "body_overflow": false
+    },
+    {
+      "file": "11-private-checkout.png",
+      "title": "Check-out giải phóng chỗ và cổng",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#charging",
+      "body_overflow": false
+    },
+    {
+      "file": "12-demo-race.png",
+      "title": "Hai kết nối, một winner, một 409",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#overview",
+      "body_overflow": false
+    },
+    {
+      "file": "13-network-overview.png",
+      "title": "Dashboard mạng lưới",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#overview",
+      "body_overflow": false
+    },
+    {
+      "file": "14-charger-failover.png",
+      "title": "Cổng Faulty và xử lý failover",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#charging",
+      "body_overflow": false
+    },
+    {
+      "file": "15-incidents.png",
+      "title": "Sự cố tự sinh từ cổng hỏng",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#incidents",
+      "body_overflow": false
+    },
+    {
+      "file": "16-incident-timeline.png",
+      "title": "Timeline và bước xử lý sự cố",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#incidents",
+      "body_overflow": false
+    },
+    {
+      "file": "17-plan-approved.png",
+      "title": "Supervisor duyệt và giữ tài nguyên",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#plans",
+      "body_overflow": false
+    },
+    {
+      "file": "18-plan-in-transit.png",
+      "title": "Xe rời nguồn và nhiệm vụ đang di chuyển",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#plans",
+      "body_overflow": false
+    },
+    {
+      "file": "19-plan-completed.png",
+      "title": "Arrival cập nhật xe/chỗ và hoàn tất plan",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#plans",
+      "body_overflow": false
+    },
+    {
+      "file": "20-simulation-ab.png",
+      "title": "A/B cùng snapshot và thay đổi định lượng",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#simulation",
+      "body_overflow": false
+    },
+    {
+      "file": "25-simulation-comparison.png",
+      "title": "Biểu đồ và delta A/B",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#simulation",
+      "body_overflow": false
+    },
+    {
+      "file": "21-simulation-draft.png",
+      "title": "Draft từ B chưa giữ tài nguyên",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#plans",
+      "body_overflow": false
+    },
+    {
+      "file": "22-audit.png",
+      "title": "Nhật ký append-only",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#audit",
+      "body_overflow": false
+    },
+    {
+      "file": "23-operator-mobile.png",
+      "title": "Màn hình vận hành trên điện thoại",
+      "width": 390,
+      "url": "http://127.0.0.1:8000/#audit",
+      "body_overflow": false
+    },
+    {
+      "file": "24-student-320.png",
+      "title": "Kiểm tra màn hình hẹp 320px",
+      "width": 320,
+      "url": "http://127.0.0.1:8000/#charging",
+      "body_overflow": false
+    }
+  ],
+  "page_errors": [],
+  "passed": true,
+  "final_fixture_reset": true
+}

@@ -1,0 +1,6 @@
+stateDiagram-v2
+  [*] --> RESERVED
+  RESERVED --> PICKED_UP: đúng chủ, start <= now < deadline
+  RESERVED --> CANCELLED: Student hủy trước pickup
+  RESERVED --> EXPIRED: now >= min(start+15,end)
+  PICKED_UP --> COMPLETED: return thành công

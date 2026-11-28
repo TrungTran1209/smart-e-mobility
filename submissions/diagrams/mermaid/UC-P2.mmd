@@ -1,0 +1,20 @@
+flowchart LR
+  Student["Sinh viên"]
+  subgraph System["Campus Move"]
+    Book(["Đặt xe"])
+    Check(["Kiểm tra khả dụng"])
+    Cancel(["Hủy đơn"])
+    Pickup(["Nhận xe"])
+    Return(["Trả xe"])
+    Auto(["Auto-charge pin yếu"])
+    Parking(["Đỗ xe cá nhân"])
+    Resume(["Tiếp tục sau đỗ tạm"])
+  end
+  Student --> Book
+  Student --> Cancel
+  Student --> Pickup
+  Student --> Return
+  Student --> Parking
+  Student --> Resume
+  Book -.->|"include"| Check
+  Auto -.->|"extend: pin không quá 25%"| Return

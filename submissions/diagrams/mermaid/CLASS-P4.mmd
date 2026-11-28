@@ -1,0 +1,54 @@
+classDiagram
+  class OperationsService {
+    +dashboard()
+    +report_incident()
+    +incident_action()
+    +analyze()
+    +create_plan()
+    +plan_action()
+    +transfer_action()
+  }
+  class SimulationService {
+    +capture()
+    +create()
+    +comparison()
+    +drafts()
+  }
+  class Workspace {
+    +step()
+    +transfer()
+    +verify()
+  }
+  class Incident {
+    +str status
+    +str severity
+    +list timeline
+  }
+  class Plan {
+    +str id
+    +str status
+    +int requested_quantity
+    +str origin_key
+  }
+  class TransferItem {
+    +str status
+    +str vehicle_id
+    +str target_parking_space_id
+  }
+  class Snapshot {
+    +dict payload
+    +str checksum
+  }
+  class SimulationRun {
+    +str status
+    +dict input
+    +dict result
+    +bool isolation_verified
+  }
+  OperationsService --> Incident : lifecycle
+  OperationsService --> Plan : approve and dispatch
+  Plan *-- TransferItem : items
+  SimulationService --> Snapshot : capture immutable
+  Snapshot o-- SimulationRun : runs
+  SimulationService --> Workspace : pure engine via copied dictionaries
+  SimulationService --> Plan : draft only

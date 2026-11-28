@@ -1,0 +1,64 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4B7363
+skinparam BackgroundColor white
+skinparam classAttributeIconSize 0
+title P2 - Identity, Booking và Rental
+class AuthService {
+  +register()
+  +login()
+  +authenticate()
+  +logout()
+}
+class ReservationService {
+  +create()
+  +pickup()
+  +return_vehicle()
+  +reserve_parking()
+  +check_in()
+  +check_out()
+  +resume()
+  +cancel()
+}
+class User {
+  +id : str
+  +role : str
+  +password_hash : str
+}
+class AuthSession {
+  +id : str
+  +expires_at : str
+}
+class Booking {
+  +id : str
+  +vehicle_id : str
+  +status : str
+  +start_time : str
+  +end_time : str
+}
+class Rental {
+  +id : str
+  +status : str
+}
+class ParkingBooking {
+  +id : str
+  +status : str
+  +parking_space_id : str
+}
+class PrivateVehicle {
+  +id : str
+  +battery_percent : float
+}
+AuthService --> User : authenticates
+User o-- AuthSession : sessions
+User --> Booking : owns
+Booking --> Rental : optional pickup
+User o-- PrivateVehicle : owns
+ParkingBooking --> PrivateVehicle : reserves for
+ReservationService --> Booking : lifecycle
+ReservationService --> ParkingBooking : lifecycle
+@enduml

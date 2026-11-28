@@ -1,0 +1,28 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4B7363
+skinparam BackgroundColor white
+skinparam classAttributeIconSize 0
+title P1 - Hub, xe và khả dụng
+left to right direction
+actor "Điều phối viên" as Operator
+actor "Sinh viên" as Student
+rectangle "Campus Move" {
+  usecase "Tra cứu Hub / xe" as Find
+  usecase "Xem sức chứa / chỗ" as Capacity
+  usecase "Lọc xe theo khoảng giờ" as Filter
+  usecase "Gợi ý Hub thay thế" as Redirect
+  usecase "Bảo trì / khôi phục" as Maintain
+}
+Student --> Find
+Student --> Capacity
+Student --> Filter
+Operator --> Find
+Operator --> Maintain
+Filter ..> Find : <<include>>
+Redirect ..> Filter : <<extend>>\n[thiếu cung]
+@enduml

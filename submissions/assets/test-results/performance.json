@@ -1,0 +1,89 @@
+{
+  "at": "2026-11-28T08:51:30.895477+00:00",
+  "environment": {
+    "python": "3.13.7",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+    "logical_cpus": 18,
+    "sqlite": "3.50.4",
+    "sqlalchemy": "2.0.44"
+  },
+  "profile": {
+    "active_hubs": 10,
+    "users": 50,
+    "concurrent_clients": 50,
+    "rounds_per_endpoint": 3,
+    "request_count": 750,
+    "endpoints": [
+      "/mobility/hubs",
+      "/mobility/hubs/HUB_METRO/capacity",
+      "/mobility/hubs/HUB_METRO/vehicles",
+      "/mobility/hubs/HUB_METRO/parking-spaces",
+      "/charging/hubs/HUB_METRO/points"
+    ],
+    "transport": "HTTP localhost, one Uvicorn process, independent authenticated clients",
+    "background_worker": false
+  },
+  "http": {
+    "mean_ms": 235.91635613310305,
+    "p50_ms": 184.12475001241546,
+    "p95_ms": 667.1463999955449,
+    "max_ms": 855.5723000026774,
+    "non_200": 0,
+    "elapsed_seconds_including_client_setup": 8.138461999973515,
+    "target_mean_ms": 500,
+    "target_met": true,
+    "by_endpoint": {
+      "/mobility/hubs": {
+        "requests": 150,
+        "mean_ms": 488.6248873329411,
+        "p95_ms": 773.6840999859851,
+        "max_ms": 855.5723000026774,
+        "non_200": 0,
+        "target_met": true
+      },
+      "/mobility/hubs/HUB_METRO/capacity": {
+        "requests": 150,
+        "mean_ms": 201.57395199950165,
+        "p95_ms": 292.98860000562854,
+        "max_ms": 313.49849997786805,
+        "non_200": 0,
+        "target_met": true
+      },
+      "/mobility/hubs/HUB_METRO/vehicles": {
+        "requests": 150,
+        "mean_ms": 179.64044600046086,
+        "p95_ms": 309.98220000765286,
+        "max_ms": 322.58780000847764,
+        "non_200": 0,
+        "target_met": true
+      },
+      "/mobility/hubs/HUB_METRO/parking-spaces": {
+        "requests": 150,
+        "mean_ms": 166.0728126653703,
+        "p95_ms": 318.20400001015514,
+        "max_ms": 338.56269999523647,
+        "non_200": 0,
+        "target_met": true
+      },
+      "/charging/hubs/HUB_METRO/points": {
+        "requests": 150,
+        "mean_ms": 143.66968266724143,
+        "p95_ms": 234.90250000031665,
+        "max_ms": 240.03200000151992,
+        "non_200": 0,
+        "target_met": true
+      }
+    }
+  },
+  "scheduler": {
+    "queue_size": 100,
+    "samples": 200,
+    "mean_ms": 0.09050249995198101,
+    "p95_ms": 0.14799999189563096,
+    "max_ms": 0.2654999843798578,
+    "target_ms": 100,
+    "target_met": true,
+    "scope": "pure priority-key sorting; excludes SQL, ETA scheduling and UI"
+  }
+}

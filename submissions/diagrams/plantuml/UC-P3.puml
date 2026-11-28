@@ -1,0 +1,32 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4B7363
+skinparam BackgroundColor white
+skinparam classAttributeIconSize 0
+title P3 - Sạc, lịch và hàng chờ
+left to right direction
+actor "Điều phối viên" as Operator
+actor "Sinh viên" as Student
+rectangle "Campus Move" {
+  usecase "Yêu cầu sạc ngay" as Instant
+  usecase "Xếp hàng theo ưu tiên" as Queue
+  usecase "Đặt lịch đỗ và sạc" as Schedule
+  usecase "Giữ chỗ cá nhân" as Parking
+  usecase "Theo dõi / dừng / hủy" as Follow
+  usecase "Can thiệp ưu tiên" as Override
+  usecase "Báo lỗi / repair cổng" as Fault
+}
+Student --> Instant
+Student --> Schedule
+Student --> Follow
+Operator --> Instant
+Operator --> Queue
+Operator --> Override
+Operator --> Fault
+Schedule ..> Parking : <<include>>
+Queue ..> Instant : <<extend>>\n[không có cổng rảnh]
+@enduml

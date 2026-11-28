@@ -1,0 +1,16 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4B7363
+skinparam BackgroundColor white
+skinparam classAttributeIconSize 0
+title Vòng đời Booking
+[*] --> RESERVED
+RESERVED --> PICKED_UP : đúng chủ, start <= now < deadline
+RESERVED --> CANCELLED : Student hủy trước pickup
+RESERVED --> EXPIRED : now >= min(start+15,end)
+PICKED_UP --> COMPLETED : return thành công
+@enduml
