@@ -845,7 +845,7 @@ dialog.modal::backdrop {
 
 .map-stage {
   position: relative;
-  height: 390px;
+  height: 310px;
   width: 100%;
   background: var(--surface-subtle);
 }
@@ -898,63 +898,64 @@ dialog.modal::backdrop {
 }
 
 .hub-pin {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   transform: translate(-50%, -50%);
   white-space: nowrap;
   cursor: pointer;
 }
 
 .hub-pin-dot {
-  width: 36px;
-  height: 36px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: var(--surface);
-  color: var(--ink);
-  border: 2.5px solid var(--green);
-  box-shadow: var(--shadow-md);
-  display: grid;
-  place-items: center;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  transition: transform 0.15s ease;
+  background: var(--green);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
 
 .hub-pin:hover .hub-pin-dot {
-  transform: scale(1.1);
+  transform: scale(1.25);
 }
 
 .hub-pin.selected .hub-pin-dot {
+  width: 18px;
+  height: 18px;
   background: var(--green);
-  color: #ffffff;
-  box-shadow: 0 0 0 6px rgba(13, 148, 136, 0.28), var(--shadow-md);
+  box-shadow: 0 0 0 5px rgba(13, 148, 136, 0.28), 0 2px 8px rgba(15, 23, 42, 0.4);
 }
 
 .hub-pin.warning .hub-pin-dot {
-  border-color: var(--amber);
+  background: var(--amber);
 }
 
 .hub-pin.selected.warning .hub-pin-dot {
   background: var(--amber);
-  box-shadow: 0 0 0 6px rgba(217, 119, 6, 0.28), var(--shadow-md);
+  box-shadow: 0 0 0 5px rgba(217, 119, 6, 0.28), 0 2px 8px rgba(15, 23, 42, 0.4);
 }
 
 .hub-pin.inactive .hub-pin-dot {
-  border-color: var(--muted);
-  opacity: 0.72;
+  background: var(--muted);
+  opacity: 0.75;
 }
 
 .hub-pin-label {
+  display: none;
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  padding: 4px 8px;
-  font-size: 12px;
+  border-radius: 7px;
+  padding: 2px 7px;
+  font-size: 11.5px;
   font-weight: 600;
   box-shadow: var(--shadow-sm);
+}
+
+.hub-pin:hover .hub-pin-label,
+.hub-pin.selected .hub-pin-label {
+  display: inline-block;
 }
 
 .hub-pin.selected .hub-pin-label {

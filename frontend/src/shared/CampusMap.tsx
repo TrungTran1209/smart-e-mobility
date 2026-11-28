@@ -185,7 +185,6 @@ export function CampusMap({
     markersRef.current.clear();
 
     hubs.forEach((hub) => {
-      const util = Math.round(hub.capacity.effective_utilization_percent ?? 0);
       const isSelected = hub.id === selected;
       const classes = [
         "hub-pin",
@@ -198,7 +197,7 @@ export function CampusMap({
 
       const icon = L.divIcon({
         className: "hub-pin-wrap",
-        html: `<div class="${classes}"><span class="hub-pin-dot">${hub.active ? `${util}%` : "Off"}</span><span class="hub-pin-label">${escapeHtml(hub.name)}</span></div>`,
+        html: `<div class="${classes}" title="${escapeHtml(hub.name)}"><span class="hub-pin-dot"></span><span class="hub-pin-label">${escapeHtml(hub.name)}</span></div>`,
         iconSize: [0, 0],
         iconAnchor: [0, 0],
       });
@@ -361,12 +360,10 @@ export function CampusMap({
           >
             <g transform={`translate(380 180) scale(${svgZoom}) translate(-380 -180)`}>
               <rect width="760" height="360" fill="var(--surface-subtle)" />
-              {active.map((hub, i) => {
+              {active.map((hub) => {
                 const x = 95 + ((hub.longitude - minLng) / (maxLng - minLng || 1)) * 570;
                 const y = 70 + ((maxLat - hub.latitude) / (maxLat - minLat || 1)) * 210;
                 const chosen = selected === hub.id;
-                const util = Math.round(hub.capacity.effective_utilization_percent ?? 0);
-                const labelY = i % 2 ? -48 : 24;
                 return (
                   <g
                     key={hub.id}
@@ -379,40 +376,35 @@ export function CampusMap({
                     className="map-marker"
                     transform={`translate(${x} ${y})`}
                   >
-                    {chosen && <circle r="26" fill="rgba(13, 148, 136, 0.22)" />}
+                    {chosen && <circle r="15" fill="rgba(13, 148, 136, 0.22)" />}
                     <circle
-                      r="17"
-                      fill={chosen ? "#0d9488" : "var(--surface)"}
-                      stroke={chosen ? "#0d9488" : hub.capacity.capacity_warning ? "#d97706" : "#64748b"}
+                      r={chosen ? 9 : 7}
+                      fill={hub.capacity.capacity_warning ? "#d97706" : "#0d9488"}
+                      stroke="#ffffff"
                       strokeWidth="2.5"
                     />
-                    <text
-                      y="4.5"
-                      textAnchor="middle"
-                      fill={chosen ? "#ffffff" : "var(--ink)"}
-                      fontWeight="700"
-                      fontSize="11"
-                    >
-                      {util}%
-                    </text>
-                    <rect
-                      x="-76"
-                      y={labelY}
-                      width="152"
-                      height="28"
-                      rx="8"
-                      fill="var(--surface)"
-                      stroke={chosen ? "#0d9488" : "var(--line-strong)"}
-                    />
-                    <text
-                      y={labelY + 18}
-                      textAnchor="middle"
-                      fill="var(--ink)"
-                      fontSize="11.5"
-                      fontWeight="600"
-                    >
-                      {hub.name}
-                    </text>
+                    {chosen && (
+                      <>
+                        <rect
+                          x="-70"
+                          y="14"
+                          width="140"
+                          height="24"
+                          rx="7"
+                          fill="var(--surface)"
+                          stroke="#0d9488"
+                        />
+                        <text
+                          y="30"
+                          textAnchor="middle"
+                          fill="var(--ink)"
+                          fontSize="11"
+                          fontWeight="600"
+                        >
+                          {hub.name}
+                        </text>
+                      </>
+                    )}
                   </g>
                 );
               })}
