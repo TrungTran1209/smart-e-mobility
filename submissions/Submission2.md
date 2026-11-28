@@ -7,9 +7,9 @@ Thành viên **[điền 4 họ tên/MSSV]** · Bản mẫu ngày 28/11/2026.
 
 Giao diện dùng nền sáng, màu xanh cho hành động chính, amber cho chờ/cảnh báo và màu nâu đỏ cho lỗi. Màu luôn đi cùng nhãn trạng thái/lý do; không chỉ dùng màu để truyền đạt kết quả. Tên và thứ tự thao tác phản ánh nghiệp vụ: “Giữ xe” tạo booking, “Nhận xe” mới tạo rental, “Trả xe & kết thúc” mới hoàn tất chuyến. Sạc giữa chuyến là đỗ tạm; sạc đầy PRIVATE không đồng nghĩa rời bãi.
 
-Desktop dùng sidebar và bảng vận hành; mobile có menu/bottom navigation cho Student, form co một cột và bảng cuộn trong panel. Hub có sơ đồ SVG minh họa và bộ chọn tên; sơ đồ không dùng chỉ đường. Dữ liệu không phải hardcode phía React; UI gọi API có session cookie, hiển thị loading/error/empty và thông báo kết quả thật. Backend luôn xác thực lại quyền, version và tài nguyên.
+Desktop dùng sidebar, thanh chuyển Hub ngang theo khu vực, tìm nhanh `Ctrl+K`, chuyển đổi Dark/Light mode và bảng vận hành; mobile có menu/bottom navigation cho Student, form co một cột và bảng cuộn trong panel. Hub dùng bản đồ tương tác Leaflet/OpenStreetMap (zoom, pop-up chi tiết, định vị vị trí hiện tại + gợi ý Hub gần nhất, fallback SVG khi offline); không dùng làm bản đồ dẫn đường. Dữ liệu không phải hardcode phía React; UI gọi API có session cookie, hiển thị loading/error/empty và thông báo kết quả thật. Backend luôn xác thực lại quyền, version và tài nguyên.
 
-Login/registration không tự tạo role staff. Nút tài khoản demo chỉ điền credentials, vẫn phải qua login backend. Modal dùng native dialog, có nút đóng/Escape; form có nhãn accessible và focus; kiểm tra lỗi input cả client và server. Các thao tác hủy booking, đánh dấu cổng hỏng và reset demo có nội dung giải thích/xác nhận phù hợp.
+Login/registration không tự tạo role staff. Nút tài khoản demo gọi trực tiếp API `/auth/login` để xác thực phiên ở backend. Modal dùng native dialog, có nút đóng/Escape; form có nhãn accessible và focus; kiểm tra lỗi input cả client và server. Các thao tác hủy booking, đánh dấu cổng hỏng và reset demo có nội dung giải thích/xác nhận phù hợp.
 
 ## 2. Danh mục màn hình và tương tác
 

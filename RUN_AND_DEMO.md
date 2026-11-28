@@ -91,9 +91,9 @@ Mật khẩu của các tài khoản seed: **Campus@123**.
 | Operator | operator@campus.demo | OP001 |
 | Supervisor | supervisor@campus.demo | SUP001 |
 
-Seed tạo tài khoản khi chưa tồn tại; đăng nhập bằng email hoặc MSSV. Nút vai trò tại login chỉ điền thông tin mẫu. Student mới có thể tự đăng ký; chưa có xe cá nhân thì dùng “Thêm xe cá nhân”. Muốn đăng nhập đồng thời nhiều role, dùng cửa sổ ẩn danh hoặc browser profile khác; tab trong cùng profile chia sẻ cookie.
+Seed tạo tài khoản khi chưa tồn tại; đăng nhập bằng email hoặc MSSV. Nút vai trò tại login hỗ trợ vào nhanh tài khoản demo qua API `/auth/login`. Student mới có thể tự đăng ký; chưa có xe cá nhân thì dùng “Thêm xe cá nhân”. Muốn đăng nhập đồng thời nhiều role, dùng cửa sổ ẩn danh hoặc browser profile khác; tab trong cùng profile chia sẻ cookie.
 
-Fixture: 5 Hub (4 active), 12 xe chung, 25 chỗ, 4 cổng (CP-LIB-01 Faulty), 2 xe cá nhân. EV-002 pin20 tự sạc tại Metro, CP-MET-02 còn rảnh; Library có EV-004 pin90 nhưng cổng đang lỗi; Dorm/East có nguồn xe để điều chuyển.
+Fixture: 12 Hub (11 active gồm 7 Hub khu vực ĐHQG-HCM + 4 Hub Quận 10, 1 Trạm dịch vụ tạm ngưng), 28 xe chung, 67 chỗ đỗ, 11 cổng sạc (`CP-LIB-01` Faulty), 2 xe cá nhân. EV-002 pin 20 tự sạc tại Metro, `CP-MET-02` còn rảnh; Library có EV-004 pin 90 nhưng cổng đang lỗi; Dorm/East và các Hub mới có nguồn xe để điều chuyển.
 
 ## 5. Persistence, reset và cấu hình
 

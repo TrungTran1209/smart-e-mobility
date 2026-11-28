@@ -10,9 +10,9 @@ Hệ thống MVP điều phối mạng lưới Mobility Hub trong Khu đô thị
 
 ### P1 – Mobility Hub & Vehicle (`backend/mobility/`)
 
-- Danh mục Hub, tìm kiếm, chi tiết xe/chỗ và capacity metrics; cảnh báo mức sử dụng từ 80%.
-- Khả dụng xét loại xe, pin >25%, khoảng giờ, booking/rental/sạc và hold điều chuyển.
-- Bảo trì tài nguyên và gợi ý tối đa hai Hub thay thế cho pickup/return/charging.
+- Danh mục Hub (ĐHQG-HCM & Quận 10), bản đồ tương tác Leaflet/OpenStreetMap (zoom, pop-up, định vị vị trí hiện tại, fallback SVG), tìm kiếm, thanh chuyển nhanh Hub theo khu vực và capacity metrics; cảnh báo mức sử dụng từ 80%.
+- Khả dụng xét loại xe, pin >25%, khoảng giờ (kèm chọn nhanh thời lượng & gợi ý xe pin cao nhất), booking/rental/sạc và hold điều chuyển.
+- Bảo trì tài nguyên, giao diện Dark/Light mode, tìm nhanh `Ctrl+K`, biểu đồ so sánh sử dụng/xuất CSV cho điều hành và gợi ý tối đa hai Hub thay thế cho pickup/return/charging.
 
 ### P2 – Reservation & Parking (`backend/reservation/`)
 
