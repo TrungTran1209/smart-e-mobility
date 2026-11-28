@@ -29,6 +29,7 @@ export default function Journeys(props: PageProps) {
   const [hubId, setHubId] = useState(hubs.find((h) => h.active)?.id ?? "");
   const [battery, setBattery] = useState(50);
   const [declarePin, setDeclarePin] = useState(false);
+  const [tab, setTab] = useState<"current" | "history">("current");
   const vehicle = useResource<Vehicle>(
     task ? `/mobility/vehicles/${task.rental.vehicle_id}` : null,
     revision,
@@ -82,10 +83,38 @@ export default function Journeys(props: PageProps) {
   return (
     <>
       <PageTitle
-        eyebrow="HÀNH TRÌNH CỦA BẠN"
         title="Chuyến đi của tôi"
         description="Nhận xe đã giữ, sạc giữa chuyến hoặc trả xe tại một Hub còn chỗ."
-      />
+      >
+        <Button variant="secondary" onClick={() => go("explore")}>
+          <Icon name="pin" size={16} />
+          Tìm & đặt xe mới
+        </Button>
+      </PageTitle>
+      <div className="view-tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "current"}
+          className={`view-tab ${tab === "current" ? "active" : ""}`}
+          onClick={() => setTab("current")}
+        >
+          Đang diễn ra
+          <span className="view-tab-count">{pending.length + active.length}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "history"}
+          className={`view-tab ${tab === "history" ? "active" : ""}`}
+          onClick={() => setTab("history")}
+        >
+          Lịch sử
+          <span className="view-tab-count">{history.length}</span>
+        </button>
+      </div>
+      {tab === "current" && (
+      <>
       {pending.map((booking) => (
         <Panel
           key={booking.id}
@@ -151,6 +180,7 @@ export default function Journeys(props: PageProps) {
             <Button
               disabled={busy}
               onClick={() => {
+                setHubId(rental.start_hub_id);
                 setTask({ rental, mode: "return" });
                 setDeclarePin(false);
               }}
@@ -162,6 +192,7 @@ export default function Journeys(props: PageProps) {
               variant="secondary"
               disabled={busy}
               onClick={() => {
+                setHubId(rental.start_hub_id);
                 setTask({ rental, mode: "charge" });
                 setDeclarePin(false);
               }}
@@ -191,12 +222,16 @@ export default function Journeys(props: PageProps) {
             description="Chọn một chiếc xe tại Hub gần bạn để bắt đầu."
           >
             <Button onClick={() => go("explore")}>
-              Tìm xe
+              Tìm & giữ xe ngay
               <Icon name="arrow" />
             </Button>
           </Empty>
         </Panel>
       )}
+      </>
+      )}
+      {tab === "history" && (
+      <>
       <Panel title="Lịch sử chuyến đi">
         {history.length ? (
           <div className="table-wrap">
@@ -246,6 +281,8 @@ export default function Journeys(props: PageProps) {
             ))}
         </div>
       </Panel>
+      </>
+      )}
       {cancel && (
         <Modal title="Hủy lượt giữ xe?" close={() => setCancel(null)}>
           <p>Xe {cancel.vehicle_id} sẽ được mở lại cho các lượt đặt khác.</p>

@@ -51,6 +51,8 @@ export default function Charging(props: PageProps) {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [fleetId, setFleetId] = useState("");
   const [confirmPoint, setConfirmPoint] = useState<Point | null>(null);
+  const [tab, setTab] = useState<"active" | "hub" | "history">("active");
+  const [durationMin, setDurationMin] = useState<number | null>(60);
   const requests = useResource<ChargeRequest[]>(
     `/charging/requests${query(student ? {} : { hub_id: hubId })}`,
     revision,
@@ -149,23 +151,58 @@ export default function Charging(props: PageProps) {
           </>
         )}
       </PageTitle>
-      <div className="toolbar">
-        <Field label="Xem tại Hub">
-          <select value={hubId} onChange={(e) => setHubId(e.target.value)}>
-            {hubs
-              .filter((h) => h.active)
-              .map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.name}
-                </option>
-              ))}
-          </select>
-        </Field>
-        <Button variant="secondary" onClick={props.refresh}>
-          Làm mới
-        </Button>
+      <div className="view-tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "active"}
+          className={`view-tab ${tab === "active" ? "active" : ""}`}
+          onClick={() => setTab("active")}
+        >
+          {student ? "Lượt sạc & Đỗ xe" : "Yêu cầu đang xử lý"}
+          <span className="view-tab-count">{active.length}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "hub"}
+          className={`view-tab ${tab === "hub" ? "active" : ""}`}
+          onClick={() => setTab("hub")}
+        >
+          Cổng sạc & Hàng chờ
+          <span className="view-tab-count">{queue.data?.length ?? 0}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "history"}
+          className={`view-tab ${tab === "history" ? "active" : ""}`}
+          onClick={() => setTab("history")}
+        >
+          Lịch sử
+          <span className="view-tab-count">{historical.length}</span>
+        </button>
       </div>
-      <div className="two-columns">
+
+      {tab === "hub" && (
+        <>
+          <div className="toolbar">
+            <Field label="Xem tại Hub">
+              <select value={hubId} onChange={(e) => setHubId(e.target.value)}>
+                {hubs
+                  .filter((h) => h.active)
+                  .map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {h.name}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+            <Button variant="secondary" onClick={props.refresh}>
+              Làm mới
+            </Button>
+          </div>
+          <div className="two-columns">
         <Panel title="Tình trạng cổng sạc">
           {points.loading ? (
             <Loading />
@@ -273,6 +310,10 @@ export default function Charging(props: PageProps) {
           </form>
         </Panel>
       )}
+        </>
+      )}
+      {tab === "active" && (
+      <>
       <Panel
         title={student ? "Lượt sạc của tôi" : "Yêu cầu đang hoạt động"}
         action={<span className="count-pill">{active.length}</span>}
@@ -327,15 +368,35 @@ export default function Charging(props: PageProps) {
                           : "Đã cấp cổng"}
                     </td>
                     <td>
-                      <Button
-                        variant="secondary"
-                        onClick={() => {
-                          setDetailId(r.id);
-                          setPin(r.current_battery_percent);
-                        }}
-                      >
-                        Chi tiết
-                      </Button>
+                      <div className="actions">
+                        {r.status === "ACTIVE" && (
+                          <Button
+                            variant="secondary"
+                            disabled={busy}
+                            onClick={() => mutateRequest(r, "stop")}
+                          >
+                            Dừng sạc
+                          </Button>
+                        )}
+                        {["QUEUED", "SCHEDULED"].includes(r.status) && (
+                          <Button
+                            variant="ghost"
+                            disabled={busy}
+                            onClick={() => mutateRequest(r, "cancel")}
+                          >
+                            Hủy
+                          </Button>
+                        )}
+                        <Button
+                          variant="secondary"
+                          onClick={() => {
+                            setDetailId(r.id);
+                            setPin(r.current_battery_percent);
+                          }}
+                        >
+                          Chi tiết
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -479,8 +540,11 @@ export default function Charging(props: PageProps) {
           )}
         </Panel>
       )}
-      {!!historical.length && (
-        <Panel title="Lịch sử sạc">
+      </>
+      )}
+      {tab === "history" && (
+      <Panel title="Lịch sử sạc">
+        {historical.length ? (
           <div className="record-list">
             {historical.map((r) => (
               <button
@@ -503,7 +567,10 @@ export default function Charging(props: PageProps) {
               </button>
             ))}
           </div>
-        </Panel>
+        ) : (
+          <Empty title="Chưa có lịch sử sạc" description="Các lượt sạc đã hoàn tất hoặc đã hủy sẽ hiển thị tại đây." />
+        )}
+      </Panel>
       )}
       {bookingOpen && (
         <Modal title="Đặt chỗ cho xe cá nhân" close={() => setBookingOpen(false)}>
@@ -559,13 +626,39 @@ export default function Charging(props: PageProps) {
                       ))}
                   </select>
                 </Field>
+                <div className="pill-row" style={{ marginTop: 0 }}>
+                  <span className="small muted" style={{ fontWeight: 600 }}>
+                    Thời lượng:
+                  </span>
+                  {[
+                    { label: "30 phút", min: 30 },
+                    { label: "1 giờ", min: 60 },
+                    { label: "2 giờ", min: 120 },
+                  ].map((p) => (
+                    <button
+                      key={p.min}
+                      type="button"
+                      className={`pill ${durationMin === p.min ? "active" : ""}`}
+                      onClick={() => {
+                        const base = new Date(start || clock.current_time).getTime();
+                        setEnd(localInput(new Date(base + p.min * 60000)));
+                        setDurationMin(p.min);
+                      }}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
                 <div className="form-grid">
                   <Field label="Giờ đến">
                     <input
                       type="datetime-local"
                       required
                       value={start}
-                      onChange={(e) => setStart(e.target.value)}
+                      onChange={(e) => {
+                        setStart(e.target.value);
+                        setDurationMin(null);
+                      }}
                     />
                   </Field>
                   <Field label="Giờ rời dự kiến">
@@ -573,7 +666,10 @@ export default function Charging(props: PageProps) {
                       type="datetime-local"
                       required
                       value={end}
-                      onChange={(e) => setEnd(e.target.value)}
+                      onChange={(e) => {
+                        setEnd(e.target.value);
+                        setDurationMin(null);
+                      }}
                     />
                   </Field>
                 </div>
