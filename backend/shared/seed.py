@@ -12,7 +12,11 @@ DEMO_USERS = (
     ("STU-02", "student2@campus.demo", "2210002", "Trần Bảo Ngọc", "STUDENT"),
     ("STU-03", "student3@campus.demo", "2210003", "Lê Gia Huy", "STUDENT"),
     ("OP-01", "operator@campus.demo", "OP001", "Điều hành viên", "OPERATOR"),
+    ("OP-02", "operator2@campus.demo", "OP002", "Phạm Quốc Hưng", "OPERATOR"),
+    ("OP-03", "operator3@campus.demo", "OP003", "Võ Thanh Thảo", "OPERATOR"),
     ("SUP-01", "supervisor@campus.demo", "SUP001", "Giám sát viên", "SUPERVISOR"),
+    ("SUP-02", "supervisor2@campus.demo", "SUP002", "Đặng Hoàng Nam", "SUPERVISOR"),
+    ("SUP-03", "supervisor3@campus.demo", "SUP003", "Huỳnh Minh Tú", "SUPERVISOR"),
 )
 
 

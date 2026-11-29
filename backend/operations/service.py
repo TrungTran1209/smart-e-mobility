@@ -2,10 +2,11 @@
 
 import math
 from datetime import timedelta
-from backend.reservation.models import Booking, User
+from backend.reservation.models import Booking, ParkingBooking, Rental, User
 from backend.charging.models import ChargeRequest, Point
 from backend.mobility.models import Hub, Space, Vehicle
 from backend.operations.models import Incident, Plan, TransferItem
+from backend.reservation.auth import public_user
 from backend.shared.rules import data, iso, parse, require
 from backend.shared.common import get, staff, new_id, audit
 
@@ -493,3 +494,43 @@ class OperationsService:
         if status == "ARRIVED":
             self.ctx.mobility.capacity_event(tx, plan.target_hub_id)
         return self.plan_payload(tx, plan)
+
+    def user_directory(self, tx, actor, search="", role=None):
+        staff(actor)
+        q = search.strip().casefold()
+        bookings = tx.repo(Booking).list()
+        rentals = tx.repo(Rental).list()
+        parkings = tx.repo(ParkingBooking).list()
+        charges = tx.repo(ChargeRequest).list()
+
+        rows = []
+        for u in tx.repo(User).list():
+            if role and u.role != role:
+                continue
+            if q and q not in f"{u.id} {u.name} {u.email} {u.student_number}".casefold():
+                continue
+            user_bookings = [b for b in bookings if b.student_id == u.id]
+            user_rentals = [r for r in rentals if r.student_id == u.id]
+            user_parkings = [p for p in parkings if p.student_id == u.id]
+            user_charges = [c for c in charges if c.student_id == u.id]
+
+            active_booking = next((b for b in user_bookings if b.status == "RESERVED"), None)
+            active_rental = next((r for r in user_rentals if r.status == "ACTIVE"), None)
+            active_parking = next(
+                (p for p in user_parkings if p.status in {"RESERVED", "CHECKED_IN"}), None
+            )
+            active_charge = next(
+                (c for c in user_charges if c.status in {"SCHEDULED", "QUEUED", "ACTIVE"}), None
+            )
+            rows.append(
+                {
+                    **public_user(u),
+                    "active": u.active,
+                    "active_booking": data(active_booking),
+                    "active_rental": data(active_rental),
+                    "active_parking": data(active_parking),
+                    "active_charging": data(active_charge),
+                    "total_rentals": len(user_rentals),
+                }
+            )
+        return rows

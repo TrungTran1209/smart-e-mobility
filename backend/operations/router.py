@@ -7,11 +7,12 @@ from backend.operations.schemas import (
     IncidentInput,
     PlanAction,
     PlanInput,
+    StudentIncidentInput,
     TransferInput,
 )
 from backend.reservation.auth import public_user
 from backend.reservation.models import User
-from backend.shared.common import get, staff
+from backend.shared.common import get, staff, student
 from backend.shared.http import Actor, Ctx, read, write
 from backend.shared.models import Audit
 from backend.shared.rules import data
@@ -26,6 +27,16 @@ def users(user: Actor, ctx: Ctx):
     return read(
         ctx, lambda tx: [public_user(u) for u in tx.repo(User).list() if u.role != "STUDENT"]
     )
+
+
+@router.get("/api/v1/operations/user-directory")
+def user_directory(
+    user: Actor,
+    ctx: Ctx,
+    search: str = "",
+    role: str | None = None,
+):
+    return read(ctx, lambda tx: ctx.operations.user_directory(tx, user, search, role))
 
 
 @router.get("/api/v1/operations/network/overview")
@@ -65,6 +76,15 @@ def incident_create(body: IncidentInput, response: Response, user: Actor, ctx: C
     incident, created = ctx.command(
         lambda tx: ctx.operations.report_incident(tx, user, body.model_dump())
     )
+    response.status_code = 201 if created else 200
+    return {"data": data(incident)}
+
+
+@router.post("/api/v1/operations/student-incidents")
+def student_incident_create(body: StudentIncidentInput, response: Response, user: Actor, ctx: Ctx):
+    student(user)
+    payload = {**body.model_dump(), "severity": "MEDIUM"}
+    incident, created = ctx.command(lambda tx: ctx.operations.report_incident(tx, user, payload))
     response.status_code = 201 if created else 200
     return {"data": data(incident)}
 

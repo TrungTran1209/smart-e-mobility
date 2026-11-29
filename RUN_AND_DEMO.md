@@ -83,15 +83,15 @@ Khi sửa frontend phải build lại để backend phục vụ dist mới. Tron
 
 Mật khẩu của các tài khoản seed: **Campus@123**.
 
-| Vai trò | Email | MSSV / mã nhân sự |
-|---|---|---|
-| Student chính | student@campus.demo | 2210001 |
-| Student thứ hai | student2@campus.demo | 2210002 |
-| Student thứ ba | student3@campus.demo | 2210003 |
-| Operator | operator@campus.demo | OP001 |
-| Supervisor | supervisor@campus.demo | SUP001 |
+| Vai trò         | Email                    | MSSV / mã nhân sự |
+| --------------- | ------------------------ | ----------------- |
+| Student chính   | student@campus.demo      | 2210001           |
+| Student thứ hai | student2@campus.demo     | 2210002           |
+| Student thứ ba  | student3@campus.demo     | 2210003           |
+| Operator 1–3    | operator[2,3]@campus.demo | OP001–OP003      |
+| Supervisor 1–3  | supervisor[2,3]@campus.demo | SUP001–SUP003  |
 
-Seed tạo tài khoản khi chưa tồn tại; đăng nhập bằng email hoặc MSSV. Nút vai trò tại login hỗ trợ vào nhanh tài khoản demo qua API `/auth/login`. Student mới có thể tự đăng ký; chưa có xe cá nhân thì dùng “Thêm xe cá nhân”. Muốn đăng nhập đồng thời nhiều role, dùng cửa sổ ẩn danh hoặc browser profile khác; tab trong cùng profile chia sẻ cookie.
+Seed tạo tài khoản khi chưa tồn tại; đăng nhập bằng email hoặc MSSV/mã nhân sự (không có nút tự đăng nhập demo ở màn hình đăng nhập). Student mới có thể tự đăng ký; tài khoản Operator/Supervisor được cấp sẵn trong hệ thống. Chưa có xe cá nhân thì dùng “Thêm xe cá nhân”. Muốn đăng nhập đồng thời nhiều role, dùng cửa sổ ẩn danh hoặc browser profile khác; tab trong cùng profile chia sẻ cookie.
 
 Fixture: 12 Hub (11 active gồm 7 Hub khu vực ĐHQG-HCM + 4 Hub Quận 10, 1 Trạm dịch vụ tạm ngưng), 28 xe chung, 67 chỗ đỗ, 11 cổng sạc (`CP-LIB-01` Faulty), 2 xe cá nhân. EV-002 pin 20 tự sạc tại Metro, `CP-MET-02` còn rảnh; Library có EV-004 pin 90 nhưng cổng đang lỗi; Dorm/East và các Hub mới có nguồn xe để điều chuyển.
 

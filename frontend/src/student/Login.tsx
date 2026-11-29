@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { api, errorMessage } from "../shared/api";
-import type { User } from "../shared/api";
+import type { Role, User } from "../shared/api";
 import { Button, Field, Icon, Notice } from "../shared/ui";
 import Brand from "../shared/Brand";
 
-const demoAccounts = [
-  { title: "Sinh viên", sub: "Thuê xe & sạc", email: "student@campus.demo" },
-  { title: "Điều phối", sub: "Vận hành Hub", email: "operator@campus.demo" },
-  { title: "Giám sát", sub: "Duyệt điều chuyển", email: "supervisor@campus.demo" },
+const demoAccounts: Array<{ role: Role; title: string; sub: string; email: string }> = [
+  { role: "STUDENT", title: "Sinh viên", sub: "Thuê xe & sạc", email: "student@campus.demo" },
+  { role: "OPERATOR", title: "Điều phối", sub: "Vận hành Hub", email: "operator@campus.demo" },
+  { role: "SUPERVISOR", title: "Giám sát", sub: "Duyệt điều chuyển", email: "supervisor@campus.demo" },
 ];
 
 export default function Login({
@@ -18,6 +18,7 @@ export default function Login({
   initialError: string;
 }) {
   const [register, setRegister] = useState(false);
+  const [selectedRole, setSelectedRole] = useState<Role>("STUDENT");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -25,6 +26,11 @@ export default function Login({
   const [studentNumber, setStudentNumber] = useState("");
   const [error, setError] = useState(initialError);
   const [busy, setBusy] = useState(false);
+
+  const selectRole = (role: Role) => {
+    setSelectedRole(role);
+    setError("");
+  };
 
   const loginWith = async (id: string, pass: string) => {
     setError("");
@@ -42,6 +48,10 @@ export default function Login({
 
   const submit = async () => {
     setError("");
+    if (register && selectedRole !== "STUDENT") {
+      setError("Tự đăng ký chỉ hỗ trợ tài khoản Sinh viên.");
+      return;
+    }
     if (register && password !== confirm) {
       setError("Hai lần nhập mật khẩu chưa khớp.");
       return;
@@ -107,7 +117,7 @@ export default function Login({
           <p className="muted small" style={{ marginBottom: 18 }}>
             {register
               ? "Tạo tài khoản mới để đặt xe và sạc trong khuôn viên."
-              : "Chọn nhanh vai trò bên dưới hoặc nhập tài khoản của bạn."}
+              : "Nhập email hoặc MSSV và mật khẩu để tiếp tục."}
           </p>
 
           <div className="tabs">
@@ -141,94 +151,102 @@ export default function Login({
             }}
           >
             {register && (
+              <div>
+                <span className="small muted" style={{ display: "block", fontWeight: 600, marginBottom: 6 }}>
+                  Loại tài khoản đăng ký
+                </span>
+                <div className="view-tabs" style={{ width: "100%", marginBottom: 0 }}>
+                  {demoAccounts.map((acc) => (
+                    <button
+                      key={acc.role}
+                      type="button"
+                      className={`view-tab ${selectedRole === acc.role ? "active" : ""}`}
+                      style={{ flex: 1, justifyContent: "center" }}
+                      onClick={() => selectRole(acc.role)}
+                    >
+                      {acc.title}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {register && selectedRole !== "STUDENT" ? (
+              <Notice tone="info">
+                Vì lý do phân quyền, tài khoản{" "}
+                <strong>{demoAccounts.find((a) => a.role === selectedRole)?.title}</strong> không tự
+                đăng ký công khai mà do quản trị viên cấp trong hệ thống.
+              </Notice>
+            ) : (
               <>
-                <Field label="Họ và tên">
+                {register && (
+                  <>
+                    <Field label="Họ và tên">
+                      <input
+                        autoComplete="name"
+                        required
+                        minLength={2}
+                        maxLength={100}
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Nguyễn Minh Anh"
+                      />
+                    </Field>
+                    <Field label="Mã số sinh viên">
+                      <input
+                        autoComplete="off"
+                        required
+                        pattern="[0-9]{6,12}"
+                        inputMode="numeric"
+                        title="Từ 6 đến 12 chữ số"
+                        value={studentNumber}
+                        onChange={(e) => setStudentNumber(e.target.value)}
+                        placeholder="2210001"
+                      />
+                    </Field>
+                  </>
+                )}
+                <Field label={register ? "Email" : "Email hoặc MSSV"}>
                   <input
-                    autoComplete="name"
+                    type={register ? "email" : "text"}
+                    autoComplete="username"
                     required
-                    minLength={2}
-                    maxLength={100}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Nguyễn Minh Anh"
+                    maxLength={160}
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder="student@campus.demo"
                   />
                 </Field>
-                <Field label="Mã số sinh viên">
+                <Field label="Mật khẩu" hint={register ? "Từ 8 đến 128 ký tự." : undefined}>
                   <input
-                    autoComplete="off"
+                    type="password"
+                    autoComplete={register ? "new-password" : "current-password"}
                     required
-                    pattern="[0-9]{6,12}"
-                    inputMode="numeric"
-                    title="Từ 6 đến 12 chữ số"
-                    value={studentNumber}
-                    onChange={(e) => setStudentNumber(e.target.value)}
-                    placeholder="2210001"
+                    minLength={register ? 8 : 1}
+                    maxLength={128}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Nhập mật khẩu"
                   />
                 </Field>
+                {register && (
+                  <Field label="Nhập lại mật khẩu">
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      required
+                      value={confirm}
+                      onChange={(e) => setConfirm(e.target.value)}
+                    />
+                  </Field>
+                )}
+                {error && <Notice tone="error">{error}</Notice>}
+                <Button type="submit" disabled={busy}>
+                  {busy ? "Đang xử lý…" : register ? "Tạo tài khoản & đăng nhập" : "Đăng nhập"}
+                  <Icon name="arrow" size={17} />
+                </Button>
               </>
             )}
-            <Field label={register ? "Email" : "Email hoặc MSSV"}>
-              <input
-                type={register ? "email" : "text"}
-                autoComplete="username"
-                required
-                maxLength={160}
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="student@campus.demo"
-              />
-            </Field>
-            <Field label="Mật khẩu" hint={register ? "Từ 8 đến 128 ký tự." : undefined}>
-              <input
-                type="password"
-                autoComplete={register ? "new-password" : "current-password"}
-                required
-                minLength={register ? 8 : 1}
-                maxLength={128}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Nhập mật khẩu"
-              />
-            </Field>
-            {register && (
-              <Field label="Nhập lại mật khẩu">
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                />
-              </Field>
-            )}
-            {error && <Notice tone="error">{error}</Notice>}
-            <Button type="submit" disabled={busy}>
-              {busy ? "Đang xử lý…" : register ? "Tạo tài khoản & đăng nhập" : "Đăng nhập"}
-              <Icon name="arrow" size={17} />
-            </Button>
           </form>
-
-          {!register && (
-            <div style={{ marginTop: 22, paddingTop: 18, borderTop: "1px solid var(--line)" }}>
-              <span className="small muted" style={{ fontWeight: 600 }}>
-                Vào nhanh tài khoản demo (1 chạm)
-              </span>
-              <div className="demo-role-grid">
-                {demoAccounts.map((acc) => (
-                  <button
-                    key={acc.email}
-                    type="button"
-                    disabled={busy}
-                    className="demo-role-card"
-                    onClick={() => loginWith(acc.email, "Campus@123")}
-                  >
-                    <strong>{acc.title}</strong>
-                    <span>{acc.sub}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </section>
     </div>

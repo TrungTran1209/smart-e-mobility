@@ -24,6 +24,7 @@ rectangle "Campus Move" {
   usecase "Bảo trì tài nguyên" as Maintain
   usecase "Giám sát mạng lưới" as Overview
   usecase "Xử lý sự cố" as Incident
+  usecase "Tra cứu người dùng" as Users
   usecase "Lập / theo dõi điều chuyển" as Plan
   usecase "Duyệt điều chuyển" as Approve
   usecase "Mô phỏng và so sánh A/B" as Sim
@@ -37,11 +38,13 @@ Student --> Book
 Student --> Trip
 Student --> Park
 Student --> Charge
+Student --> Incident
 Operator --> Login
 Operator --> Find
 Operator --> Maintain
 Operator --> Overview
 Operator --> Incident
+Operator --> Users
 Operator --> Plan
 Operator --> Charge
 Operator --> Sim

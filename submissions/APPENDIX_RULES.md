@@ -85,7 +85,7 @@ Smart Hub Redirect dùng một hàm thuần cho live và simulation: Haversine R
 
 ## 8. Demo và giới hạn được công bố
 
-Seed: 12 Hub (11 active gồm 7 Hub ĐHQG-HCM + 4 Hub Quận 10, 1 Hub dịch vụ), 28 xe chung, 67 chỗ đỗ, 11 cổng sạc (1 Faulty), 2 xe cá nhân, 3 Student/1 Operator/1 Supervisor. Student mẫu `student@campus.demo` / `Campus@123`. Xem các tài khoản còn lại trong RUN_AND_DEMO.md.
+Seed: 12 Hub (11 active gồm 7 Hub ĐHQG-HCM + 4 Hub Quận 10, 1 Hub dịch vụ), 28 xe chung, 67 chỗ đỗ, 11 cổng sạc (1 Faulty), 2 xe cá nhân, 3 Student / 3 Operator / 3 Supervisor. Student mẫu `student@campus.demo` / `Campus@123`. Xem các tài khoản còn lại trong RUN_AND_DEMO.md.
 
 Demo Lab dành staff, bật/tắt qua `DEMO_LAB_ENABLED`; clock advance tối đa 1440 phút/lệnh; race phải có 2 Student mẫu chưa bận và xe trống đủ 60 phút. Reset whitelist nghiệp vụ, giữ accounts/auth_sessions/audit. Không chạy nhiều worker khi dùng gate demo một tiến trình.
 

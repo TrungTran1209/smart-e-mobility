@@ -1495,3 +1495,42 @@ dialog.modal::backdrop {
   background: var(--green-soft);
   color: var(--green);
 }
+
+/* Student Live Trip / Pickup Countdown Bar */
+.live-trip-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 28px;
+  background: var(--green-soft);
+  border-bottom: 1px solid var(--green-border);
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+.live-trip-bar.urgent {
+  background: var(--amber-soft);
+  border-bottom-color: color-mix(in srgb, var(--amber) 35%, transparent);
+}
+
+.live-trip-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.live-trip-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.22);
+}
+
+.live-trip-bar.urgent .live-trip-dot {
+  background: var(--amber);
+  box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.22);
+}

@@ -28,7 +28,7 @@ Hệ thống MVP điều phối mạng lưới Mobility Hub trong Khu đô thị
 
 ### P4 – Operations & What-if Simulation (`backend/operations/`, `backend/simulation/`)
 
-- Dashboard, incident dedup/escalation/lifecycle, audit và kế hoạch điều chuyển.
+- Dashboard (kèm biểu đồ so sánh sức chứa, lọc xe, xuất CSV), tra cứu người dùng read-only (`/operations/user-directory`), incident dedup/escalation/lifecycle (hỗ trợ sinh viên báo sự cố nhanh qua `/operations/student-incidents`), audit và kế hoạch điều chuyển.
 - Supervisor duyệt → giữ tài nguyên → dispatch → xác nhận từng xe đến đích.
 - Năm kịch bản What-if trên snapshot riêng, KPI, A/B cùng đầu vào, export JSON và draft chờ review.
 

@@ -11,6 +11,7 @@ import {
   ErrorState,
   Field,
   Icon,
+  Kpi,
   Loading,
   Modal,
   Notice,
@@ -30,6 +31,13 @@ export default function Journeys(props: PageProps) {
   const [battery, setBattery] = useState(50);
   const [declarePin, setDeclarePin] = useState(false);
   const [tab, setTab] = useState<"current" | "history">("current");
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportType, setReportType] = useState<"VEHICLE_FAILURE" | "CHARGER_FAILURE" | "OTHER">(
+    "VEHICLE_FAILURE",
+  );
+  const [reportHubId, setReportHubId] = useState(hubs.find((h) => h.active)?.id ?? "");
+  const [reportTitle, setReportTitle] = useState("");
+  const [reportDesc, setReportDesc] = useState("");
   const vehicle = useResource<Vehicle>(
     task ? `/mobility/vehicles/${task.rental.vehicle_id}` : null,
     revision,
@@ -80,17 +88,53 @@ export default function Journeys(props: PageProps) {
     rentals.data
       ?.filter((r) => r.status !== "ACTIVE")
       .sort((a, b) => b.started_at.localeCompare(a.started_at)) ?? [];
+  const totalMinutes = history.reduce((sum, r) => sum + (r.duration_minutes ?? 0), 0);
+  const estimatedKm = totalMinutes * 0.25;
+  const co2SavedKg = estimatedKm * 0.09;
+
+  const openReport = (defaultHub?: string, defaultTitle?: string) => {
+    setReportHubId(defaultHub ?? active[0]?.start_hub_id ?? pending[0]?.hub_id ?? hubs.find((h) => h.active)?.id ?? "");
+    setReportTitle(defaultTitle ?? "");
+    setReportDesc("");
+    setReportType("VEHICLE_FAILURE");
+    setReportOpen(true);
+  };
+
   return (
     <>
       <PageTitle
         title="Chuyến đi của tôi"
-        description="Nhận xe đã giữ, sạc giữa chuyến hoặc trả xe tại một Hub còn chỗ."
+        description="Nhận xe đã giữ, sạc giữa chuyến, báo sự cố hoặc trả xe tại một Hub còn chỗ."
       >
+        <Button variant="secondary" onClick={() => openReport()}>
+          <Icon name="alert" size={16} />
+          Báo sự cố
+        </Button>
         <Button variant="secondary" onClick={() => go("explore")}>
           <Icon name="pin" size={16} />
           Tìm & đặt xe mới
         </Button>
       </PageTitle>
+      <div className="kpi-grid three">
+        <Kpi
+          title="Chuyến đã hoàn tất"
+          value={history.length}
+          detail={`${number(totalMinutes, 0)} phút di chuyển`}
+          icon="bike"
+        />
+        <Kpi
+          title="Quãng đường ước tính"
+          value={`${number(estimatedKm, 1)} km`}
+          detail="Tích lũy bằng xe điện"
+          icon="pin"
+        />
+        <Kpi
+          title="CO₂ tiết kiệm ước tính"
+          value={`${number(co2SavedKg, 2)} kg`}
+          detail="So với xe máy xăng"
+          icon="sparkles"
+        />
+      </div>
       <div className="view-tabs" role="tablist">
         <button
           type="button"
@@ -384,6 +428,79 @@ export default function Journeys(props: PageProps) {
                       : "Gửi yêu cầu sạc"}
                 </Button>
               </div>
+            </div>
+          </form>
+        </Modal>
+      )}
+      {reportOpen && (
+        <Modal title="Báo sự cố cho Điều phối viên" close={() => setReportOpen(false)}>
+          <form
+            className="stack"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const result = await run(
+                () =>
+                  api("/operations/student-incidents", "POST", {
+                    type: reportType,
+                    title: reportTitle.trim(),
+                    description: reportDesc.trim(),
+                    hub_id: reportHubId || null,
+                    resource_type: active[0] ? "Vehicle" : null,
+                    resource_id: active[0]?.vehicle_id ?? null,
+                  }),
+                "Đã gửi báo cáo sự cố tới đội điều phối.",
+              );
+              if (result) setReportOpen(false);
+            }}
+          >
+            <Field label="Loại sự cố">
+              <select
+                value={reportType}
+                onChange={(e) =>
+                  setReportType(e.target.value as "VEHICLE_FAILURE" | "CHARGER_FAILURE" | "OTHER")
+                }
+              >
+                <option value="VEHICLE_FAILURE">Sự cố xe (phanh, pin, khóa…)</option>
+                <option value="CHARGER_FAILURE">Lỗi cổng sạc tại Hub</option>
+                <option value="OTHER">Vấn đề khác</option>
+              </select>
+            </Field>
+            <Field label="Hub liên quan">
+              <select value={reportHubId} onChange={(e) => setReportHubId(e.target.value)}>
+                {hubs
+                  .filter((h) => h.active)
+                  .map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {h.name}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+            <Field label="Tiêu đề ngắn">
+              <input
+                required
+                maxLength={160}
+                value={reportTitle}
+                onChange={(e) => setReportTitle(e.target.value)}
+                placeholder="VD: Xe EV-001 bị kẹt phanh trước"
+              />
+            </Field>
+            <Field label="Mô tả chi tiết">
+              <textarea
+                required
+                maxLength={2000}
+                value={reportDesc}
+                onChange={(e) => setReportDesc(e.target.value)}
+                placeholder="Mô tả tình trạng bạn gặp phải để điều phối viên hỗ trợ nhanh…"
+              />
+            </Field>
+            <div className="modal-actions">
+              <Button variant="secondary" type="button" onClick={() => setReportOpen(false)}>
+                Hủy
+              </Button>
+              <Button type="submit" disabled={busy}>
+                {busy ? "Đang gửi…" : "Gửi báo cáo"}
+              </Button>
             </div>
           </form>
         </Modal>

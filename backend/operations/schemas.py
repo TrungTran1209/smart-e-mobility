@@ -17,6 +17,15 @@ class IncidentInput(Input):
     resource_id: str | None = None
 
 
+class StudentIncidentInput(Input):
+    type: Literal["VEHICLE_FAILURE", "CHARGER_FAILURE", "OTHER"]
+    title: str = Field(min_length=1, max_length=160)
+    description: str = Field(min_length=1, max_length=2000)
+    hub_id: str | None = None
+    resource_type: str | None = None
+    resource_id: str | None = None
+
+
 class IncidentAction(Input):
     action: Literal["acknowledge", "assign", "start_investigation", "resolve", "close", "add_note"]
     owner_id: str | None = None

@@ -136,21 +136,6 @@ export default function Explore(props: PageProps) {
         )}
       </PageTitle>
 
-      <Panel title="Sơ đồ mạng lưới Hub">
-        <div className="mobile-hub-picker">
-          <Field label="Chọn Hub">
-            <select value={hub.id} onChange={(e) => setHubId(e.target.value)}>
-              {hubs.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
-        <CampusMap hubs={hubs} selected={hub.id} select={setHubId} />
-      </Panel>
-
       <Panel className="hub-switcher" title="Chọn nhanh điểm đón & trả">
         <div className="hub-switcher-top">
           <div className="inline wrap">
@@ -364,6 +349,9 @@ export default function Explore(props: PageProps) {
                 description="Thử tắt bộ lọc hoặc chọn một Hub khác trên sơ đồ."
               />
             )}
+          </Panel>
+          <Panel title="Bản đồ mạng lưới Hub">
+            <CampusMap hubs={hubs} selected={hub.id} select={setHubId} />
           </Panel>
           <Alternatives hubId={hub.id} intent="pickup" revision={revision} select={setHubId} />
       </div>

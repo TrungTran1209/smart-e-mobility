@@ -7,9 +7,9 @@ Thành viên **[điền 4 họ tên/MSSV]** · Bản mẫu ngày 28/11/2026.
 
 Giao diện dùng nền sáng, màu xanh cho hành động chính, amber cho chờ/cảnh báo và màu nâu đỏ cho lỗi. Màu luôn đi cùng nhãn trạng thái/lý do; không chỉ dùng màu để truyền đạt kết quả. Tên và thứ tự thao tác phản ánh nghiệp vụ: “Giữ xe” tạo booking, “Nhận xe” mới tạo rental, “Trả xe & kết thúc” mới hoàn tất chuyến. Sạc giữa chuyến là đỗ tạm; sạc đầy PRIVATE không đồng nghĩa rời bãi.
 
-Desktop dùng sidebar, thanh chuyển Hub ngang theo khu vực, tìm nhanh `Ctrl+K`, chuyển đổi Dark/Light mode và bảng vận hành; mobile có menu/bottom navigation cho Student, form co một cột và bảng cuộn trong panel. Hub dùng bản đồ tương tác Leaflet/OpenStreetMap (zoom, pop-up chi tiết, định vị vị trí hiện tại + gợi ý Hub gần nhất, fallback SVG khi offline); không dùng làm bản đồ dẫn đường. Dữ liệu không phải hardcode phía React; UI gọi API có session cookie, hiển thị loading/error/empty và thông báo kết quả thật. Backend luôn xác thực lại quyền, version và tài nguyên.
+Desktop dùng sidebar, thanh chuyển Hub ngang theo khu vực, ưu tiên khung đặt xe lên đầu trang, phân tab gọn ở màn Chuyến đi và Đỗ xe & sạc, thanh đếm ngược chuyến đi/hạn nhận xe trên topbar, tìm nhanh `Ctrl+K`, chuyển đổi Dark/Light mode và bảng vận hành; mobile có menu/bottom navigation cho Student, form co một cột và bảng cuộn trong panel. Hub dùng bản đồ tương tác Leaflet/OpenStreetMap (marker gọn không hiện `%`, zoom, pop-up chi tiết, định vị vị trí hiện tại + gợi ý Hub gần nhất, fallback SVG khi offline); không dùng làm bản đồ dẫn đường. Dữ liệu không phải hardcode phía React; UI gọi API có session cookie, hiển thị loading/error/empty và thông báo kết quả thật. Backend luôn xác thực lại quyền, version và tài nguyên.
 
-Login/registration không tự tạo role staff. Nút tài khoản demo gọi trực tiếp API `/auth/login` để xác thực phiên ở backend. Modal dùng native dialog, có nút đóng/Escape; form có nhãn accessible và focus; kiểm tra lỗi input cả client và server. Các thao tác hủy booking, đánh dấu cổng hỏng và reset demo có nội dung giải thích/xác nhận phù hợp.
+Login/registration không tự tạo role staff; tab Đăng nhập chỉ dùng form email/MSSV và mật khẩu, tab Đăng ký chỉ cho phép tạo tài khoản Sinh viên (tài khoản Điều phối/Giám sát do quản trị cấp). Modal dùng native dialog, có nút đóng/Escape; form có nhãn accessible và focus; kiểm tra lỗi input cả client và server. Các thao tác hủy booking, đánh dấu cổng hỏng và reset demo có nội dung giải thích/xác nhận phù hợp.
 
 ## 2. Danh mục màn hình và tương tác
 
@@ -18,12 +18,13 @@ Login/registration không tự tạo role staff. Nút tài khoản demo gọi tr
 | Đăng nhập / đăng ký | Guest | Email/MSSV, password; đăng ký thêm tên/MSSV | Phiên cookie; sai thông tin401, email/MSSV trùng409, role thừa422 |
 | Khám phá Hub | Student/staff | Hub, loại xe, giờ nhận/kết thúc | Xe/SoC/khả dụng theo lịch, lý do chặn; stale version409 |
 | Xác nhận giữ xe | Student | Chọn xe | Hub, xe, hạn nhận; chưa tạo Rental |
-| Chuyến đi | Student | Hủy/nhận xe, trả xe, đỗ tạm sạc/resume | Booking/rental/xe nhất quán; sai chủ403, đầy Hub409 |
-| Đỗ xe & sạc | Student | Xe cá nhân, lịch, pin, check-in/out, stop/cancel | Cặp parking+point; queue/reason/ETA; đầy sạc vẫn đang đỗ |
-| Tổng quan mạng | Staff | Chọn Hub | Đếm xe/capacity/sạc/sự cố; có xe đang đi không thuộc Hub |
+| Chuyến đi | Student | Hủy/nhận xe, trả xe, đỗ tạm sạc/resume, báo sự cố, xem thống kê CO₂ | Booking/rental/xe nhất quán; sai chủ 403, đầy Hub 409; báo sự cố gửi về Operator |
+| Đỗ xe & sạc | Student | Xe cá nhân, lịch (chọn nhanh thời lượng), pin, check-in/out, stop/cancel | Cặp parking+point; queue/reason/ETA; đầy sạc vẫn đang đỗ |
+| Tổng quan mạng | Staff | Chọn Hub, biểu đồ sử dụng, lọc xe, xuất CSV | Đếm xe/capacity/sạc/sự cố; có xe đang đi không thuộc Hub |
 | Điều phối sạc | Staff | Hub, request FLEET, override, fault/repair | Failover giữ request/SoC, lịch có cảnh báo, audit |
 | Sự cố / hồ sơ | Staff | Tạo/gộp, assign, note, lifecycle | Timeline và resolution summary; không tự repair tài nguyên |
 | Điều chuyển | Staff/Supervisor | Tạo/sửa, duyệt, dispatch, cập nhật item | Giữ tài nguyên khi approve; arrival nguyên tử; quyền approve chỉ Supervisor |
+| Tra cứu người dùng | Staff | Tìm theo tên/email/MSSV, lọc vai trò | Xem hoạt động hiện tại (giữ/đi/đỗ/sạc) chỉ đọc để hỗ trợ vận hành |
 | What-if | Staff | A: kịch bản/Hub/horizon/step; B: pre-transfers | KPI/timeline, fair comparison, export JSON, tạo DRAFT |
 | Demo Lab | Staff | Advance, race, reset | Mốc phát sinh thật, một winner, reset whitelist; thông báo DEMO_BUSY |
 | Nhật ký | Staff | Loại/mã đối tượng | Before/after, actor, timestamp; chỉ đọc |

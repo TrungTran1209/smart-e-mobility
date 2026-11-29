@@ -2,7 +2,7 @@ import Login from "./student/Login";
 import Brand from "./shared/Brand";
 import { useCallback, useEffect, useState } from "react";
 import { api, errorMessage } from "./shared/api";
-import type { Clock, Hub, User } from "./shared/api";
+import type { Booking, Clock, Hub, Rental, User } from "./shared/api";
 import { useAction, useResource } from "./shared/hooks";
 import type { Notify } from "./shared/hooks";
 import type { PageProps } from "./shared/view";
@@ -14,6 +14,7 @@ import Charging from "./student/Charging";
 import Operations, { AuditPage } from "./operator/Dashboard";
 import Incidents from "./operator/Incidents";
 import Plans from "./operator/Plans";
+import Users from "./operator/Users";
 import Simulation from "./simulation/Simulation";
 
 const studentNav = [
@@ -27,6 +28,7 @@ const staffNav = [
   { id: "charging", name: "Điều phối sạc", icon: "bolt" },
   { id: "incidents", name: "Sự cố", icon: "alert" },
   { id: "plans", name: "Điều chuyển xe", icon: "arrows" },
+  { id: "users", name: "Người dùng", icon: "shield" },
   { id: "simulation", name: "What-if", icon: "lab" },
   { id: "audit", name: "Nhật ký", icon: "file" },
 ];
@@ -42,6 +44,7 @@ const views: Record<string, (props: PageProps) => JSX.Element> = {
   overview: Operations,
   incidents: Incidents,
   plans: Plans,
+  users: Users,
   simulation: Simulation,
   audit: AuditPage,
 };
@@ -67,6 +70,14 @@ export default function App() {
   const notify: Notify = (message, tone = "success") => setToast({ message, tone });
   const { busy, run } = useAction(notify, refresh);
   const hubs = useResource<Hub[]>(user ? "/mobility/hubs" : null, revision);
+  const studentBookings = useResource<Booking[]>(
+    user?.role === "STUDENT" ? "/reservations/vehicles?status=RESERVED" : null,
+    revision,
+  );
+  const studentRentals = useResource<Rental[]>(
+    user?.role === "STUDENT" ? "/rental-sessions" : null,
+    revision,
+  );
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("campus-theme", theme);
@@ -175,6 +186,21 @@ export default function App() {
   const View = views[current.id];
   const props: PageProps | null =
     hubs.data && clock ? { user, hubs: hubs.data, clock, revision, busy, run, refresh, go } : null;
+  const activeRental =
+    user.role === "STUDENT"
+      ? (studentRentals.data?.find((r) => r.status === "ACTIVE") ?? null)
+      : null;
+  const pendingBooking =
+    user.role === "STUDENT" && !activeRental
+      ? (studentBookings.data?.find((b) => b.status === "RESERVED") ?? null)
+      : null;
+  const nowMs = clock ? new Date(clock.current_time).getTime() : Date.now();
+  const pendingMinutesLeft = pendingBooking
+    ? Math.max(0, Math.ceil((new Date(pendingBooking.pickup_deadline).getTime() - nowMs) / 60000))
+    : null;
+  const activeElapsedMin = activeRental
+    ? Math.max(0, Math.floor((nowMs - new Date(activeRental.started_at).getTime()) / 60000))
+    : null;
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">
@@ -292,6 +318,38 @@ export default function App() {
             </button>
           </div>
         </header>
+        {user.role === "STUDENT" && (activeRental || pendingBooking) && (
+          <div
+            className={`live-trip-bar ${pendingMinutesLeft !== null && pendingMinutesLeft <= 5 ? "urgent" : ""}`}
+          >
+            <div className="live-trip-info">
+              <span className="live-trip-dot" />
+              {activeRental ? (
+                <span>
+                  Đang đi xe <strong className="mono">{activeRental.vehicle_id}</strong> · đã đi{" "}
+                  <strong>{activeElapsedMin} phút</strong>
+                </span>
+              ) : (
+                pendingBooking && (
+                  <span>
+                    Đang giữ xe <strong className="mono">{pendingBooking.vehicle_id}</strong> tại{" "}
+                    <strong>
+                      {hubs.data?.find((h) => h.id === pendingBooking.hub_id)?.name ??
+                        pendingBooking.hub_id}
+                    </strong>{" "}
+                    · còn <strong>{pendingMinutesLeft} phút</strong> để nhận xe
+                  </span>
+                )
+              )}
+            </div>
+            {current.id !== "journeys" && (
+              <Button variant="secondary" onClick={() => go("journeys")}>
+                Mở Chuyến đi
+                <Icon name="arrow" size={15} />
+              </Button>
+            )}
+          </div>
+        )}
         <main id="main-content" tabIndex={-1}>
           {hubs.loading || (!clock && !clockError) ? (
             <Loading />

@@ -61,13 +61,14 @@ Sơ đồ toàn hệ thống: [UC-SYSTEM.puml](diagrams/plantuml/UC-SYSTEM.puml)
 | FR-P3-07 | Xếp hàng theo khẩn cấp, lịch nhận gần, bậc pin, FIFO; Operator bật/bỏ override |
 | FR-P3-08 | Fault/repair cổng; giữ pin và request khi failover, chuyển hoặc cảnh báo lịch bị ảnh hưởng |
 | FR-P4-01 | Dashboard toàn mạng/cụ thể Hub trên một DB; tổng xe vẫn gồm xe đang đi/đang điều chuyển |
-| FR-P4-02 | Tạo, gộp trùng, phân công, ghi chú và chuyển vòng đời Incident đúng thứ tự |
+| FR-P4-02 | Tạo, gộp trùng, phân công, ghi chú và chuyển vòng đời Incident đúng thứ tự; Student gửi báo cáo sự cố nhanh (`/operations/student-incidents`, mặc định MEDIUM) |
 | FR-P4-03 | Phân tích dư/thiếu theo profile và tạo đề xuất giữ dự trữ nguồn, còn chỗ đích |
 | FR-P4-04 | Supervisor approve giữ xe/chỗ; dispatch recheck; item ARRIVED đổi vị trí xe/chỗ nguyên tử; tất cả đến mới hoàn tất |
 | FR-P4-05 | Chạy đủ 5 kịch bản trên snapshot; ghi KPI, timeline, tác động Hub và giả định |
 | FR-P4-06 | So sánh baseline/scenario, giải thích KPI, lưu và xuất JSON kết quả |
 | FR-P4-07 | A/B dùng cùng snapshot/cấu hình nền, chỉ khác pre-transfers; cảnh báo so sánh không công bằng |
 | FR-P4-08 | Tạo DRAFT từ B đã áp dụng đầy đủ can thiệp; lặp lời gọi không tạo trùng, chưa giữ xe/chỗ |
+| FR-P4-09 | Operator/Supervisor tra cứu danh bạ người dùng và hoạt động hiện tại (đặt xe/chuyến đi/đỗ/sạc) chỉ đọc để hỗ trợ xử lý sự cố |
 | FR-DEMO-01 | Staff tăng campus clock có summary/event; race 2 kết nối độc lập có đúng một winner; reset có xác nhận |
 
 ## 4. Quy tắc và chức năng tự động

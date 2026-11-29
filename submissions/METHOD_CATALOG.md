@@ -141,6 +141,7 @@ Nguồn: `backend/operations/service.py`.
 | `create_plan(self, tx, actor, source_hub_id, target_hub_id, vehicle_ids)` | Validate nguồn/đích/xe/dự trữ/chỗ và tạo PROPOSED chưa giữ tài nguyên. |
 | `plan_action(self, tx, actor, plan_id, action)` | Supervisor approve giữ tài nguyên; dispatch recheck; cancel/reject chỉ trước xuất phát. |
 | `transfer_action(self, tx, actor, plan_id, item_id, status, note=None)` | Đổi trạng thái item; arrival park xe/chỗ nguyên tử và hoàn tất plan khi mọi item ARRIVED. |
+| `user_directory(self, tx, actor, search="", role=None)` | Tra cứu danh sách người dùng và hoạt động hiện tại (booking/rental/parking/charging) chỉ đọc cho staff. |
 
 ## SimulationService
 

@@ -14,6 +14,7 @@ flowchart LR
     Maintain(["Bảo trì tài nguyên"])
     Overview(["Giám sát mạng lưới"])
     Incident(["Xử lý sự cố"])
+    Users(["Tra cứu người dùng"])
     Plan(["Lập / theo dõi điều chuyển"])
     Approve(["Duyệt điều chuyển"])
     Sim(["Mô phỏng và so sánh A/B"])
@@ -27,11 +28,13 @@ flowchart LR
   Student --> Trip
   Student --> Park
   Student --> Charge
+  Student --> Incident
   Operator --> Login
   Operator --> Find
   Operator --> Maintain
   Operator --> Overview
   Operator --> Incident
+  Operator --> Users
   Operator --> Plan
   Operator --> Charge
   Operator --> Sim
