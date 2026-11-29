@@ -6,7 +6,7 @@ Clone repo từ GitHub, vào thư mục vừa clone rồi chọn nhánh triển 
 
 ```bash
 cd smart-e-mobility
-git switch mvp_demo
+git switch feature/p1-mobility
 ```
 
 Nếu clone với tên thư mục khác, thay tên trong lệnh `cd`. **Mọi đường dẫn/lệnh bên dưới tính từ gốc repo** (thư mục chứa README.md), trừ chỗ có ghi rõ `cd frontend`. Không cần có cấu trúc thư mục của tác giả.
@@ -24,7 +24,7 @@ export PIP_CACHE_DIR="$PWD/.cache/pip"
 export DISABLE_SQLALCHEMY_CEXT=1
 python -m pip install --no-binary=sqlalchemy -r backend/requirements.txt
 cd frontend
-npm ci --ignore-scripts --no-audit --no-fund --cache ../.cache/npm
+npm ci --no-audit --no-fund --cache ../.cache/npm
 cd ..
 ```
 
@@ -38,7 +38,7 @@ $env:PIP_CACHE_DIR = Join-Path (Get-Location) '.cache\pip'
 $env:DISABLE_SQLALCHEMY_CEXT = '1'
 .\.venv\Scripts\python.exe -m pip install --no-binary=sqlalchemy -r backend\requirements.txt
 cd frontend
-npm.cmd ci --ignore-scripts --no-audit --no-fund --cache ..\.cache\npm
+npm.cmd ci --no-audit --no-fund --cache ..\.cache\npm
 cd ..
 ```
 
@@ -53,7 +53,7 @@ set "PIP_CACHE_DIR=%CD%\.cache\pip"
 set "DISABLE_SQLALCHEMY_CEXT=1"
 python -m pip install --no-binary=sqlalchemy -r backend/requirements.txt
 cd frontend
-npm ci --ignore-scripts --no-audit --no-fund --cache ../.cache/npm
+npm ci --no-audit --no-fund --cache ../.cache/npm
 cd ..
 ```
 
@@ -137,15 +137,15 @@ Build, chạy backend, đăng nhập Operator và reset fixture. Mở Student �
 
 ### A. Đặt/nhận/trả và sạc giữa chuyến — Người 1 + 2
 
-Student chọn **Ga Metro ĐHQG**, xem EV-001 pin80/EV-002 đang sạc. Chọn giữ EV-001, xem deadline, mở Chuyến đi và Nhận xe. Giải thích chỗ nguồn được nhả, xe In Use không còn Hub.
+Student chọn **Ga Metro ĐHQG** (hoặc chuyển nhanh giữa khu vực ĐHQG-HCM / Quận 10, dùng bản đồ Leaflet để zoom/pop-up/định vị vị trí hiện tại), xem EV-001 pin 80 / EV-002 đang sạc. Chọn giữ EV-001 (hoặc dùng nút Đặt nhanh), xem thanh đếm ngược hạn nhận trên topbar, mở **Chuyến đi của tôi** và **Nhận xe**. Giải thích chỗ nguồn được nhả, xe In Use không còn Hub.
 
-Chọn **Đỗ tạm để sạc**, Hub Metro, cập nhật pin40 và gửi. Rental vẫn ACTIVE, xe vẫn In Use nhưng có occupant thật. Trở lại Chuyến đi, chọn Trả xe tại Metro: cùng request chuyển RENTAL→FLEET, session tiếp tục, rental hoàn tất. Một demo khác có thể trả xe pin20 tại Metro để thấy auto-charge; reset trước khi lặp.
+Chọn **Đỗ tạm để sạc**, Hub Metro, cập nhật pin 40 và gửi. Rental vẫn ACTIVE, xe vẫn In Use nhưng có occupant thật. Trở lại **Chuyến đi của tôi** (tab *Đang diễn ra*), có thể thử nút **Báo sự cố** gửi nhanh về Operator hoặc chọn **Trả xe & kết thúc** tại Metro: cùng request chuyển RENTAL→FLEET, session tiếp tục, rental hoàn tất và KPI **CO₂ tiết kiệm** tăng lên. Một demo khác có thể trả xe pin 20 tại Metro để thấy auto-charge; reset trước khi lặp.
 
 ### B. Xe cá nhân và failover — Người 3
 
-Student Đỗ xe & sạc → Đặt chỗ đỗ/sạc, xe PEV-001, Hub Metro, giờ đến khoảng+5 phút, tick kèm cổng. Operator Demo Lab tăng5 phút; Student làm mới, Check-in & sạc, nhập pin99. Operator tăng1 phút; Student thấy lượt sạc hoàn tất nhưng parking vẫn đang đỗ. Check-out mới nhả chỗ.
+Student **Đỗ xe & sạc** → Đặt chỗ đỗ/sạc, xe PEV-001, Hub Metro, chọn nhanh thời lượng (hoặc giờ đến +5 phút), tick kèm cổng. Operator Demo Lab tăng 5 phút; Student làm mới, Check-in & sạc, nhập pin 99. Operator tăng 1 phút; Student thấy lượt sạc hoàn tất nhưng parking vẫn đang đỗ. Check-out mới nhả chỗ.
 
-Operator Điều phối sạc, Metro → báo CP-MET-01 hỏng. Xem request/SoC giữ lại, phiên cũ INTERRUPTED và chuyển cổng hoặc queue critical. Repair là thao tác riêng. Muốn chứng minh atomic: dùng Swagger/API với tài khoản Student thử đặt đỗ+sạc ở Library khi cổng Faulty, rồi đọc danh sách parking để xác nhận không có đơn dở dang. UI chặn sẵn trường hợp preflight đã biết thiếu cổng.
+Operator **Điều phối sạc** → mở tab **Cổng sạc & Hàng chờ** tại Metro → báo CP-MET-01 hỏng. Xem request/SoC giữ lại, phiên cũ INTERRUPTED và chuyển cổng hoặc queue critical. Repair là thao tác riêng. Muốn chứng minh atomic: dùng Swagger/API với tài khoản Student thử đặt đỗ+sạc ở Library khi cổng Faulty, rồi đọc danh sách parking để xác nhận không có đơn dở dang. UI chặn sẵn trường hợp preflight đã biết thiếu cổng.
 
 ### C. Race/no-show — cả nhóm hiểu, Người 2 trình bày
 
@@ -190,7 +190,8 @@ Mỗi diagram có nguồn và ảnh đặt cạnh nhau trong `submissions/diagra
 
 ## 9. Lỗi thường gặp
 
-- UI báo chưa build: chạy `npm run build` tại `frontend`.
+- UI báo chưa build hoặc chưa thấy bản đồ/giao diện mới sau khi `git pull`: chạy `cd frontend && npm ci && npm run build`, rồi nhấn `Ctrl + Shift + R` trên trình duyệt (vì `frontend/dist/` không nằm trên Git).
+- Bản đồ nền đường phố không tải: kiểm tra kết nối internet để tải tile từ `tile.openstreetmap.org` (Leaflet đã được đóng gói sẵn trong bundle).
 - PowerShell chặn `npm.ps1`: dùng `npm.cmd`; dùng Python trực tiếp từ venv, không cần đổi ExecutionPolicy.
 - Smart App Control chặn SQLAlchemy `.pyd`: cài bản thuần Python theo bước2, giữ bảo vệ Windows.
 - Đăng nhập mất khi đổi host: dùng nhất quán `127.0.0.1`; Vite dev proxy hoặc bản build cùng cổng8000.

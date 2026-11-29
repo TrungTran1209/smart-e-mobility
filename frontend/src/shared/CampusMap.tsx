@@ -1,37 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import { number } from "./api";
 import type { Hub } from "./api";
-
-/* Minimal Leaflet runtime types (loaded via CDN in index.html) */
-interface LeafletMap {
-  setView(center: [number, number], zoom: number, opts?: { animate?: boolean }): LeafletMap;
-  fitBounds(bounds: Array<[number, number]>, opts?: { padding?: [number, number]; maxZoom?: number }): LeafletMap;
-  zoomIn(): LeafletMap;
-  zoomOut(): LeafletMap;
-  remove(): void;
-}
-interface LeafletLayer {
-  addTo(map: LeafletMap): this;
-  remove(): void;
-}
-interface LeafletMarker extends LeafletLayer {
-  bindPopup(html: string, opts?: { maxWidth?: number; offset?: [number, number] }): LeafletMarker;
-  openPopup(): LeafletMarker;
-  on(event: string, handler: () => void): LeafletMarker;
-}
-interface LeafletStatic {
-  map(el: HTMLElement, opts?: Record<string, unknown>): LeafletMap;
-  tileLayer(url: string, opts?: Record<string, unknown>): LeafletLayer;
-  divIcon(opts: Record<string, unknown>): unknown;
-  marker(latlng: [number, number], opts?: Record<string, unknown>): LeafletMarker;
-  circle(latlng: [number, number], opts?: Record<string, unknown>): LeafletLayer;
-}
-
-declare global {
-  interface Window {
-    L?: LeafletStatic;
-  }
-}
 
 interface UserLoc {
   lat: number;
@@ -118,16 +89,13 @@ export function CampusMap({
   select: (id: string) => void;
 }) {
   const mapHostRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<LeafletMap | null>(null);
-  const tileRef = useRef<LeafletLayer | null>(null);
-  const markersRef = useRef<Map<string, LeafletMarker>>(new Map());
-  const userLayersRef = useRef<LeafletLayer[]>([]);
+  const mapRef = useRef<L.Map | null>(null);
+  const tileRef = useRef<L.TileLayer | null>(null);
+  const markersRef = useRef<Map<string, L.Marker>>(new Map());
+  const userLayersRef = useRef<L.Layer[]>([]);
   const selectRef = useRef(select);
   selectRef.current = select;
 
-  const hasLeaflet = typeof window !== "undefined" && Boolean(window.L);
-  const [svgZoom, setSvgZoom] = useState(1);
-  const [svgPopup, setSvgPopup] = useState<string | null>(selected);
   const [userLoc, setUserLoc] = useState<UserLoc | null>(null);
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState("");
@@ -152,8 +120,7 @@ export function CampusMap({
 
   /* Initialize Leaflet map once */
   useEffect(() => {
-    const L = window.L;
-    if (!L || !mapHostRef.current || mapRef.current) return;
+    if (!mapHostRef.current || mapRef.current) return;
 
     const map = L.map(mapHostRef.current, {
       zoomControl: false,
@@ -177,9 +144,8 @@ export function CampusMap({
 
   /* Sync hub markers & popups whenever hubs, selected, or userLoc changes */
   useEffect(() => {
-    const L = window.L;
     const map = mapRef.current;
-    if (!L || !map) return;
+    if (!map) return;
 
     markersRef.current.forEach((m) => m.remove());
     markersRef.current.clear();
@@ -231,11 +197,10 @@ export function CampusMap({
 
   /* Render current user location marker + accuracy ring */
   useEffect(() => {
-    const L = window.L;
     const map = mapRef.current;
     userLayersRef.current.forEach((layer) => layer.remove());
     userLayersRef.current = [];
-    if (!L || !map || !userLoc) return;
+    if (!map || !userLoc) return;
 
     const ring = L.circle([userLoc.lat, userLoc.lng], {
       radius: Math.min(Math.max(userLoc.accuracy ?? 80, 40), 300),
@@ -327,19 +292,8 @@ export function CampusMap({
         points.push([userLoc.lat, userLoc.lng]);
       }
       mapRef.current.fitBounds(points, { padding: [44, 44], maxZoom: 16 });
-    } else {
-      setSvgZoom(1);
     }
   };
-
-  /* Offline SVG fallback coordinates */
-  const active = hubs.filter((h) => h.active);
-  const lngs = active.map((h) => h.longitude);
-  const lats = active.map((h) => h.latitude);
-  const minLng = Math.min(...lngs);
-  const maxLng = Math.max(...lngs);
-  const minLat = Math.min(...lats);
-  const maxLat = Math.max(...lats);
 
   const selectedDistance =
     userLoc && chosenHub
@@ -349,68 +303,7 @@ export function CampusMap({
   return (
     <div className="campus-map">
       <div className="map-stage">
-        {hasLeaflet ? (
-          <div ref={mapHostRef} className="leaflet-map-host" />
-        ) : (
-          <svg
-            viewBox="0 0 760 360"
-            style={{ width: "100%", height: "100%", display: "block" }}
-            role="img"
-            aria-label="Sơ đồ vị trí các Hub trong khuôn viên"
-          >
-            <g transform={`translate(380 180) scale(${svgZoom}) translate(-380 -180)`}>
-              <rect width="760" height="360" fill="var(--surface-subtle)" />
-              {active.map((hub) => {
-                const x = 95 + ((hub.longitude - minLng) / (maxLng - minLng || 1)) * 570;
-                const y = 70 + ((maxLat - hub.latitude) / (maxLat - minLat || 1)) * 210;
-                const chosen = selected === hub.id;
-                return (
-                  <g
-                    key={hub.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => {
-                      select(hub.id);
-                      setSvgPopup(hub.id);
-                    }}
-                    className="map-marker"
-                    transform={`translate(${x} ${y})`}
-                  >
-                    {chosen && <circle r="15" fill="rgba(13, 148, 136, 0.22)" />}
-                    <circle
-                      r={chosen ? 9 : 7}
-                      fill={hub.capacity.capacity_warning ? "#d97706" : "#0d9488"}
-                      stroke="#ffffff"
-                      strokeWidth="2.5"
-                    />
-                    {chosen && (
-                      <>
-                        <rect
-                          x="-70"
-                          y="14"
-                          width="140"
-                          height="24"
-                          rx="7"
-                          fill="var(--surface)"
-                          stroke="#0d9488"
-                        />
-                        <text
-                          y="30"
-                          textAnchor="middle"
-                          fill="var(--ink)"
-                          fontSize="11"
-                          fontWeight="600"
-                        >
-                          {hub.name}
-                        </text>
-                      </>
-                    )}
-                  </g>
-                );
-              })}
-            </g>
-          </svg>
-        )}
+        <div ref={mapHostRef} className="leaflet-map-host" />
 
         {(locError || nearestHub) && (
           <div className="map-loc-banner">
@@ -449,7 +342,7 @@ export function CampusMap({
             className="map-ctrl-btn"
             title="Phóng to"
             aria-label="Phóng to"
-            onClick={() => (mapRef.current ? mapRef.current.zoomIn() : setSvgZoom((z) => Math.min(2.2, z + 0.25)))}
+            onClick={() => mapRef.current?.zoomIn()}
           >
             +
           </button>
@@ -458,7 +351,7 @@ export function CampusMap({
             className="map-ctrl-btn"
             title="Thu nhỏ"
             aria-label="Thu nhỏ"
-            onClick={() => (mapRef.current ? mapRef.current.zoomOut() : setSvgZoom((z) => Math.max(0.75, z - 0.25)))}
+            onClick={() => mapRef.current?.zoomOut()}
           >
             −
           </button>
@@ -482,39 +375,6 @@ export function CampusMap({
             Toàn khu
           </button>
         </div>
-
-        {!hasLeaflet && svgPopup && chosenHub && (
-          <div
-            style={{
-              position: "absolute",
-              left: 14,
-              bottom: 14,
-              zIndex: 400,
-              background: "var(--surface)",
-              border: "1px solid var(--line-strong)",
-              borderRadius: 12,
-              padding: "12px 14px",
-              boxShadow: "var(--shadow-lg)",
-              maxWidth: 260,
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-              <strong style={{ fontSize: 14 }}>{chosenHub.name}</strong>
-              <button
-                type="button"
-                style={{ border: 0, background: "none", color: "var(--muted)", cursor: "pointer" }}
-                onClick={() => setSvgPopup(null)}
-              >
-                ✕
-              </button>
-            </div>
-            <p className="small muted">{chosenHub.address}</p>
-            <p className="small" style={{ marginTop: 6 }}>
-              Có xe: <strong>{chosenHub.capacity.occupied}/{chosenHub.capacity.usable_capacity}</strong> · Trống trả:{" "}
-              <strong>{chosenHub.capacity.spaces_available_for_return}</strong>
-            </p>
-          </div>
-        )}
       </div>
 
       {chosenHub && (
