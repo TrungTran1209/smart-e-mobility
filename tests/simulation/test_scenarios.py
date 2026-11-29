@@ -40,7 +40,7 @@ def test_all_five_scenarios_are_isolated_and_preserve_source(
     assert result["isolation_verified"] and result["source_hashes_match"]
     kpis = read(operator, f"/simulations/{result['id']}/results")
     assert len(kpis["timeline"]) == 13 and kpis["baseline"]["served_demand"] >= 0
-    assert read(operator, "/operations/network/overview")["totals"]["shared_vehicles"] == 12
+    assert read(operator, "/operations/network/overview")["totals"]["shared_vehicles"] == 28
 
 
 def test_fair_ab_and_idempotent_drafts_do_not_hold_live_vehicle(actors):

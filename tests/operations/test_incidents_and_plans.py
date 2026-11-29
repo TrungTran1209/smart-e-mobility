@@ -64,8 +64,8 @@ def test_approved_plan_holds_resources_and_arrival_preserves_vehicle_count(actor
     post(operator, f"/operations/redistribution-plans/{plan['id']}/actions", {"action": "dispatch"})
     overview = read(operator, "/operations/network/overview")
     assert (
-        overview["totals"]["shared_vehicles"] == 12
-        and sum(h["vehicles"]["total"] for h in overview["hubs"]) == 11
+        overview["totals"]["shared_vehicles"] == 28
+        and sum(h["vehicles"]["total"] for h in overview["hubs"]) == 27
     )
     final = patch(
         operator,
@@ -78,7 +78,7 @@ def test_approved_plan_holds_resources_and_arrival_preserves_vehicle_count(actor
         vehicle["hub_id"] == "HUB_LIBRARY"
         and vehicle["parking_space_id"] == plan["items"][0]["target_parking_space_id"]
     )
-    assert read(operator, "/operations/network/overview")["totals"]["shared_vehicles"] == 12
+    assert read(operator, "/operations/network/overview")["totals"]["shared_vehicles"] == 28
 
 
 def test_redistribution_cannot_move_a_vehicle_with_a_future_pickup_commitment(actors):

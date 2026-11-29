@@ -42,7 +42,7 @@ def test_restart_persists_data_and_seed_does_not_overwrite(tmp_path):
             else:
                 assert read(client, "/reservations/vehicles")[0]["id"] == booking_id
                 with app.state.campus.db.read() as tx:
-                    assert len(tx.repo(User).list()) == 5 and len(tx.repo(Hub).list()) == 5
+                    assert len(tx.repo(User).list()) == 9 and len(tx.repo(Hub).list()) == 12
 
 
 def test_append_only_audit_enforced_in_database_and_reset_preserves_accounts(campus, actors):
