@@ -4,13 +4,14 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
 title P2 - Đặt xe và hành trình
 left to right direction
 actor "Sinh viên" as Student
-rectangle "Campus Move" {
+rectangle "VeloHub" {
   usecase "Đặt xe" as Book
   usecase "Kiểm tra khả dụng" as Check
   usecase "Hủy đơn" as Cancel

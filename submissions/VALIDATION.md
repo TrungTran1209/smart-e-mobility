@@ -18,7 +18,7 @@ Browser automation đạt: **25 ảnh**, 0 lỗi JavaScript/overflow được gh
 
 Đã chạy: login, tìm/giữ/nhận xe, sạc giữa chuyến và return, lịch PRIVATE/check-in/full/checkout, race, fault/incident, Supervisor approve/dispatch/arrival, A/B/draft, audit và màn hình hẹp. Đây là automation, chưa phải usability study hay kiểm thử thủ công do các thành viên thực hiện.
 
-Nguồn: assets/test-results/browser-validation.json và assets/screens/*.png. Đây là bằng chứng automation của bản mẫu; nhóm thực hiện lại các thao tác UI trong RUN_AND_DEMO.md để kiểm tra và tự chụp ảnh.
+Nguồn: `assets/test-results/browser-validation.json`. Các ảnh chụp giao diện tĩnh đã được gỡ bỏ vì nhóm trình diễn trực tiếp các luồng UI theo [RUN_AND_DEMO.md](../RUN_AND_DEMO.md).
 
 ## 3. Hiệu năng đọc HTTP
 

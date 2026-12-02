@@ -1,6 +1,6 @@
 # Submission #final — Báo cáo tổng hợp mẫu
 
-**Smart E-Mobility Hub — Campus Move**  
+**Smart E-Mobility Hub — VeloHub**  
 CO3001 · HK261 · Nhóm **[mã nhóm/lớp]** · Giảng viên **[điền tên]**  
 Thành viên **[4 họ tên/MSSV]** · Ngày **[ngày nộp thật]**.
 
@@ -8,7 +8,7 @@ Thành viên **[4 họ tên/MSSV]** · Ngày **[ngày nộp thật]**.
 
 ## 1. Tóm tắt sản phẩm
 
-Campus Move điều phối tài nguyên Hub, xe điện, chỗ đỗ và cổng sạc trong bối cảnh ĐHQG-HCM. MVP có bốn phân hệ nghiệp vụ chạy xuyên suốt, đăng nhập/đăng ký Student, SQLite persistent và giao diện responsive. Nghiệp vụ ghi dùng transaction ngoài cùng; DB/khóa được tách khỏi service để có thể thay adapter sau này.
+VeloHub điều phối tài nguyên Hub, xe điện, chỗ đỗ và cổng sạc trong bối cảnh ĐHQG-HCM. MVP có bốn phân hệ nghiệp vụ chạy xuyên suốt, đăng nhập/đăng ký Student, SQLite persistent và giao diện responsive. Nghiệp vụ ghi dùng transaction ngoài cùng; DB/khóa được tách khỏi service để có thể thay adapter sau này.
 
 Sinh viên tìm/giữ/nhận/trả xe, đỗ và sạc xe cá nhân; vận hành theo dõi mạng lưới/sự cố, duyệt và thực hiện điều chuyển. What-if thử năm kịch bản trên snapshot, so sánh A/B cùng cấu hình nền và tạo draft để review. Demo Lab giúp tái hiện no-show, pin, tranh chấp và reset bằng dữ liệu thật trong DB demo.
 
@@ -18,49 +18,18 @@ Bản final cần giữ đầy đủ đặc tả context/stakeholder/scope/FR/NF
 
 Mọi diagram có hai nguồn PlantUML và Mermaid. Bản PDF mẫu dùng hình PlantUML để tránh lặp cùng nội dung hai lần; mã nguồn và hình Mermaid đầy đủ được bàn giao trong submissions/diagrams để nhóm đối chiếu/chỉnh sửa. Bản nộp có thể chọn một phong cách hình nhất quán, giữ cả hai bản nguồn theo yêu cầu nhóm.
 
-## 3. Minh chứng demo bằng chuỗi màn hình
+## 3. Kịch bản demo trực tiếp
 
-Các ảnh mẫu sau được công cụ automation chụp trên mã hiện hành. Nhóm cần tự tái hiện, bổ sung ảnh của nhóm và mô tả kết quả đã quan sát. Không gán kết quả automation thành khảo sát/thử nghiệm thủ công chưa diễn ra.
+Nhóm trình diễn trực tiếp các luồng nghiệp vụ trên ứng dụng **VeloHub** (chi tiết bước chạy xem [RUN_AND_DEMO.md](../RUN_AND_DEMO.md)), không đính kèm ảnh chụp giao diện tĩnh:
 
 1. Đăng nhập Student mẫu; backend xác định role và tạo phiên.
-
-![Đăng nhập Student](assets/screens/01-login-desktop.png)
-
-2. Chọn Metro và xe đủ pin; tạo booking, hiển thị hạn nhận. Đây chưa phải Rental.
-
-![Booking đã giữ](assets/screens/05-booking-receipt.png)
-
+2. Chọn Metro và xe đủ pin trên bản đồ/danh sách; tạo booking, hiển thị hạn nhận và thanh đếm ngược trên topbar. Đây chưa phải Rental.
 3. Pickup tạo Rental ACTIVE và nhả chỗ nguồn; xe In Use không còn Hub.
-
-![Chuyến đi đang hoạt động](assets/screens/06-rental-active.png)
-
-4. Đỗ tạm để sạc giữ chuyến ACTIVE; return tại Hub đang đỗ chuyển cùng request sang FLEET và hoàn tất chuyến.
-
-![Sạc giữa chuyến](assets/screens/07-rental-charge.png)
-
-![Trả xe hoàn tất](assets/screens/08-return-completed.png)
-
+4. Đỗ tạm để sạc giữ chuyến ACTIVE; return tại Hub đang đỗ chuyển cùng request sang FLEET, cập nhật CO₂ tiết kiệm và hoàn tất chuyến.
 5. Đặt cặp chỗ/cổng cho PRIVATE, check-in; pin đầy vẫn chiếm chỗ đến checkout.
-
-![Đặt cặp tài nguyên](assets/screens/09-paired-schedule.png)
-
-![Sạc đầy, parking vẫn CHECKED_IN](assets/screens/10-private-full-occupied.png)
-
-6. Hai Student cùng giữ một xe, đúng một winner và một409; phiên bản tăng đúng một.
-
-![Race hai kết nối](assets/screens/12-demo-race.png)
-
+6. Hai Student cùng giữ một xe (Demo Lab Race), đúng một winner và một 409; phiên bản tăng đúng một.
 7. Supervisor approve kế hoạch, Operator dispatch; arrival cập nhật vị trí/occupant rồi mới hoàn tất.
-
-![Kế hoạch được duyệt](assets/screens/17-plan-approved.png)
-
-![Kế hoạch đã tới đích](assets/screens/19-plan-completed.png)
-
 8. A/B cùng snapshot, có biểu đồ/delta đúng đơn vị; tạo DRAFT chưa giữ tài nguyên live.
-
-![Biểu đồ nhu cầu chưa đáp ứng theo phút và bảng delta A/B](assets/screens/25-simulation-comparison.png)
-
-![Draft từ mô phỏng](assets/screens/21-simulation-draft.png)
 
 ## 4. Kết quả và giới hạn kiểm thử
 

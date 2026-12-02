@@ -70,7 +70,7 @@ def create_app(database_url=None, worker_enabled=None, demo_enabled=None):
                     await task
             db.engine.dispose()
 
-    app = FastAPI(title="Campus Move · Smart E-Mobility Hub", version="2.0.0", lifespan=lifespan)
+    app = FastAPI(title="VeloHub · Smart E-Mobility Hub", version="2.0.0", lifespan=lifespan)
     origins = {
         "http://localhost:5173",
         "http://127.0.0.1:5173",

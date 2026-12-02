@@ -1,6 +1,6 @@
 # Submission #2 — UI, Sequence, Activity và State
 
-**Smart E-Mobility Hub — Campus Move** · Nhóm **[mã nhóm]**  
+**Smart E-Mobility Hub — VeloHub** · Nhóm **[mã nhóm]**  
 Thành viên **[điền 4 họ tên/MSSV]** · Bản mẫu ngày 28/11/2026.
 
 ## 1. Nguyên tắc thiết kế giao diện
@@ -29,25 +29,9 @@ Login/registration không tự tạo role staff; tab Đăng nhập chỉ dùng f
 | Demo Lab | Staff | Advance, race, reset | Mốc phát sinh thật, một winner, reset whitelist; thông báo DEMO_BUSY |
 | Nhật ký | Staff | Loại/mã đối tượng | Before/after, actor, timestamp; chỉ đọc |
 
-## 3. Mẫu giao diện / bằng chứng chạy
+## 3. Giao diện và kịch bản trình diễn trực tiếp
 
-Các hình bên dưới được sinh bằng kiểm tra trình duyệt tự động trên code MVP, không lấy từ báo cáo nhóm tham khảo. Chúng đồng thời là mẫu bố cục UI. Nhóm cần tự chạy lại và chụp chuỗi ảnh khi hoàn thiện báo cáo; không gán kiểm thử tự động cho một thành viên đã thực hiện thủ công.
-
-![Đăng nhập desktop](assets/screens/01-login-desktop.png)
-
-![Khám phá Hub desktop](assets/screens/03-explore-desktop.png)
-
-![Khám phá Hub mobile](assets/screens/04-explore-mobile.png)
-
-![Chuyến đi đang hoạt động](assets/screens/06-rental-active.png)
-
-![Cặp lịch đỗ và sạc](assets/screens/09-paired-schedule.png)
-
-![Dashboard vận hành](assets/screens/13-network-overview.png)
-
-![Hồ sơ sự cố](assets/screens/16-incident-timeline.png)
-
-![Mô phỏng A/B](assets/screens/20-simulation-ab.png)
+Giao diện web **VeloHub** được trình diễn trực tiếp trong buổi demo theo kịch bản tại [RUN_AND_DEMO.md](../RUN_AND_DEMO.md) (không đính kèm ảnh chụp màn hình tĩnh trong repo). Các màn hình chính gồm: Đăng nhập/Đăng ký Student, Khám phá Hub (bản đồ Leaflet 2D + danh sách), Chuyến đi của tôi, Đỗ xe & sạc, Dashboard vận hành, Hồ sơ sự cố, Điều chuyển xe, Tra cứu người dùng và Mô phỏng What-if A/B.
 
 ## 4. Sơ đồ Sequence và Activity theo cá nhân
 

@@ -37,9 +37,7 @@ export default function Charging(props: PageProps) {
   const student = user.role === "STUDENT";
   const [hubId, setHubId] = useState(hubs.find((h) => h.active)?.id ?? "");
   const [bookingOpen, setBookingOpen] = useState(false);
-  const [privateOpen, setPrivateOpen] = useState(false);
   const [pair, setPair] = useState(true);
-  const [privateId, setPrivateId] = useState("");
   const [pin, setPin] = useState(40);
   const [plate, setPlate] = useState("");
   const [start, setStart] = useState(
@@ -90,26 +88,44 @@ export default function Charging(props: PageProps) {
       : null,
     revision,
   );
-  const selectedPrivate = privateId || privateVehicles.data?.[0]?.id || "";
   const openBooking = () => {
     const current = new Date(clock.current_time).getTime();
     setStart(localInput(new Date(current + 5 * 60000)));
     setEnd(localInput(new Date(current + 65 * 60000)));
-    setPin(privateVehicles.data?.find((v) => v.id === selectedPrivate)?.battery_percent ?? 40);
+    setDurationMin(60);
+    const defaultVehicle = privateVehicles.data?.[0];
+    setPlate(defaultVehicle?.plate_or_label ?? "");
+    setPin(defaultVehicle?.battery_percent ?? 40);
     setBookingOpen(true);
   };
   const submitBooking = async () => {
-    const body = {
-      private_vehicle_id: selectedPrivate,
-      hub_id: hubId,
-      start_time: utcInput(start),
-      end_time: utcInput(end),
-    };
+    const trimmedPlate = plate.trim();
+    if (!trimmedPlate) return;
     const result = await run(
-      () =>
-        pair
+      async () => {
+        const existing = privateVehicles.data?.find(
+          (v) =>
+            v.plate_or_label.trim().toLowerCase() === trimmedPlate.toLowerCase() ||
+            v.id.toLowerCase() === trimmedPlate.toLowerCase(),
+        );
+        const vehicleId = existing
+          ? existing.id
+          : (
+              await api<PrivateVehicle>("/charging/private-vehicles", "POST", {
+                plate_or_label: trimmedPlate,
+                battery_percent: pin,
+              })
+            ).id;
+        const body = {
+          private_vehicle_id: vehicleId,
+          hub_id: hubId,
+          start_time: utcInput(start),
+          end_time: utcInput(end),
+        };
+        return pair
           ? api("/charging/scheduled-requests", "POST", { ...body, expected_battery_percent: pin })
-          : api("/reservations/parking", "POST", body),
+          : api("/reservations/parking", "POST", body);
+      },
       pair ? "Đã đặt đồng thời chỗ đỗ và cổng sạc." : "Đã đặt chỗ đỗ xe cá nhân.",
     );
     if (result) setBookingOpen(false);
@@ -140,15 +156,10 @@ export default function Charging(props: PageProps) {
         }
       >
         {student && (
-          <>
-            <Button variant="secondary" onClick={() => setPrivateOpen(true)}>
-              Thêm xe cá nhân
-            </Button>
-            <Button onClick={openBooking}>
-              <Icon name="bolt" />
-              Đặt chỗ đỗ / sạc
-            </Button>
-          </>
+          <Button onClick={openBooking}>
+            <Icon name="bolt" />
+            Đặt chỗ đỗ / sạc
+          </Button>
         )}
       </PageTitle>
       <div className="view-tabs" role="tablist">
@@ -573,7 +584,7 @@ export default function Charging(props: PageProps) {
       </Panel>
       )}
       {bookingOpen && (
-        <Modal title="Đặt chỗ cho xe cá nhân" close={() => setBookingOpen(false)}>
+        <Modal title="Đặt chỗ đỗ / sạc xe cá nhân" close={() => setBookingOpen(false)}>
           <form
             className="stack"
             onSubmit={(e) => {
@@ -581,205 +592,154 @@ export default function Charging(props: PageProps) {
               submitBooking();
             }}
           >
-            {!privateVehicles.data?.length ? (
-              <Notice>
-                Thêm xe cá nhân trước khi đặt lịch.{" "}
-                <Button
-                  variant="secondary"
-                  type="button"
-                  onClick={() => {
-                    setBookingOpen(false);
-                    setPrivateOpen(true);
-                  }}
-                >
-                  Thêm xe
-                </Button>
-              </Notice>
-            ) : (
-              <>
-                <Field label="Xe của bạn">
-                  <select
-                    value={selectedPrivate}
-                    onChange={(e) => {
-                      setPrivateId(e.target.value);
-                      setPin(
-                        privateVehicles.data?.find((v) => v.id === e.target.value)
-                          ?.battery_percent ?? 40,
-                      );
+            <div className="form-grid">
+              <Field label="Biển số hoặc tên xe">
+                <input
+                  required
+                  maxLength={80}
+                  value={plate}
+                  onChange={(e) => setPlate(e.target.value)}
+                  placeholder="VD: 59X1-123.45 hoặc Xe máy điện"
+                />
+              </Field>
+              <Field label={pair ? "Pin hiện tại / dự kiến (%)" : "Pin hiện tại (%)"}>
+                <input
+                  required
+                  type="number"
+                  min="0"
+                  max={pair ? "99.9" : "100"}
+                  step="0.1"
+                  value={pin}
+                  onChange={(e) => setPin(Number(e.target.value))}
+                />
+              </Field>
+            </div>
+            {!!privateVehicles.data?.length && (
+              <div className="pill-row" style={{ marginTop: -8 }}>
+                <span className="small muted" style={{ fontWeight: 600 }}>
+                  Xe gần đây:
+                </span>
+                {privateVehicles.data.map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    className={`pill ${
+                      plate.trim().toLowerCase() === v.plate_or_label.trim().toLowerCase()
+                        ? "active"
+                        : ""
+                    }`}
+                    onClick={() => {
+                      setPlate(v.plate_or_label);
+                      setPin(v.battery_percent);
                     }}
                   >
-                    {privateVehicles.data.map((v) => (
-                      <option value={v.id} key={v.id}>
-                        {v.plate_or_label} · {number(v.battery_percent, 1)}%
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Hub">
-                  <select value={hubId} onChange={(e) => setHubId(e.target.value)}>
-                    {hubs
-                      .filter((h) => h.active)
-                      .map((h) => (
-                        <option value={h.id} key={h.id}>
-                          {h.name}
-                        </option>
-                      ))}
-                  </select>
-                </Field>
-                <div className="pill-row" style={{ marginTop: 0 }}>
-                  <span className="small muted" style={{ fontWeight: 600 }}>
-                    Thời lượng:
-                  </span>
-                  {[
-                    { label: "30 phút", min: 30 },
-                    { label: "1 giờ", min: 60 },
-                    { label: "2 giờ", min: 120 },
-                  ].map((p) => (
-                    <button
-                      key={p.min}
-                      type="button"
-                      className={`pill ${durationMin === p.min ? "active" : ""}`}
-                      onClick={() => {
-                        const base = new Date(start || clock.current_time).getTime();
-                        setEnd(localInput(new Date(base + p.min * 60000)));
-                        setDurationMin(p.min);
-                      }}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="form-grid">
-                  <Field label="Giờ đến">
-                    <input
-                      type="datetime-local"
-                      required
-                      value={start}
-                      onChange={(e) => {
-                        setStart(e.target.value);
-                        setDurationMin(null);
-                      }}
-                    />
-                  </Field>
-                  <Field label="Giờ rời dự kiến">
-                    <input
-                      type="datetime-local"
-                      required
-                      value={end}
-                      onChange={(e) => {
-                        setEnd(e.target.value);
-                        setDurationMin(null);
-                      }}
-                    />
-                  </Field>
-                </div>
-                <label className="checkbox">
-                  <input
-                    type="checkbox"
-                    checked={pair}
-                    onChange={(e) => setPair(e.target.checked)}
-                  />
-                  Đặt kèm cổng sạc trong cùng khoảng giờ
-                </label>
-                {pair && (
-                  <Field label="Pin dự kiến khi đến (%)">
-                    <input
-                      required
-                      type="number"
-                      min="0"
-                      max="99.9"
-                      step="0.1"
-                      value={pin}
-                      onChange={(e) => setPin(Number(e.target.value))}
-                    />
-                  </Field>
-                )}
-                {available.loading ? (
-                  <Loading />
-                ) : available.error ? (
-                  <ErrorState error={available.error} />
-                ) : (
-                  available.data && (
-                    <Notice
-                      tone={
-                        (!pair || available.data.pair_available) &&
-                        available.data.parking_space_ids.length > 0
-                          ? "success"
-                          : "warning"
-                      }
-                    >
-                      {available.data.parking_space_ids.length} chỗ đỗ,{" "}
-                      {available.data.points.length} cổng phù hợp khoảng giờ đã chọn.
-                    </Notice>
-                  )
-                )}
-                <p className="small muted">
-                  Hệ thống giữ cả chỗ đỗ và cổng trong một giao dịch. Đến trước hạn 15 phút sau giờ
-                  bắt đầu để check-in.
-                </p>
-                <div className="modal-actions">
-                  <Button
-                    disabled={
-                      busy ||
-                      !selectedPrivate ||
-                      available.loading ||
-                      !available.data ||
-                      !available.data.parking_space_ids.length ||
-                      (pair && !available.data.pair_available)
-                    }
-                    type="submit"
-                  >
-                    Xác nhận đặt lịch
-                  </Button>
-                </div>
-              </>
+                    {v.plate_or_label} ({number(v.battery_percent, 0)}%)
+                  </button>
+                ))}
+              </div>
             )}
-          </form>
-        </Modal>
-      )}
-      {privateOpen && (
-        <Modal title="Thêm xe cá nhân" close={() => setPrivateOpen(false)}>
-          <form
-            className="stack"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const result = await run(
-                () =>
-                  api<PrivateVehicle>("/charging/private-vehicles", "POST", {
-                    plate_or_label: plate,
-                    battery_percent: pin,
-                  }),
-                "Đã thêm xe cá nhân.",
-              );
-              if (result) {
-                setPrivateId(result.id);
-                setPrivateOpen(false);
-                setPlate("");
-              }
-            }}
-          >
-            <Field label="Biển số hoặc tên nhận dạng">
-              <input
-                required
-                maxLength={80}
-                value={plate}
-                onChange={(e) => setPlate(e.target.value)}
-                placeholder="Ví dụ: Xe đạp xanh của tôi"
-              />
+            <Field label="Hub">
+              <select value={hubId} onChange={(e) => setHubId(e.target.value)}>
+                {hubs
+                  .filter((h) => h.active)
+                  .map((h) => (
+                    <option value={h.id} key={h.id}>
+                      {h.name}
+                    </option>
+                  ))}
+              </select>
             </Field>
-            <Field label="Mức pin hiện tại (%)">
+            <div className="pill-row" style={{ marginTop: 0 }}>
+              <span className="small muted" style={{ fontWeight: 600 }}>
+                Thời lượng:
+              </span>
+              {[
+                { label: "30 phút", min: 30 },
+                { label: "1 giờ", min: 60 },
+                { label: "2 giờ", min: 120 },
+              ].map((p) => (
+                <button
+                  key={p.min}
+                  type="button"
+                  className={`pill ${durationMin === p.min ? "active" : ""}`}
+                  onClick={() => {
+                    const base = new Date(start || clock.current_time).getTime();
+                    setEnd(localInput(new Date(base + p.min * 60000)));
+                    setDurationMin(p.min);
+                  }}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            <div className="form-grid">
+              <Field label="Giờ đến">
+                <input
+                  type="datetime-local"
+                  required
+                  value={start}
+                  onChange={(e) => {
+                    setStart(e.target.value);
+                    setDurationMin(null);
+                  }}
+                />
+              </Field>
+              <Field label="Giờ rời dự kiến">
+                <input
+                  type="datetime-local"
+                  required
+                  value={end}
+                  onChange={(e) => {
+                    setEnd(e.target.value);
+                    setDurationMin(null);
+                  }}
+                />
+              </Field>
+            </div>
+            <label className="checkbox">
               <input
-                type="number"
-                min="0"
-                max="100"
-                required
-                value={pin}
-                onChange={(e) => setPin(Number(e.target.value))}
+                type="checkbox"
+                checked={pair}
+                onChange={(e) => setPair(e.target.checked)}
               />
-            </Field>
+              Đặt kèm cổng sạc trong cùng khoảng giờ
+            </label>
+            {available.loading ? (
+              <Loading />
+            ) : available.error ? (
+              <ErrorState error={available.error} />
+            ) : (
+              available.data && (
+                <Notice
+                  tone={
+                    (!pair || available.data.pair_available) &&
+                    available.data.parking_space_ids.length > 0
+                      ? "success"
+                      : "warning"
+                  }
+                >
+                  {available.data.parking_space_ids.length} chỗ đỗ,{" "}
+                  {available.data.points.length} cổng phù hợp khoảng giờ đã chọn.
+                </Notice>
+              )
+            )}
+            <p className="small muted">
+              Hệ thống giữ cả chỗ đỗ và cổng trong một giao dịch. Đến trước hạn 15 phút sau giờ bắt
+              đầu để check-in.
+            </p>
             <div className="modal-actions">
-              <Button disabled={busy} type="submit">
-                Lưu xe cá nhân
+              <Button
+                disabled={
+                  busy ||
+                  !plate.trim() ||
+                  available.loading ||
+                  !available.data ||
+                  !available.data.parking_space_ids.length ||
+                  (pair && !available.data.pair_available)
+                }
+                type="submit"
+              >
+                Xác nhận đặt lịch
               </Button>
             </div>
           </form>

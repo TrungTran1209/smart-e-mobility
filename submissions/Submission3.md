@@ -1,6 +1,6 @@
 # Submission #3 — Kiến trúc, thiết kế lớp và kiểm thử
 
-**Smart E-Mobility Hub — Campus Move** · Nhóm **[mã nhóm]**  
+**Smart E-Mobility Hub — VeloHub** · Nhóm **[mã nhóm]**  
 Thành viên **[điền 4 họ tên/MSSV]** · Bản mẫu ngày 28/11/2026.
 
 ## 1. Các quyết định kiến trúc

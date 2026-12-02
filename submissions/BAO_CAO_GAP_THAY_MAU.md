@@ -4,7 +4,7 @@ Nhóm **[mã nhóm/lớp]** · Ngày gặp **[ngày thật]** · Người trình
 
 ## 1. Phần trình bày 3–5 phút
 
-“Nhóm xây dựng Campus Move để quản lý xe, chỗ đỗ và cổng sạc tại các Hub trong khuôn viên. Nhóm chọn modular monolith với FastAPI/React và SQLite persistent để demo trên một máy. Đăng nhập và tự đăng ký Student là phần nhóm bổ sung; backend kiểm tra vai trò và chủ sở hữu, có Student mẫu để mở demo nhanh.
+“Nhóm xây dựng VeloHub để quản lý xe, chỗ đỗ và cổng sạc tại các Hub trong khuôn viên. Nhóm chọn modular monolith với FastAPI/React và SQLite persistent để demo trên một máy. Đăng nhập và tự đăng ký Student là phần nhóm bổ sung; backend kiểm tra vai trò và chủ sở hữu, có Student mẫu để mở demo nhanh.
 
 “Bốn phân hệ đã được nối thành nghiệp vụ xuyên suốt: Student giữ/nhận/trả xe; parking và scheduled charging giữ cả cặp tài nguyên; Operator xử lý sạc/sự cố; Supervisor duyệt điều chuyển. Khi xe tới đích mới cập nhật vị trí và hoàn tất kế hoạch. Nhóm chú ý các ca lỗi như booking tranh chấp, rollback khi thiếu cổng, pin đầy nhưng xe cá nhân vẫn chiếm chỗ.
 

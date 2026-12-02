@@ -9,7 +9,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { fai
     return { failed: true };
   }
   componentDidCatch(error: Error) {
-    console.error("Campus Move render error", error);
+    console.error("VeloHub render error", error);
   }
   render() {
     return this.state.failed ? (

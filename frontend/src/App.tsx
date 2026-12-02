@@ -360,7 +360,7 @@ export default function App() {
           )}
         </main>
         <footer className="app-footer">
-          <span>Campus Move · Smart E-Mobility Hub</span>
+          <span>VeloHub · Smart E-Mobility Hub</span>
           <span>Đồ án Công nghệ phần mềm · Bản demo học tập</span>
         </footer>
       </div>

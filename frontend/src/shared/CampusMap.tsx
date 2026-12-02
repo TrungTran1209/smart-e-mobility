@@ -41,7 +41,7 @@ function popupHtml(hub: Hub, distanceMeters?: number) {
     ? "#64748b"
     : hub.capacity.capacity_warning
       ? "#d97706"
-      : "#0d9488";
+      : "#2563eb";
   const statusText = !hub.active
     ? "Tạm ngưng"
     : hub.capacity.capacity_warning

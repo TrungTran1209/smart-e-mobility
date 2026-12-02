@@ -4,14 +4,15 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
 title P3 - Sạc, lịch và hàng chờ
 left to right direction
 actor "Điều phối viên" as Operator
 actor "Sinh viên" as Student
-rectangle "Campus Move" {
+rectangle "VeloHub" {
   usecase "Yêu cầu sạc ngay" as Instant
   usecase "Xếp hàng theo ưu tiên" as Queue
   usecase "Đặt lịch đỗ và sạc" as Schedule

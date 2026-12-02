@@ -1,4 +1,6 @@
-# Hướng dẫn chạy và demo Campus Move
+# Hướng dẫn chạy và demo VeloHub
+
+> **VeloHub — Smart E-Mobility Hub**: Hệ thống điều phối xe điện, chỗ đỗ và cổng sạc trong khuôn viên (bộ nhận diện Electric Cobalt & Ice-Cyan Blue, hỗ trợ Light/Dark mode, favicon SVG tại `frontend/public/favicon.svg`, phím tắt tìm nhanh `Ctrl+K` và bản đồ Leaflet tương tác).
 
 ## 1. Chuẩn bị và mở repo
 
@@ -91,13 +93,13 @@ Mật khẩu của các tài khoản seed: **Campus@123**.
 | Operator 1–3    | operator[2,3]@campus.demo | OP001–OP003      |
 | Supervisor 1–3  | supervisor[2,3]@campus.demo | SUP001–SUP003  |
 
-Seed tạo tài khoản khi chưa tồn tại; đăng nhập bằng email hoặc MSSV/mã nhân sự (không có nút tự đăng nhập demo ở màn hình đăng nhập). Student mới có thể tự đăng ký; tài khoản Operator/Supervisor được cấp sẵn trong hệ thống. Chưa có xe cá nhân thì dùng “Thêm xe cá nhân”. Muốn đăng nhập đồng thời nhiều role, dùng cửa sổ ẩn danh hoặc browser profile khác; tab trong cùng profile chia sẻ cookie.
+Seed tạo tài khoản khi chưa tồn tại; đăng nhập bằng email hoặc MSSV/mã nhân sự (không có nút tự đăng nhập demo ở màn hình đăng nhập). Student mới có thể tự đăng ký; tài khoản Operator/Supervisor được cấp sẵn trong hệ thống. Khi đặt chỗ đỗ/sạc cho xe cá nhân, sinh viên điền trực tiếp biển số/tên xe và mức pin hiện tại ngay trong hộp thoại “Đặt chỗ đỗ / sạc” (hoặc chọn nhanh xe đã dùng gần đây). Muốn đăng nhập đồng thời nhiều role, dùng cửa sổ ẩn danh hoặc browser profile khác; tab trong cùng profile chia sẻ cookie.
 
 Fixture: 12 Hub (11 active gồm 7 Hub khu vực ĐHQG-HCM + 4 Hub Quận 10, 1 Trạm dịch vụ tạm ngưng), 28 xe chung, 67 chỗ đỗ, 11 cổng sạc (`CP-LIB-01` Faulty), 2 xe cá nhân. EV-002 pin 20 tự sạc tại Metro, `CP-MET-02` còn rảnh; Library có EV-004 pin 90 nhưng cổng đang lỗi; Dorm/East và các Hub mới có nguồn xe để điều chuyển.
 
 ## 5. Persistence, reset và cấu hình
 
-DB mặc định **database/campus.sqlite**. Đóng trình duyệt/dừng server không làm mất dữ liệu; lần sau seed không ghi đè. Đăng ký/tài khoản và booking persist; session còn phụ thuộc cookie và hạn12 giờ thật. DB, WAL/SHM không đưa vào Git.
+DB mặc định **database/campus.sqlite**. Đóng trình duyệt/dừng server không làm mất dữ liệu; lần sau seed không ghi đè. Đăng ký/tài khoản và booking persist; session còn phụ thuộc cookie và hạn 12 giờ thật. DB, WAL/SHM không đưa vào Git.
 
 Reset qua **Operator → Demo Lab → Reset dữ liệu → Xác nhận reset**. Lệnh này xóa đơn/chuyến/đỗ/sạc/sự cố/kế hoạch/snapshot/run rồi seed lại; giữ tài khoản, session và append-only audit. Không dùng xóa file DB như bước demo thường lệ.
 
@@ -125,7 +127,7 @@ set "DEMO_LAB_ENABLED=true"
 set "CAMPUS_WORKER_ENABLED=true"
 ```
 
-Mặc định các giá trị tương đương bên trên. Tắt Demo Lab bằng `DEMO_LAB_ENABLED=false`; khi đó API demo bị ẩn qua404. Worker xử lý mỗi5 giây, UI tự refresh mỗi20 giây hoặc sau thao tác. Chỉ dùng **một Uvicorn worker** với gate Demo Lab. Nếu clock đã tăng thì form giờ cần lấy theo giờ hệ thống trên giao diện, không theo đồng hồ thật trên máy.
+Mặc định các giá trị tương đương bên trên. Tắt Demo Lab bằng `DEMO_LAB_ENABLED=false`; khi đó API demo bị ẩn qua 404. Worker xử lý mỗi 5 giây, UI tự refresh mỗi 20 giây hoặc sau thao tác. Chỉ dùng **một Uvicorn worker** với gate Demo Lab. Nếu clock đã tăng thì form giờ cần lấy theo giờ hệ thống trên giao diện, không theo đồng hồ thật trên máy.
 
 Sao lưu đơn giản: dừng backend rồi chép database/campus.sqlite. Nếu đang chạy cần SQLite backup API; không chép riêng file chính trong khi còn WAL hoạt động. Quy tắc DB/transaction xem submissions/APPENDIX_RULES.md.
 
@@ -149,7 +151,7 @@ Operator **Điều phối sạc** → mở tab **Cổng sạc & Hàng chờ** t�
 
 ### C. Race/no-show — cả nhóm hiểu, Người 2 trình bày
 
-Reset trước để Student mẫu không bận. Demo Lab chọn EV-001 → Chạy thử tranh chấp. Có đúng một200, một409, một booking và version+1; đây là hai kết nối độc lập chứ không phải hai kết quả hardcode. Tăng15 phút để thấy đơn chưa pickup EXPIRED và xe mở lại. Giải thích BEGIN IMMEDIATE/recheck nằm trong adapter, không phải khóa dòng SQLite.
+Reset trước để Student mẫu không bận. Demo Lab chọn EV-001 → Chạy thử tranh chấp. Có đúng một 200, một 409, một booking và version+1; đây là hai kết nối độc lập chứ không phải hai kết quả hardcode. Tăng 15 phút để thấy đơn chưa pickup EXPIRED và xe mở lại. Giải thích BEGIN IMMEDIATE/recheck nằm trong adapter, không phải khóa dòng SQLite.
 
 ### D. Vận hành và điều chuyển — Người 4
 
@@ -159,9 +161,9 @@ Tạo kế hoạch chuyển EV-009 từ Campus phía Đông sang Library; Operat
 
 ### E. What-if A/B — Người 4
 
-Reset; What-if chọn Demand Surge, Metro,120 phút, step5. Chạy A để đóng băng snapshot. Thêm pre-transfer East→Metro,1 xe,phút0; chạy B. Xem cùng snapshot/cấu hình nền, KPI và delta. Chỉ diễn giải mức cải thiện thật, có thể bằng0 hoặc xấu hơn. Export JSON; tạo draft; mở Điều chuyển để review, chưa giữ tài nguyên. Không bấm approve tự động.
+Reset; What-if chọn Demand Surge, Metro, 120 phút, step 5. Chạy A để đóng băng snapshot. Thêm pre-transfer East→Metro, 1 xe, phút 0; chạy B. Xem cùng snapshot/cấu hình nền, KPI và delta. Chỉ diễn giải mức cải thiện thật, có thể bằng 0 hoặc xấu hơn. Export JSON; tạo draft; mở Điều chuyển để review, chưa giữ tài nguyên. Không bấm approve tự động.
 
-Nhóm phải giải thích mô hình tất định/giả định18 phút, pin mô phỏng, không biến KPI thành kết luận thực tế về giao thông ĐHQG.
+Nhóm phải giải thích mô hình tất định/giả định 18 phút, pin mô phỏng, không biến KPI thành kết luận thực tế về giao thông ĐHQG.
 
 ## 7. Chạy kiểm thử
 
@@ -180,7 +182,7 @@ Tests chia theo `tests/mobility`, `reservation`, `charging`, `operations`, `simu
 python tests/integration/benchmark.py
 ```
 
-Script tự tạo50 tài khoản/phiên và gửi request đồng thời trong DB benchmark riêng; không cần thao tác tay50 tài khoản. Kết quả ghi vào `submissions/assets/test-results/performance.json`. Demo nghiệp vụ trên lớp chỉ cần ba tài khoản mẫu. Giới hạn phép đo được giải thích trong [VALIDATION.md](submissions/VALIDATION.md).
+Script tự tạo 50 tài khoản/phiên và gửi request đồng thời trong DB benchmark riêng; không cần thao tác tay 50 tài khoản. Kết quả ghi vào `submissions/assets/test-results/performance.json`. Demo nghiệp vụ trên lớp chỉ cần ba tài khoản mẫu. Giới hạn phép đo được giải thích trong [VALIDATION.md](submissions/VALIDATION.md).
 
 ## 8. Sửa báo cáo và sơ đồ
 
@@ -190,12 +192,12 @@ Mỗi diagram có nguồn và ảnh đặt cạnh nhau trong `submissions/diagra
 
 ## 9. Lỗi thường gặp
 
-- UI báo chưa build hoặc chưa thấy bản đồ/giao diện mới sau khi `git pull`: chạy `cd frontend && npm ci && npm run build`, rồi nhấn `Ctrl + Shift + R` trên trình duyệt (vì `frontend/dist/` không nằm trên Git).
+- UI báo chưa build, chưa thấy giao diện xanh dương/favicon VeloHub mới hoặc bản đồ sau khi `git pull`: chạy `cd frontend && npm ci && npm run build`, rồi nhấn `Ctrl + Shift + R` trên trình duyệt để xóa cache (vì `frontend/dist/` không nằm trên Git).
 - Bản đồ nền đường phố không tải: kiểm tra kết nối internet để tải tile từ `tile.openstreetmap.org` (Leaflet đã được đóng gói sẵn trong bundle).
 - PowerShell chặn `npm.ps1`: dùng `npm.cmd`; dùng Python trực tiếp từ venv, không cần đổi ExecutionPolicy.
-- Smart App Control chặn SQLAlchemy `.pyd`: cài bản thuần Python theo bước2, giữ bảo vệ Windows.
-- Đăng nhập mất khi đổi host: dùng nhất quán `127.0.0.1`; Vite dev proxy hoặc bản build cùng cổng8000.
-- Port8000 đang dùng: dừng backend cũ; chỉ chạy một worker với Demo Lab.
-- Xe không đặt được: xem pin, lịch/phiên/hold và Student có đơn/chuyến khác không; backend có thể trả409 khi tài nguyên vừa bị giữ.
+- Smart App Control chặn SQLAlchemy `.pyd`: cài bản thuần Python theo bước 2, giữ bảo vệ Windows.
+- Đăng nhập mất khi đổi host: dùng nhất quán `127.0.0.1`; Vite dev proxy hoặc bản build cùng cổng 8000.
+- Port 8000 đang dùng: dừng backend cũ; chỉ chạy một worker với Demo Lab.
+- Xe không đặt được: xem pin, lịch/phiên/hold và Student có đơn/chuyến khác không; backend có thể trả 409 khi tài nguyên vừa bị giữ.
 - Sau tăng campus clock: chọn giờ theo đồng hồ trên UI hoặc reset fixture.
-- Không coi mean dưới500ms là mọi request/p95 đều đạt500ms; ghi đúng profile đo trong báo cáo.
+- Không coi mean dưới 500ms là mọi request/p95 đều đạt 500ms; ghi đúng profile đo trong báo cáo.

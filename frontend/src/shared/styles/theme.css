@@ -4,27 +4,30 @@
   --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", Consolas, monospace;
 
-  --bg: #f8fafc;
+  --bg: #f4f7fc;
   --surface: #ffffff;
-  --surface-subtle: #f1f5f9;
-  --surface-hover: #f8fafc;
+  --surface-subtle: #eef3fb;
+  --surface-hover: #f4f8ff;
   --ink: #0f172a;
   --ink-soft: #334155;
   --muted: #64748b;
   --line: #e2e8f0;
   --line-strong: #cbd5e1;
 
-  --green: #0d9488;
-  --green-dark: #0f766e;
-  --green-soft: #f0fdfa;
-  --green-border: #99f6e4;
+  --green: #2563eb;
+  --green-dark: #1d4ed8;
+  --green-soft: #eff6ff;
+  --green-border: #bfdbfe;
+  --accent-cyan: #06b6d4;
+  --brand-gradient: linear-gradient(135deg, #2563eb 0%, #0284c7 55%, #06b6d4 100%);
+  --brand-glow: 0 6px 20px -4px rgba(37, 99, 235, 0.42);
 
   --amber: #d97706;
   --amber-soft: #fffbeb;
   --red: #dc2626;
   --red-soft: #fef2f2;
-  --blue: #2563eb;
-  --blue-soft: #eff6ff;
+  --blue: #0284c7;
+  --blue-soft: #f0f9ff;
 
   --radius: 14px;
   --radius-sm: 10px;
@@ -39,27 +42,30 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #0b1120;
-  --surface: #111827;
-  --surface-subtle: #1e293b;
-  --surface-hover: #1e293b;
+  --bg: #070d1a;
+  --surface: #0e172a;
+  --surface-subtle: #16223a;
+  --surface-hover: #1b2a47;
   --ink: #f1f5f9;
   --ink-soft: #cbd5e1;
   --muted: #94a3b8;
-  --line: #1e293b;
-  --line-strong: #334155;
+  --line: #1e2d4a;
+  --line-strong: #2d4268;
 
-  --green: #14b8a6;
-  --green-dark: #0d9488;
-  --green-soft: rgba(20, 184, 166, 0.14);
-  --green-border: rgba(20, 184, 166, 0.35);
+  --green: #3b82f6;
+  --green-dark: #2563eb;
+  --green-soft: rgba(59, 130, 246, 0.16);
+  --green-border: rgba(56, 189, 248, 0.36);
+  --accent-cyan: #38bdf8;
+  --brand-gradient: linear-gradient(135deg, #38bdf8 0%, #3b82f6 52%, #1d4ed8 100%);
+  --brand-glow: 0 6px 22px -4px rgba(56, 189, 248, 0.42);
 
   --amber: #f59e0b;
   --amber-soft: rgba(245, 158, 11, 0.15);
   --red: #f87171;
   --red-soft: rgba(248, 113, 113, 0.14);
-  --blue: #60a5fa;
-  --blue-soft: rgba(96, 165, 250, 0.14);
+  --blue: #38bdf8;
+  --blue-soft: rgba(56, 189, 248, 0.15);
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.45);
@@ -127,14 +133,21 @@ h3 {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: var(--green);
-  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.28);
+  background: var(--brand-gradient);
+  box-shadow: var(--brand-glow);
 }
 
 .brand strong {
   font-size: 20px;
   letter-spacing: -0.04em;
   color: var(--ink);
+}
+
+.brand strong span {
+  background: var(--brand-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .brand small {
@@ -170,13 +183,14 @@ h3 {
 }
 
 .sidebar nav button.active {
-  background: var(--green-soft);
+  background: linear-gradient(90deg, var(--green-soft) 0%, transparent 100%);
   color: var(--green);
   font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--green);
 }
 
 .sidebar nav button.active i {
-  background: var(--green);
+  background: var(--brand-gradient);
 }
 
 .sidebar-bottom {
@@ -373,6 +387,8 @@ h3 {
 }
 
 .kpi {
+  position: relative;
+  overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -381,13 +397,34 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.kpi::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2.5px;
+  background: var(--brand-gradient);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.kpi:hover {
+  transform: translateY(-2px);
+  border-color: var(--green-border);
+  box-shadow: 0 10px 26px -8px rgba(37, 99, 235, 0.18);
+}
+
+.kpi:hover::before {
+  opacity: 1;
 }
 
 .kpi-icon {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: var(--green-soft);
+  background: linear-gradient(135deg, var(--green-soft) 0%, color-mix(in srgb, var(--accent-cyan) 14%, transparent) 100%);
   color: var(--green);
   margin-bottom: 4px;
 }
@@ -420,14 +457,17 @@ h3 {
 }
 
 .button.primary {
-  background: var(--green);
-  border-color: var(--green);
+  background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+  border-color: transparent;
   color: #ffffff;
+  box-shadow: 0 4px 14px -3px rgba(37, 99, 235, 0.45);
 }
 
 .button.primary:hover {
-  background: var(--green-dark);
-  border-color: var(--green-dark);
+  background: linear-gradient(135deg, #1d4ed8 0%, #0369a1 100%);
+  border-color: transparent;
+  box-shadow: 0 6px 18px -3px rgba(37, 99, 235, 0.55);
+  transform: translateY(-1px);
 }
 
 .button.secondary {
@@ -923,8 +963,9 @@ dialog.modal::backdrop {
 .hub-pin.selected .hub-pin-dot {
   width: 18px;
   height: 18px;
-  background: var(--green);
-  box-shadow: 0 0 0 5px rgba(13, 148, 136, 0.28), 0 2px 8px rgba(15, 23, 42, 0.4);
+  background: var(--brand-gradient);
+  box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.28), 0 2px 8px rgba(15, 23, 42, 0.4);
+  animation: electric-pulse 2.2s ease-out infinite;
 }
 
 .hub-pin.warning .hub-pin-dot {
@@ -1221,7 +1262,9 @@ dialog.modal::backdrop {
 }
 
 .login-story {
-  background: linear-gradient(145deg, #0f172a 0%, #0d3b38 60%, #0f766e 100%);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, #060d1f 0%, #0f2557 52%, #1d4ed8 100%);
   color: #f8fafc;
   padding: 48px;
   display: flex;
@@ -1229,12 +1272,45 @@ dialog.modal::backdrop {
   justify-content: space-between;
 }
 
+.login-story::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(circle at 30% 25%, #000 18%, transparent 78%);
+  pointer-events: none;
+}
+
+.login-story::after {
+  content: "";
+  position: absolute;
+  width: 460px;
+  height: 460px;
+  right: -140px;
+  bottom: -140px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.34) 0%, rgba(37, 99, 235, 0.08) 55%, transparent 72%);
+  filter: blur(10px);
+  pointer-events: none;
+}
+
+.login-story > * {
+  position: relative;
+  z-index: 1;
+}
+
 .login-story .brand strong {
   color: #ffffff;
 }
 
 .login-story .brand strong span {
-  color: #5eead4;
+  background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .login-story h1 {
@@ -1260,16 +1336,23 @@ dialog.modal::backdrop {
 }
 
 .login-metric {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 37, 87, 0.45);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(125, 211, 252, 0.22);
   border-radius: 12px;
   padding: 16px;
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.login-metric:hover {
+  border-color: rgba(56, 189, 248, 0.52);
+  transform: translateY(-2px);
 }
 
 .login-metric strong {
   display: block;
   font-size: 20px;
-  color: #5eead4;
+  color: #38bdf8;
   font-weight: 700;
 }
 
@@ -1527,7 +1610,20 @@ dialog.modal::backdrop {
   height: 9px;
   border-radius: 50%;
   background: var(--green);
-  box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.22);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.24);
+  animation: electric-pulse 2s ease-out infinite;
+}
+
+@keyframes electric-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.48);
+  }
+  70% {
+    box-shadow: 0 0 0 9px rgba(37, 99, 235, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+  }
 }
 
 .live-trip-bar.urgent .live-trip-dot {

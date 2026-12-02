@@ -4,7 +4,8 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
 title Tác nhân và mục tiêu toàn hệ thống
@@ -13,7 +14,7 @@ actor "Chưa đăng nhập" as Guest
 actor "Điều phối viên" as Operator
 actor "Sinh viên" as Student
 actor "Giám sát viên" as Supervisor
-rectangle "Campus Move" {
+rectangle "VeloHub" {
   usecase "Đăng nhập / đăng xuất" as Login
   usecase "Đăng ký Student" as Register
   usecase "Tra cứu Hub và xe" as Find

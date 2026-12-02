@@ -1,9 +1,9 @@
 # Submission #1 — Đặc tả yêu cầu
 
-**Smart E-Mobility Hub — Campus Move**  
+**Smart E-Mobility Hub — VeloHub**  
 Công nghệ Phần mềm CO3001 · HK261 · Trường Đại học Bách Khoa, ĐHQG-HCM  
 Nhóm: **[điền mã nhóm/lớp]** · Thành viên: **[điền 4 họ tên/MSSV]**  
-Phiên bản 2.1, ngày 28/11/2026. Đây là bản mẫu cần nhóm đọc, xác nhận và hoàn thiện trước khi nộp.
+Phiên bản 2.2, ngày 02/12/2026. Đây là bản đặc tả đã đồng bộ với mã nguồn **VeloHub** hiện hành; nhóm rà soát và điền thông tin thành viên trước khi nộp.
 
 ## 1. Bối cảnh, các bên liên quan và phạm vi
 
@@ -19,7 +19,7 @@ Khu đô thị ĐHQG-HCM có Metro, ký túc xá, thư viện và các khu trư�
 
 Mục tiêu MVP: hoàn thành các hành trình chính từ UI qua API đến SQLite; không cấp trùng cùng tài nguyên trong lịch chồng; đặt đỗ+sạc nguyên tử; lập lịch sạc có ưu tiên; xử lý điều chuyển và mô phỏng độc lập. Dữ liệu thiết bị và nhu cầu là giả lập theo đề bài, không kết nối IoT thật.
 
-Trong phạm vi: đăng nhập, tự đăng ký Student, quản lý phiên; Hub/xe/chỗ; đặt/nhận/trả xe; đỗ xe cá nhân; sạc tức thời/lịch/hàng chờ/failover; dashboard/sự cố/điều chuyển; năm kịch bản What-if; so sánh A/B; tạo draft; redirect; Demo Lab; audit. Ngoài phạm vi: thanh toán, khóa xe vật lý, GPS liên tục, email xác minh/quên mật khẩu, quản trị tài khoản, bản đồ dẫn đường/3D, ML, HA và hệ thống đa tiến trình phân tán thật.
+Trong phạm vi: đăng nhập, tự đăng ký Student, quản lý phiên; danh mục Hub và **bản đồ Leaflet 2D tương tác** (chuyển khu vực ĐHQG-HCM / Quận 10, popup sức chứa, ước tính khoảng cách từ vị trí người dùng); quản lý xe/chỗ; đặt xe theo giờ & đặt nhanh, thanh đếm ngược hạn nhận/chuyến đi trực tiếp, nhận/trả xe và ước tính CO₂ tiết kiệm; đỗ xe cá nhân; sạc tức thời/lịch/hàng chờ/failover; dashboard/sự cố (bao gồm báo sự cố nhanh từ Student)/tra cứu danh bạ người dùng chỉ đọc/điều chuyển; năm kịch bản What-if; so sánh A/B; tạo draft; Smart Hub Redirect; Demo Lab; Command Palette (`Ctrl+K`) & Light/Dark mode; audit. Ngoài phạm vi: thanh toán, khóa xe vật lý, GPS tracking liên tục, email xác minh/quên mật khẩu, quản trị tạo/sửa/xóa tài khoản staff, bản đồ dẫn đường theo lượt (turn-by-turn)/3D, ML, HA và hệ thống đa tiến trình phân tán thật.
 
 SQLite là lựa chọn của nhóm để có dữ liệu persistent và demo gọn. Đề bài trang 4 không bắt buộc DB, cũng không bắt buộc đăng nhập. Đăng nhập là phần mở rộng nhóm lựa chọn để phân biệt quyền và chủ sở hữu; không trình bày như yêu cầu bắt buộc của giảng viên.
 
@@ -38,18 +38,18 @@ Sơ đồ toàn hệ thống: [UC-SYSTEM.puml](diagrams/plantuml/UC-SYSTEM.puml)
 | FR-AUTH-01 | Đăng ký Student với email/MSSV duy nhất; client không thể chọn role staff |
 | FR-AUTH-02 | Đăng nhập email/MSSV, phiên cookie được kiểm tra ở backend; logout thu hồi được token |
 | FR-AUTH-03 | Student chỉ xem/thao tác đơn, chuyến, xe cá nhân và lượt sạc của mình; chỉ Supervisor duyệt kế hoạch |
-| FR-P1-01 | Danh mục Hub có tên, địa chỉ, tọa độ và active; tìm theo tên/địa chỉ |
-| FR-P1-02 | Hiển thị usable capacity, Occupied/Reserved/Available/Unavailable, tỷ lệ physical/effective và chỗ nhận thực tế |
-| FR-P1-03 | Tra cứu ID, loại, pin và trạng thái xe; đánh dấu pin yếu <=25% |
+| FR-P1-01 | Danh mục 12 Hub (khu vực ĐHQG-HCM & Quận 10) có tên, địa chỉ, tọa độ và trạng thái active; tìm theo tên/địa chỉ, lọc theo khu vực và hiển thị trên bản đồ Leaflet 2D tương tác kèm ước tính khoảng cách tùy chọn |
+| FR-P1-02 | Hiển thị usable capacity, Occupied/Reserved/Available/Unavailable, tỷ lệ physical/effective và chỗ nhận thực tế trên bảng chi tiết và popup bản đồ |
+| FR-P1-03 | Tra cứu ID, loại, pin và trạng thái xe; đánh dấu pin yếu <= 25% |
 | FR-P1-04 | Danh sách chỗ đỗ và trạng thái/xe đang chiếm; hiển thị tài nguyên trên giao diện vận hành |
-| FR-P1-05 | Lọc loại xe và kiểm tra khả dụng theo khoảng giờ; pin >25, không bị lịch/phiên/hold chặn |
+| FR-P1-05 | Lọc loại xe và kiểm tra khả dụng theo khoảng giờ; pin > 25%, không bị lịch/phiên/hold chặn |
 | FR-P1-06 | Operator bảo trì/khôi phục xe và chỗ trống hợp lệ, bắt buộc lý do và audit |
 | FR-P1-07 | Smart Hub Redirect gợi ý tối đa 2 Hub cho pickup/return/charging; giải thích khoảng cách và tài nguyên, không tự giữ |
 | FR-P2-01 | Tìm xe theo Hub, loại và khoảng `[start,end)`; lịch chạm biên không xung đột |
-| FR-P2-02 | Tạo booking RESERVED; một Student tối đa một booking/chuyến đang hoạt động; recheck/version trong transaction |
+| FR-P2-02 | Tạo booking RESERVED (hỗ trợ đặt theo giờ và đặt nhanh); một Student tối đa một booking/chuyến đang hoạt động; hiển thị thanh đếm ngược hạn nhận trên topbar; recheck/version trong transaction |
 | FR-P2-03 | Xem lịch sử và hủy đơn chưa pickup; giải phóng đúng quyền giữ và giữ các lịch khác |
 | FR-P2-04 | Pickup đúng chủ/Hub/giờ trước deadline; tạo Rental ACTIVE, xe In Use và nhả chỗ nguồn |
-| FR-P2-05 | Return có chỗ nhận; kết thúc rental/booking, ghi thời lượng, cập nhật occupant và xử lý sạc pin yếu |
+| FR-P2-05 | Return có chỗ nhận; kết thúc rental/booking, ghi thời lượng, cập nhật occupant, tính KPI ước tính CO₂ tiết kiệm và xử lý sạc pin yếu |
 | FR-P2-06 | Khai báo xe cá nhân, giữ chỗ theo giờ, check-in/check-out; lịch và occupant nhất quán |
 | FR-P2-07 | Resume sau đỗ tạm giữa chuyến: dừng/hủy sạc và nhả chỗ; rental vẫn ACTIVE |
 | FR-P3-01 | Xem cổng và lịch/hàng chờ; dữ liệu người khác ẩn danh với Student |
@@ -69,6 +69,7 @@ Sơ đồ toàn hệ thống: [UC-SYSTEM.puml](diagrams/plantuml/UC-SYSTEM.puml)
 | FR-P4-07 | A/B dùng cùng snapshot/cấu hình nền, chỉ khác pre-transfers; cảnh báo so sánh không công bằng |
 | FR-P4-08 | Tạo DRAFT từ B đã áp dụng đầy đủ can thiệp; lặp lời gọi không tạo trùng, chưa giữ xe/chỗ |
 | FR-P4-09 | Operator/Supervisor tra cứu danh bạ người dùng và hoạt động hiện tại (đặt xe/chuyến đi/đỗ/sạc) chỉ đọc để hỗ trợ xử lý sự cố |
+| FR-UI-01 | Điều hướng nhanh bằng Command Palette (`Ctrl+K` / `Cmd+K`), chuyển đổi giao diện Sáng/Tối (Light/Dark mode) lưu theo trình duyệt và nhận diện đồng bộ VeloHub (favicon SVG + theme Electric Blue) |
 | FR-DEMO-01 | Staff tăng campus clock có summary/event; race 2 kết nối độc lập có đúng một winner; reset có xác nhận |
 
 ## 4. Quy tắc và chức năng tự động
@@ -94,17 +95,17 @@ Trạng thái chi tiết, công thức ETA/redirect, hold điều chuyển và c
 
 Sơ đồ phạm vi: [UC-P1](diagrams/plantuml/UC-P1.puml), [Mermaid](diagrams/mermaid/UC-P1.mmd).
 
-**UC-P1-04 — Tìm/lọc xe khả dụng.** Tác nhân Student; kích hoạt chọn Hub và khoảng giờ. Tiền điều kiện đã đăng nhập, Hub active, end>start và khoảng chưa quá hạn. Luồng chính: (1) nhập Hub/loại/giờ; (2) backend đọc xe/lịch/phiên/hold; (3) loại xe pin<=25, bảo trì/đang dùng/sạc hoặc lịch trùng; (4) trả khả dụng và lý do cho xe không chọn được; (5) Student chọn một xe để chuyển sang UC-P2-02. Ngoại lệ: giờ sai trả422; Hub ngừng trả409; thiếu cung trả danh sách rỗng/kèm redirect nếu có. Hậu điều kiện không thay đổi tài nguyên. FR-P1-03/05/07, FR-P2-01.
+**UC-P1-04 — Tìm/lọc xe khả dụng trên bản đồ và danh sách.** Tác nhân Student; kích hoạt chọn khu vực (ĐHQG-HCM / Quận 10), chọn Hub trên bản đồ Leaflet hoặc danh sách và nhập khoảng giờ. Tiền điều kiện đã đăng nhập, Hub active, `end > start` và khoảng chưa quá hạn. Luồng chính: (1) nhập Hub/loại/giờ (có thể định vị tùy chọn để xem khoảng cách); (2) backend đọc xe/lịch/phiên/hold; (3) loại xe pin <= 25%, bảo trì/đang dùng/sạc hoặc lịch trùng; (4) trả khả dụng và lý do cho xe không chọn được; (5) Student chọn một xe để chuyển sang UC-P2-02. Ngoại lệ: giờ sai trả 422; Hub ngừng trả 409; thiếu cung trả danh sách rỗng kèm gợi ý Smart Hub Redirect nếu có. Hậu điều kiện không thay đổi tài nguyên. FR-P1-01/03/05/07, FR-P2-01.
 
-**UC-P1-06 — Cập nhật bảo trì.** Tác nhân Operator/Supervisor; kích hoạt phát hiện xe/chỗ cần ngưng khai thác. Tiền điều kiện staff, tài nguyên tồn tại, xe Available chưa bị giữ hoặc chỗ Available không có occupant/hold. Luồng chính: chọn tài nguyên, nhập lý do; backend bắt đầu transaction, lock/recheck; hủy queue FLEET nếu là xe; đổi trạng thái và version phù hợp; ghi audit; commit và tải lại UI. Ngoại lệ: Student403, lịch/occupant/hold xung đột409, thiếu lý do422; rollback toàn bộ. Hậu điều kiện trạng thái và audit đồng nhất. Khôi phục là chiều ngược hợp lệ. FR-P1-06.
+**UC-P1-06 — Cập nhật bảo trì.** Tác nhân Operator/Supervisor; kích hoạt phát hiện xe/chỗ cần ngưng khai thác. Tiền điều kiện staff, tài nguyên tồn tại, xe Available chưa bị giữ hoặc chỗ Available không có occupant/hold. Luồng chính: chọn tài nguyên, nhập lý do; backend bắt đầu transaction, lock/recheck; hủy queue FLEET nếu là xe; đổi trạng thái và version phù hợp; ghi audit; commit và tải lại UI. Ngoại lệ: Student 403, lịch/occupant/hold xung đột 409, thiếu lý do 422; rollback toàn bộ. Hậu điều kiện trạng thái và audit đồng nhất. Khôi phục là chiều ngược hợp lệ. FR-P1-06.
 
 ### P2 — Người 2
 
 Sơ đồ phạm vi: [UC-P2](diagrams/plantuml/UC-P2.puml), [Mermaid](diagrams/mermaid/UC-P2.mmd).
 
-**UC-P2-02 — Đặt xe.** Tác nhân Student; kích hoạt chọn xe sau tra cứu. Tiền điều kiện đăng nhập Student, chưa có đơn/chuyến đang hoạt động. Luồng chính: gửi vehicle ID, khoảng giờ và version; bắt đầu transaction; khóa Student/xe theo adapter; kiểm tra lại pin, Hub, lịch, phiên và hold; hủy queue FLEET; tạo Booking RESERVED với deadline start+15; đổi xe/version; ghi audit, commit; UI hiện xe/Hub/giờ/hạn nhận. Ngoại lệ: request cạnh tranh hoặc version cũ409; lịch sai422; danh sách UI cũ không bảo đảm đặt thành công. Hậu điều kiện đúng một quyền giữ trong lịch chồng; lỗi không để lại booking hoặc hủy queue dở dang. FR-P2-02/03, NFR-SYS-03.
+**UC-P2-02 — Đặt xe.** Tác nhân Student; kích hoạt chọn xe sau tra cứu (hoặc nhấn Đặt nhanh). Tiền điều kiện đăng nhập Student, chưa có đơn/chuyến đang hoạt động. Luồng chính: gửi vehicle ID, khoảng giờ và version; bắt đầu transaction; khóa Student/xe theo adapter; kiểm tra lại pin, Hub, lịch, phiên và hold; hủy queue FLEET; tạo Booking RESERVED với deadline `start + 15` phút; đổi xe/version; ghi audit, commit; UI hiện xe/Hub/giờ/hạn nhận và thanh đếm ngược trên topbar. Ngoại lệ: request cạnh tranh hoặc version cũ 409; lịch sai 422; danh sách UI cũ không bảo đảm đặt thành công. Hậu điều kiện đúng một quyền giữ trong lịch chồng; lỗi không để lại booking hoặc hủy queue dở dang. FR-P2-02/03, NFR-SYS-03.
 
-**UC-P2-05 — Trả xe.** Tác nhân Student; tiền điều kiện sở hữu Rental ACTIVE. Luồng chính: chọn Hub, khai báo pin nếu không sạc; lock xe/chỗ; kiểm tra Hub active và chỗ nhận (hoặc dùng chỗ đỗ tạm cùng Hub); ghi occupant xe; kết thúc rental/booking và thời lượng; chuyển request RENTAL hiện có sang FLEET, hoặc auto-request khi pin<=25; sync trạng thái xe, capacity warning và audit; commit. Ngoại lệ: Hub đầy409 và gợi ý Hub khác; sai chủ403; không ghi đè pin của phiên ACTIVE; lỗi bất kỳ rollback cả return. Hậu điều kiện xe ở đúng một chỗ, chuyến hoàn tất và sạc tiếp nếu cần. FR-P2-05, NIFR-CHG-04.
+**UC-P2-05 — Trả xe.** Tác nhân Student; tiền điều kiện sở hữu Rental ACTIVE. Luồng chính: chọn Hub, khai báo pin nếu không sạc; lock xe/chỗ; kiểm tra Hub active và chỗ nhận (hoặc dùng chỗ đỗ tạm cùng Hub); ghi occupant xe; kết thúc rental/booking và thời lượng; cập nhật chỉ số ước tính CO₂ tiết kiệm; chuyển request RENTAL hiện có sang FLEET, hoặc auto-request khi pin <= 25%; sync trạng thái xe, capacity warning và audit; commit. Ngoại lệ: Hub đầy 409 và gợi ý Hub khác; sai chủ 403; không ghi đè pin của phiên ACTIVE; lỗi bất kỳ rollback cả return. Hậu điều kiện xe ở đúng một chỗ, chuyến hoàn tất và sạc tiếp nếu cần. FR-P2-05, NIFR-CHG-04.
 
 Tài khoản/đăng ký, hủy/pickup, parking-only và resume là các hành vi hỗ trợ được đặc tả trong bảng FR và Contract; Người 2 chịu trách nhiệm giải thích quyền sở hữu và mối liên kết Booking–Rental–Vehicle.
 
@@ -124,35 +125,37 @@ Sơ đồ phạm vi: [UC-P3](diagrams/plantuml/UC-P3.puml), [Mermaid](diagrams/m
 
 Sơ đồ phạm vi: [UC-P4](diagrams/plantuml/UC-P4.puml), [Mermaid](diagrams/mermaid/UC-P4.mmd).
 
-**UC-P4-02 — Xử lý sự cố vận hành.** Operator/Supervisor; tiền điều kiện đăng nhập staff. Luồng chính: nhập type/severity/Hub/resource/mô tả; backend kiểm tra resource, gộp nếu cùng khóa chưa CLOSED hoặc tạo NEW; tiếp nhận ACKNOWLEDGED; phân công staff và điều tra INVESTIGATING; ghi tóm tắt để RESOLVED; xác nhận CLOSED; mỗi bước thêm timeline và audit. Ngoại lệ: thiếu summary422, bước nhảy trạng thái409, resource sai Hub422; sự cố chưa xử lý tăng mức mỗi30 phút. Hậu điều kiện có lịch sử đầy đủ; không tự đổi trạng thái tài nguyên gốc. FR-P4-02.
+**UC-P4-02 — Báo cáo và xử lý sự cố vận hành.** Tác nhân Student (báo cáo sự cố nhanh trong chuyến đi qua `/operations/student-incidents`, mặc định mức `MEDIUM`) và Operator/Supervisor (tạo mới, tiếp nhận và xử lý vòng đời). Tiền điều kiện đã đăng nhập đúng vai trò. Luồng chính: nhập type/severity/Hub/resource/mô tả; backend kiểm tra resource, gộp nếu cùng khóa chưa CLOSED hoặc tạo NEW; staff tiếp nhận ACKNOWLEDGED; phân công và điều tra INVESTIGATING; ghi tóm tắt để RESOLVED; xác nhận CLOSED; mỗi bước thêm timeline và audit. Ngoại lệ: Student gọi thao tác xử lý staff trả 403; thiếu summary 422, bước nhảy trạng thái 409, resource sai Hub 422; sự cố chưa xử lý tăng mức mỗi 30 phút. Hậu điều kiện có lịch sử đầy đủ; không tự đổi trạng thái tài nguyên gốc. FR-P4-02.
 
-**UC-P4-05 — Mô phỏng và đánh giá A/B.** Operator/Supervisor chọn kịch bản/Hub/horizon/step/tham số. Luồng chính: reconcile/capture snapshot+model; chuẩn hóa input; chạy baseline/scenario trên hai bản sao; tính KPI/timeline và kiểm tra checksum/ID; lưu Run/report; UI xem kết quả; dùng cùng snapshot và cấu hình làm B chỉ thêm pre-transfers; compare và hiển thị cảnh báo công bằng; có thể tạo DRAFT để review. Ngoại lệ: tham số thiếu/số lượng vượt tài nguyên422; engine lỗi lưu FAILED và không sửa live; khác snapshot/cấu hình vẫn có kết quả compare nhưng fair=false; can thiệp không APPLIED thì không tạo draft. Hậu điều kiện engine không ghi dữ liệu live; draft không tự thực thi. FR-P4-05..08, NFR-SYS-05.
+**UC-P4-05 — Mô phỏng và đánh giá A/B.** Operator/Supervisor chọn kịch bản/Hub/horizon/step/tham số. Luồng chính: reconcile/capture snapshot+model; chuẩn hóa input; chạy baseline/scenario trên hai bản sao; tính KPI/timeline và kiểm tra checksum/ID; lưu Run/report; UI xem kết quả; dùng cùng snapshot và cấu hình làm B chỉ thêm pre-transfers; compare và hiển thị cảnh báo công bằng; có thể tạo DRAFT để review. Ngoại lệ: tham số thiếu/số lượng vượt tài nguyên 422; engine lỗi lưu FAILED và không sửa live; khác snapshot/cấu hình vẫn có kết quả compare nhưng `fair=false`; can thiệp không APPLIED thì không tạo draft. Hậu điều kiện engine không ghi dữ liệu live; draft không tự thực thi. FR-P4-05..08, NFR-SYS-05.
+
+**UC-P4-09 — Tra cứu danh bạ người dùng (hỗ trợ vận hành).** Tác nhân Operator/Supervisor; dùng khi cần xác minh trạng thái đặt xe/chuyến đi/đỗ/sạc hiện tại của sinh viên để hỗ trợ xử lý sự cố mà không chỉnh sửa dữ liệu tài khoản. FR-P4-09.
 
 ## 6. Yêu cầu phi chức năng và cách kiểm chứng
 
 | Mã | Yêu cầu đo được | Cách kiểm chứng / giới hạn |
 |---|---|---|
-| NFR-SYS-01 | Mục tiêu đọc API trung bình <=500ms, 50 client/10 Hub | Benchmark có cấu hình máy, seed mở rộng và kết quả đo; fixture 4 active Hub không tự chứng minh mục tiêu này |
-| NFR-SYS-02 | Sắp 100 yêu cầu <=100ms | Đo hàm priority thuần tách chi phí SQL/UI; báo kết quả thực, không lấy thời gian giả |
-| NFR-SYS-03 | Một winner khi 2 request trùng xe/lịch | Hai kết nối SQLite độc lập; BEGIN IMMEDIATE + recheck/version; winner,409 và dữ liệu sau commit |
+| NFR-SYS-01 | Mục tiêu đọc API trung bình <= 500ms với 50 client đồng thời trên mạng lưới >= 10 Hub | Fixture mặc định có 12 Hub (11 active: 7 khu vực ĐHQG-HCM + 4 Quận 10); benchmark dùng seed mở rộng 50 client đồng thời kèm cấu hình máy và ghi rõ mean/p95/max |
+| NFR-SYS-02 | Sắp xếp 100 yêu cầu sạc <= 100ms | Đo hàm priority thuần tách chi phí SQL/UI; báo kết quả thực, không lấy thời gian giả |
+| NFR-SYS-03 | Đúng một winner khi 2 request trùng xe/lịch | Hai kết nối SQLite độc lập; BEGIN IMMEDIATE + recheck/version; xác nhận 1 winner (200/201), 1 xung đột (409) và dữ liệu sau commit |
 | NFR-SYS-04 | Atomic cho đỗ+sạc và return/arrival | Cố ý gây lỗi sau một phần thay đổi, xác nhận rollback cả trạng thái và audit |
-| NFR-SYS-05 | Engine không mutate snapshot/live | Hash input trước/sau, kiểm tra ID/occupant/session và engine failure; phân biệt live đổi bởi request ngoài demo |
-| NFR-SYS-06 | Đổi DB chủ yếu tại hạ tầng | Service/models/rules không import framework/SQL; ports dùng được với adapter khác; migration PostgreSQL chưa được xác nhận |
-| NFR-SYS-07 | Responsive và có trạng thái thao tác | Kiểm tra desktop 1440px, mobile 390px/320px; keyboard focus, modal, loading/error/empty, nhãn form; bảng rộng cuộn riêng |
-| NFR-SYS-08 | Audit chỉ thêm | Repository và SQLite trigger từ chối update/delete, audit nằm cùng transaction; reset không xóa audit |
-| NFR-SYS-09 | Dữ liệu và phiên persistent | Đóng/mở app vẫn giữ booking/account; cookie HttpOnly, mật khẩu salted hash; logout token không dùng lại được |
+| NFR-SYS-05 | Engine mô phỏng không mutate snapshot/live | Hash input trước/sau, kiểm tra ID/occupant/session và engine failure; phân biệt live đổi bởi request ngoài demo |
+| NFR-SYS-06 | Đổi DB chủ yếu tại tầng hạ tầng | Service/models/rules không import framework/SQL; ports dùng được với adapter khác; migration PostgreSQL chưa được xác nhận |
+| NFR-SYS-07 | Responsive, hỗ trợ Light/Dark mode và điều hướng bàn phím | Kiểm tra desktop 1440px, mobile 390px/320px; tương phản màu chuẩn ở cả Light/Dark mode (bộ màu Electric Blue), phím tắt `Ctrl+K`/`Escape`, focus ring, modal, loading/error/empty, nhãn form; bảng rộng cuộn ngang độc lập |
+| NFR-SYS-08 | Audit chỉ thêm (append-only) | Repository và SQLite trigger từ chối update/delete, audit nằm cùng transaction; reset Demo Lab không xóa audit |
+| NFR-SYS-09 | Dữ liệu và phiên persistent, bảo mật cơ bản | Đóng/mở app vẫn giữ booking/account; cookie `HttpOnly`, mật khẩu salted hash; logout thu hồi token không dùng lại được |
 
 ## 7. Truy vết đề bài và thay đổi có chủ đích
 
 | Nội dung đề bài | Yêu cầu | Màn hình / kiểm chứng |
 |---|---|---|
-| Mô hình Hub/xe/chỗ/cổng và trạng thái gần thời gian thực | P1-01..06, P3-01, NIFR-CHG-05 | Khám phá / Tổng quan / Điều phối sạc |
+| Mô hình Hub/xe/chỗ/cổng và trạng thái gần thời gian thực | P1-01..06, P3-01, NIFR-CHG-05 | Khám phá (bản đồ Leaflet + danh sách) / Tổng quan / Điều phối sạc |
 | Tìm/đặt/nhận/trả xe | P2-01..05, P1-05 | Khám phá → Chuyến đi; test journey/race/no-show |
 | Xe cá nhân đỗ/sạc theo lịch | P2-06, P3-03..05 | Đỗ xe & sạc; test paired rollback/occupancy |
 | Ưu tiên pin thấp/lịch gần | P3-07, NIFR-CHG-01 | Hàng chờ; test priority boundary/failover |
-| Giám sát/sự cố/điều chuyển | P4-01..04 | Tổng quan → Sự cố / Điều chuyển; test guards/arrival |
+| Giám sát/sự cố/điều chuyển | P4-01..04, P4-09 | Tổng quan → Sự cố / Người dùng / Điều chuyển; test guards/arrival |
 | What-if và gợi ý | P4-05..08, P1-07 | What-if A/B; test isolation/draft/compare |
-| Dấu ấn nhóm bổ sung | AUTH-01..03, DEMO-01 | Login/Student registration/Demo Lab |
+| Dấu ấn nhóm bổ sung | AUTH-01..03, UI-01, DEMO-01 | Login/Student registration / Command Palette & Dark mode / Demo Lab |
 
 Bản hiện hành được cập nhật từ Submission #1 cũ, giữ cấu trúc bốn phân hệ và các UC chính. Sửa các điểm thiếu nhất quán: SQLite không dùng khóa dòng; lịch khả dụng không chỉ dựa nhãn Available; điều kiện no-show dùng >=; worker nằm trong hệ thống; mô phỏng độc lập khác với cấm mọi nghiệp vụ live; dashboard một DB không giả trạng thái ba nguồn độc lập. Các quy tắc chi tiết nằm trong [phụ lục nghiệp vụ](APPENDIX_RULES.md).
 
