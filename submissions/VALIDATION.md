@@ -1,10 +1,10 @@
 # Kết quả kiểm chứng MVP
 
-Backend test sau khi chia module được ghi lúc **28/11/2026 18:38 UTC+7**. Các kết quả dưới đây được tổng hợp từ kết quả chạy thật.
+Backend test sau khi đồng bộ **VeloHub** (nhánh `feature/p1-mobility`, commit `fced1be`) được ghi lúc **03/12/2026 19:24 UTC+7**. Các kết quả dưới đây được tổng hợp từ kết quả chạy thật.
 
 ## 1. Chức năng và lưu trữ
 
-**35 tests passed**, 0 failures, 0 errors, 0 skipped; thời gian khoảng 96.82 giây. Python 3.13.7, Windows-11-10.0.26200-SP0.
+**35 tests passed**, 0 failures, 0 errors, 0 skipped; thời gian **263.95 giây** trên Python 3.13.7, Windows 11. Frontend build (`npm --prefix frontend run build`) đạt **50 modules**, 0 lỗi TypeScript/Vite trong **1.95 giây**.
 
 Các nhóm: authentication/ownership/session, persistent restart, read-only snapshot/cache, audit/reset, journey/interval/race/no-show, paired rollback/occupancy, fault và lịch gián đoạn, incident lifecycle, approve/dispatch/arrival/rollback, năm kịch bản, A/B/drafts/engine failure, snapshot khi Rental đang sạc, parity adapter redirect và luật thuần.
 
@@ -12,13 +12,13 @@ Race dùng hai kết nối DB file riêng biệt và barrier; kiểm tra đúng 
 
 Nguồn: assets/test-results/backend-tests-summary.json. Chạy lại từ gốc repo: `python -m pytest -q` bằng Python trong venv.
 
-## 2. Giao diện và luồng demo
+## 2. Giao diện và luồng demo (Ưu tiên P4)
 
-Browser automation đạt: **25 ảnh**, 0 lỗi JavaScript/overflow được ghi nhận; desktop1440px, mobile390px và320px. Cookie của ba vai trò được tách bằng browser context. Có reset fixture cuối chạy: True.
+Browser automation (Chrome Headless CDP ngày **03/12/2026**) trên bản dựng **VeloHub** đạt: **15 ảnh phân hệ P4**, **0 lỗi JavaScript**, **0 lỗi tràn khung (`body_overflow=false`)** trên desktop `1440px` (Light & Dark Mode) và mobile `390px`. Có reset fixture cuối chạy: `True`.
 
-Đã chạy: login, tìm/giữ/nhận xe, sạc giữa chuyến và return, lịch PRIVATE/check-in/full/checkout, race, fault/incident, Supervisor approve/dispatch/arrival, A/B/draft, audit và màn hình hẹp. Đây là automation, chưa phải usability study hay kiểm thử thủ công do các thành viên thực hiện.
+Đã chạy và chụp đủ các luồng P4: Dashboard mạng lưới (Light & Dark), Demo Lab Concurrency Race (`200 OK` vs `409 Conflict`), Charger Failover (`CP-MET-01`), Incident Center & Timeline (`NEW → CLOSED`), Redistribution Plans (`APPROVED → IN_PROGRESS → COMPLETED`), Staff User Directory (`UC-P4-09`), What-if Simulation A/B & Comparison + Plan Draft, Append-only Audit Log và giao diện P4 trên mobile `390px`. Các ảnh màn hình Student thuộc P1–P3 được giữ trống để thành viên P1–P3 tự chụp và bổ sung.
 
-Nguồn: `assets/test-results/browser-validation.json`. Các ảnh chụp giao diện tĩnh đã được gỡ bỏ vì nhóm trình diễn trực tiếp các luồng UI theo [RUN_AND_DEMO.md](../RUN_AND_DEMO.md).
+Nguồn: `assets/test-results/browser-validation.json` và 15 tệp ảnh tại `submissions/assets/screens/`.
 
 ## 3. Hiệu năng đọc HTTP
 

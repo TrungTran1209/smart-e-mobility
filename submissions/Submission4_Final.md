@@ -18,18 +18,39 @@ Bản final cần giữ đầy đủ đặc tả context/stakeholder/scope/FR/NF
 
 Mọi diagram có hai nguồn PlantUML và Mermaid. Bản PDF mẫu dùng hình PlantUML để tránh lặp cùng nội dung hai lần; mã nguồn và hình Mermaid đầy đủ được bàn giao trong submissions/diagrams để nhóm đối chiếu/chỉnh sửa. Bản nộp có thể chọn một phong cách hình nhất quán, giữ cả hai bản nguồn theo yêu cầu nhóm.
 
-## 3. Kịch bản demo trực tiếp
+## 3. Minh chứng vận hành theo chuỗi màn hình (Working Demonstration)
 
-Nhóm trình diễn trực tiếp các luồng nghiệp vụ trên ứng dụng **VeloHub** (chi tiết bước chạy xem [RUN_AND_DEMO.md](../RUN_AND_DEMO.md)), không đính kèm ảnh chụp giao diện tĩnh:
+Nhóm trình diễn trực tiếp trên ứng dụng **VeloHub** (chi tiết bước chạy xem [RUN_AND_DEMO.md](../RUN_AND_DEMO.md)). Dưới đây là chuỗi màn hình minh chứng đã hoàn thiện cho **Phân hệ P4 (Operations & What-if Simulation)**; phần chuỗi màn hình Student (**P1–P3**) được đánh dấu để các thành viên P1–P3 bổ sung ảnh trước khi xuất bản nộp chính thức.
 
-1. Đăng nhập Student mẫu; backend xác định role và tạo phiên.
-2. Chọn Metro và xe đủ pin trên bản đồ/danh sách; tạo booking, hiển thị hạn nhận và thanh đếm ngược trên topbar. Đây chưa phải Rental.
-3. Pickup tạo Rental ACTIVE và nhả chỗ nguồn; xe In Use không còn Hub.
-4. Đỗ tạm để sạc giữ chuyến ACTIVE; return tại Hub đang đỗ chuyển cùng request sang FLEET, cập nhật CO₂ tiết kiệm và hoàn tất chuyến.
-5. Đặt cặp chỗ/cổng cho PRIVATE, check-in; pin đầy vẫn chiếm chỗ đến checkout.
-6. Hai Student cùng giữ một xe (Demo Lab Race), đúng một winner và một 409; phiên bản tăng đúng một.
-7. Supervisor approve kế hoạch, Operator dispatch; arrival cập nhật vị trí/occupant rồi mới hoàn tất.
-8. A/B cùng snapshot, có biểu đồ/delta đúng đơn vị; tạo DRAFT chưa giữ tài nguyên live.
+### 3.1. Chuỗi minh chứng Phân hệ P4 — Giám sát, Sự cố, Điều chuyển & What-if (Đã hoàn thiện)
+
+1. **Giám sát toàn mạng (UC-P4-01):** Dashboard hiển thị 12 Hub (11 active), biểu đồ mức sử dụng, bản đồ Leaflet 2D, lọc tài nguyên và chế độ Sáng/Tối Electric Blue.  
+   ![Dashboard mạng lưới — Light Mode](assets/screens/13-network-overview.png)
+   ![Dashboard mạng lưới — Dark Mode](assets/screens/13b-network-overview-dark.png)
+2. **Xử lý sự cố cổng sạc & Vòng đời Incident (UC-P4-02):** Đánh dấu `CP-MET-01` Faulty tự động failover và sinh Incident; Operator/Supervisor xử lý xuyên suốt `NEW → ACKNOWLEDGED → INVESTIGATING → RESOLVED → CLOSED` (đóng sự cố không tự repair cổng).  
+   ![Failover cổng sạc lỗi](assets/screens/14-charger-failover.png)
+   ![Danh sách sự cố vận hành](assets/screens/15-incidents.png)
+   ![Hồ sơ đóng sự cố và timeline](assets/screens/16-incident-timeline.png)
+3. **Điều chuyển phương tiện nguyên tử (UC-P4-03 & UC-P4-04):** Tạo kế hoạch `HUB_CAMPUS_EAST → HUB_LIBRARY` (`EV-009`), Supervisor phê duyệt (`APPROVED`), Operator xuất phát (`IN_PROGRESS`) và xác nhận `ARRIVED` cập nhật vị trí/occupant hoàn tất (`COMPLETED`).  
+   ![Kế hoạch điều chuyển APPROVED](assets/screens/17-plan-approved.png)
+   ![Kế hoạch điều chuyển IN_PROGRESS](assets/screens/18-plan-in-transit.png)
+   ![Kế hoạch điều chuyển COMPLETED](assets/screens/19-plan-completed.png)
+4. **Tra cứu danh bạ người dùng hỗ trợ vận hành (UC-P4-09):** Xem chỉ đọc 9 tài khoản và hoạt động hiện tại (đặt xe/chuyến đi/đỗ/sạc) để hỗ trợ xử lý sự cố.  
+   ![Tra cứu danh bạ người dùng](assets/screens/19b-user-directory.png)
+5. **Mô phỏng What-if A/B cô lập & Tạo Plan Draft (UC-P4-05 & UC-P4-06):** Chạy kịch bản `DEMAND_SURGE` tại Metro (Run A), tái sử dụng cùng `snapshot_id` kèm `pre_transfers` (Run B), đối chiếu công bằng và sinh bản nháp `DRAFT` chưa giữ tài nguyên live.  
+   ![Phòng mô phỏng What-if A/B](assets/screens/20-simulation-ab.png)
+   ![So sánh A/B và Delta KPI](assets/screens/25-simulation-comparison.png)
+   ![Bản nháp DRAFT từ kịch bản B](assets/screens/21-simulation-draft.png)
+6. **Demo Lab (Concurrency Race) & Nhật ký kiểm toán bất biến (Append-only Audit Log) + Mobile P4:**  
+   ![Demo Lab tranh chấp đồng thời](assets/screens/12-demo-race.png)
+   ![Nhật ký kiểm toán bất biến](assets/screens/22-audit.png)
+   ![Giao diện vận hành P4 trên mobile 390px](assets/screens/23-operator-mobile.png)
+
+### 3.2. Chuỗi minh chứng Phân hệ P1–P3 — Hành trình Sinh viên *(Thành viên P1–P3 bổ sung)*
+
+1. `[Thành viên P1–P2 bổ sung]` Đăng nhập Student, khám phá Hub trên bản đồ Leaflet & chọn `EV-001`.
+2. `[Thành viên P2 bổ sung]` Tạo Booking (`RESERVED` + đếm ngược hạn nhận), Pickup (`Rental ACTIVE`), sạc giữa chuyến và Return (`CO₂` tiết kiệm + tự động chuyển `RENTAL → FLEET`).
+3. `[Thành viên P3 bổ sung]` Đặt cặp chỗ đỗ + cổng sạc cho xe cá nhân (`PRIVATE`), check-in pin 99%, sạc đầy vẫn chiếm chỗ đến khi check-out.
 
 ## 4. Kết quả và giới hạn kiểm thử
 
@@ -39,20 +60,25 @@ SQLite chỉ có một writer. Adapter đã cô lập WritePolicy và SQL; Postg
 
 ## 5. Khai báo sử dụng Generative AI — bắt buộc
 
-**Công cụ:** Codex trong môi trường ChatGPT Work, cùng các công cụ đọc file, thực thi cục bộ và tra tài liệu kỹ thuật chính thức. Công cụ render diagram: PlantUML/Mermaid; không phải khảo sát người dùng.
+**Công cụ sử dụng thực tế:**
+- **Google Antigravity (mô hình Gemini / Claude):** hỗ trợ rà soát kiến trúc và mã nguồn giữa các nhánh, đặc tả chi tiết phân hệ P4, tự động hóa kiểm thử/chụp ảnh minh chứng giao diện VeloHub trên Chrome Headless, đồng bộ tài liệu Markdown và biên dịch bản xuất DOCX/PDF.
+- **OpenAI ChatGPT / Codex:** hỗ trợ sinh khung mã nguồn ban đầu cho các module backend/frontend, bản nháp ban đầu của các tài liệu Submission và bộ kiểm thử tự động.
+- **Công cụ dựng sơ đồ:** PlantUML và Mermaid để biên dịch 38 cặp mã nguồn `.puml`/`.mmd` sang ảnh PNG (không thay thế bước kiểm tra ngữ nghĩa nghiệp vụ của thành viên).
 
-**Phạm vi và mức đóng góp:** AI đã tạo phần lớn mã triển khai mới cho backend/frontend, các bản nháp Submission #1–#final, nguồn sơ đồ, test/benchmark/automation và hướng dẫn. AI cũng tham khảo code/Submission #1/contract cũ của nhóm và xem ba file tham khảo do nhóm cung cấp. Đây là mức hỗ trợ lớn trong việc triển khai và soạn tài liệu, không chỉ sửa chính tả hay gợi ý ý tưởng.
+**Phạm vi và mức đóng góp:**
+- AI đóng vai trò hỗ trợ mức cao trong việc sinh mã nguồn triển khai, bản nháp đặc tả kỹ thuật, kiểm thử tự động và công cụ đóng gói tài liệu.
+- Nhóm giữ vai trò xác định yêu cầu nghiệp vụ theo đề bài CO3001, chọn kiến trúc Modular Monolith + SQLite persistent, rà soát quy tắc ranh giới phân hệ (đặc biệt là cô lập mô phỏng P4, khóa giao dịch, không thêm trạng thái `In Transit` sai hợp đồng), tự kiểm chứng trên ứng dụng chạy thật và biên tập nội dung cuối cùng trước khi nộp.
 
-**Phần con người phải xác nhận trước nộp:** nhóm đọc và giải thích được code theo phân công; tự chạy các luồng, rà kết quả và giới hạn; sửa nội dung chưa hợp lý bằng hiểu biết của nhóm; viết phần báo cáo/lesson learned của từng người; bổ sung ảnh và biên bản thật; chịu trách nhiệm về nội dung nộp. Điền bảng dưới theo việc đã thực hiện, không đánh dấu hoàn thành trước.
+**Phần con người xác nhận trước khi nộp (giữ nguyên khung để 4 thành viên điền đúng phần việc thực tế):**
 
 | Thành viên | Phần đã đọc/giải thích | Kiểm thử/chỉnh sửa đã tự thực hiện | Bằng chứng / ngày |
 |---|---|---|---|
-| Người1 — [họ tên/MSSV] | [điền thật] | [điền thật] | [điền thật] |
-| Người2 — [họ tên/MSSV] | [điền thật] | [điền thật] | [điền thật] |
-| Người3 — [họ tên/MSSV] | [điền thật] | [điền thật] | [điền thật] |
-| Người4 — [họ tên/MSSV] | [điền thật] | [điền thật] | [điền thật] |
+| Người 1 (P1) — [họ tên/MSSV] | [điền thật] | [điền thật] | [điền thật] |
+| Người 2 (P2) — [họ tên/MSSV] | [điền thật] | [điền thật] | [điền thật] |
+| Người 3 (P3) — [họ tên/MSSV] | [điền thật] | [điền thật] | [điền thật] |
+| Người 4 (P4) — [họ tên/MSSV] | [điền thật] | [điền thật] | [điền thật] |
 
-**Nguồn bài khác:** hai PDF và ZIP của nhóm tham khảo chỉ dùng để đối chiếu cấu trúc báo cáo/độ phủ UI/chức năng. Không đưa tên thành viên, kết quả đo hay screenshot của nhóm đó thành kết quả của nhóm mình. Yêu cầu, quy tắc và thiết kế trong bộ submission này được cập nhật theo mã đang bàn giao; lịch sử thay đổi mã có thể đối chiếu trong Git.
+**Nguồn bài khác:** các tài liệu tham khảo đầu vào chỉ dùng để đối chiếu cấu trúc trình bày; không sử dụng mã nguồn, thông tin tác giả, kết quả đo hay ảnh chụp màn hình của nhóm khác làm minh chứng của nhóm mình. Mọi thay đổi mã nguồn và tài liệu đều có lịch sử đối chiếu minh bạch trong Git.
 
 ## 6. Bài học và kế hoạch hoàn thiện — nhóm viết lại bằng trải nghiệm thật
 

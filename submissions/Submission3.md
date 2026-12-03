@@ -1,7 +1,7 @@
 # Submission #3 — Kiến trúc, thiết kế lớp và kiểm thử
 
 **Smart E-Mobility Hub — VeloHub** · Nhóm **[mã nhóm]**  
-Thành viên **[điền 4 họ tên/MSSV]** · Bản mẫu ngày 28/11/2026.
+Thành viên **[điền 4 họ tên/MSSV]** · Cập nhật ngày 03/12/2026 (đồng bộ mã nguồn VeloHub & hoàn thiện sơ đồ lớp P4).
 
 ## 1. Các quyết định kiến trúc
 
@@ -73,6 +73,16 @@ FK và unique/check ràng buộc dữ liệu cơ bản trong DB. Ràng buộc l�
 Mỗi hình có PlantUML/Mermaid trong [danh mục sơ đồ](diagrams/README.md). Phương thức trong hình rút gọn `name()` cho dễ đọc; **chữ ký đầy đủ và mô tả của tất cả phương thức trong hình** nằm trong [METHOD_CATALOG.md](METHOD_CATALOG.md), được ghép vào PDF mẫu Submission #3/final. Chữ ký và tên phương thức được đối chiếu với mã hiện hành.
 
 Repository/Transaction là Protocol Python (structural typing), không bắt buộc các adapter phải kế thừa trực tiếp. Mối realization trong sơ đồ diễn tả việc thỏa giao diện. Các dataclass chỉ mô tả dữ liệu; không gán cho chúng nghiệp vụ chưa được implement.
+
+![CLASS-P4 — Phân hệ P4: Operations & What-if Simulation](diagrams/plantuml/CLASS-P4.png)
+
+![CLASS-CORE — Kiến trúc Ports, Transaction và Composition](diagrams/plantuml/CLASS-CORE.png)
+
+![CLASS-P1 — Phân hệ P1: Tài nguyên Hub, Xe và Khả dụng](diagrams/plantuml/CLASS-P1.png)
+
+![CLASS-P2 — Phân hệ P2: Identity, Booking và Rental](diagrams/plantuml/CLASS-P2.png)
+
+![CLASS-P3 — Phân hệ P3: Lịch, Hàng chờ và Phiên sạc](diagrams/plantuml/CLASS-P3.png)
 
 ## 6. Thuật toán và bất biến cần trình bày
 
