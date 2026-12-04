@@ -29,9 +29,41 @@ Login/registration không tự tạo role staff; tab Đăng nhập chỉ dùng f
 | Demo Lab | Staff | Advance, race, reset | Mốc phát sinh thật, một winner, reset whitelist; thông báo DEMO_BUSY |
 | Nhật ký | Staff | Loại/mã đối tượng | Before/after, actor, timestamp; chỉ đọc |
 
-## 3. Giao diện và kịch bản trình diễn trực tiếp
+## 3. Giao diện và ảnh chụp màn hình báo cáo
 
-Giao diện web **VeloHub** được trình diễn trực tiếp trong buổi demo theo kịch bản tại [RUN_AND_DEMO.md](../RUN_AND_DEMO.md) (không đính kèm ảnh chụp màn hình tĩnh trong repo). Các màn hình chính gồm: Đăng nhập/Đăng ký Student, Khám phá Hub (bản đồ Leaflet 2D + danh sách), Chuyến đi của tôi, Đỗ xe & sạc, Dashboard vận hành, Hồ sơ sự cố, Điều chuyển xe, Tra cứu người dùng và Mô phỏng What-if A/B.
+Giao diện web **VeloHub** (desktop và mobile) dùng làm minh họa trong báo cáo và trình diễn trực tiếp theo [RUN_AND_DEMO.md](../RUN_AND_DEMO.md):
+
+![Đăng nhập desktop](assets/screens/login_desktop.png)
+
+![Đăng nhập mobile](assets/screens/login_mobile.png)
+
+![Khám phá Hub desktop](assets/screens/hub_desktop.png)
+
+![Khám phá Hub mobile](assets/screens/hub_mobile.png)
+
+![Đặt xe desktop](assets/screens/book_bike_desktop.png)
+
+![Đặt xe mobile](assets/screens/book_bike_mobile.png)
+
+![Đỗ xe và sạc desktop](assets/screens/park_charged_desktop.png)
+
+![Đỗ xe và sạc mobile](assets/screens/park_charged_mobile.png)
+
+![Chuyến đi của tôi desktop](assets/screens/journeys_desktop.png)
+
+![Tổng quan mạng lưới vận hành](assets/screens/operator_overview_desktop.png)
+
+![Điều phối sạc và hàng chờ](assets/screens/operator_charging_desktop.png)
+
+![Quản lý sự cố vận hành](assets/screens/operator_incidents_desktop.png)
+
+![Điều chuyển xe](assets/screens/operator_plans_desktop.png)
+
+![Tra cứu người dùng](assets/screens/operator_users_desktop.png)
+
+![Mô phỏng What-if A/B](assets/screens/simulation_ab_desktop.png)
+
+![Nhật ký hệ thống](assets/screens/audit_desktop.png)
 
 ## 4. Sơ đồ Sequence và Activity theo cá nhân
 

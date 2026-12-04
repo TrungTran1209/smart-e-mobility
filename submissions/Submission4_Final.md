@@ -18,18 +18,53 @@ Bản final cần giữ đầy đủ đặc tả context/stakeholder/scope/FR/NF
 
 Mọi diagram có hai nguồn PlantUML và Mermaid. Bản PDF mẫu dùng hình PlantUML để tránh lặp cùng nội dung hai lần; mã nguồn và hình Mermaid đầy đủ được bàn giao trong submissions/diagrams để nhóm đối chiếu/chỉnh sửa. Bản nộp có thể chọn một phong cách hình nhất quán, giữ cả hai bản nguồn theo yêu cầu nhóm.
 
-## 3. Kịch bản demo trực tiếp
+## 3. Ảnh chụp giao diện & kịch bản demo
 
-Nhóm trình diễn trực tiếp các luồng nghiệp vụ trên ứng dụng **VeloHub** (chi tiết bước chạy xem [RUN_AND_DEMO.md](../RUN_AND_DEMO.md)), không đính kèm ảnh chụp giao diện tĩnh:
+Các ảnh chụp giao diện thực tế (desktop & mobile) của ứng dụng **VeloHub** phục vụ báo cáo, kết hợp trình diễn trực tiếp các luồng nghiệp vụ theo [RUN_AND_DEMO.md](../RUN_AND_DEMO.md):
 
-1. Đăng nhập Student mẫu; backend xác định role và tạo phiên.
-2. Chọn Metro và xe đủ pin trên bản đồ/danh sách; tạo booking, hiển thị hạn nhận và thanh đếm ngược trên topbar. Đây chưa phải Rental.
-3. Pickup tạo Rental ACTIVE và nhả chỗ nguồn; xe In Use không còn Hub.
-4. Đỗ tạm để sạc giữ chuyến ACTIVE; return tại Hub đang đỗ chuyển cùng request sang FLEET, cập nhật CO₂ tiết kiệm và hoàn tất chuyến.
-5. Đặt cặp chỗ/cổng cho PRIVATE, check-in; pin đầy vẫn chiếm chỗ đến checkout.
-6. Hai Student cùng giữ một xe (Demo Lab Race), đúng một winner và một 409; phiên bản tăng đúng một.
-7. Supervisor approve kế hoạch, Operator dispatch; arrival cập nhật vị trí/occupant rồi mới hoàn tất.
-8. A/B cùng snapshot, có biểu đồ/delta đúng đơn vị; tạo DRAFT chưa giữ tài nguyên live.
+1. Đăng nhập Student / Operator / Supervisor (desktop & mobile).
+
+![Đăng nhập desktop](assets/screens/login_desktop.png)
+
+![Đăng nhập mobile](assets/screens/login_mobile.png)
+
+2. Khám phá Hub trên bản đồ Leaflet 2D và danh sách tài nguyên (desktop & mobile).
+
+![Khám phá Hub desktop](assets/screens/hub_desktop.png)
+
+![Khám phá Hub mobile](assets/screens/hub_mobile.png)
+
+3. Chọn xe đủ pin và đặt xe theo giờ / đặt nhanh; pickup tạo Rental ACTIVE và trả xe khi hoàn tất.
+
+![Đặt xe desktop](assets/screens/book_bike_desktop.png)
+
+![Đặt xe mobile](assets/screens/book_bike_mobile.png)
+
+![Chuyến đi đang giữ xe và hạn nhận](assets/screens/journeys_desktop.png)
+
+4. Đỗ xe & sạc điện cho xe cá nhân (nhập thông tin xe & pin trực tiếp khi đặt lịch) và theo dõi lượt sạc.
+
+![Đỗ xe và sạc desktop](assets/screens/park_charged_desktop.png)
+
+![Đỗ xe và sạc mobile](assets/screens/park_charged_mobile.png)
+
+5. Điều hành mạng lưới, xử lý cổng sạc/sự cố, tra cứu người dùng và điều chuyển xe (Operator / Supervisor).
+
+![Tổng quan mạng lưới vận hành](assets/screens/operator_overview_desktop.png)
+
+![Điều phối sạc và hàng chờ](assets/screens/operator_charging_desktop.png)
+
+![Sự cố vận hành](assets/screens/operator_incidents_desktop.png)
+
+![Điều chuyển xe](assets/screens/operator_plans_desktop.png)
+
+![Tra cứu người dùng](assets/screens/operator_users_desktop.png)
+
+6. Mô phỏng What-if A/B (biểu đồ nhu cầu & bảng chênh lệch trên cùng snapshot) và nhật ký audit bất biến.
+
+![Mô phỏng What-if A/B](assets/screens/simulation_ab_desktop.png)
+
+![Nhật ký hệ thống](assets/screens/audit_desktop.png)
 
 ## 4. Kết quả và giới hạn kiểm thử
 
