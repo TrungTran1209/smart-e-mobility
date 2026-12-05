@@ -1,7 +1,7 @@
 # Submission #2 — UI, Sequence, Activity và State
 
-**Smart E-Mobility Hub — VeloHub** · Nhóm **[mã nhóm]**  
-Thành viên **[điền 4 họ tên/MSSV]** · Cập nhật ngày 03/12/2026 (đồng bộ giao diện VeloHub & hoàn thiện minh chứng P4).
+**Smart E-Mobility Hub — VeloHub** · Lớp **TN01** · Giảng viên: **TS. Nguyễn Thành Công**  
+Thành viên: **Võ Lưu Thiên Phú (2412693), Trần Minh Thuật (2413393), Trần Quốc Trung (2413715), Hoàng Minh Hải (2410898)** · Cập nhật ngày 05/12/2026 (đồng bộ giao diện VeloHub & hoàn thiện đầy đủ minh chứng 4 phân hệ P1–P4).
 
 ## 1. Nguyên tắc thiết kế giao diện
 
@@ -55,8 +55,8 @@ Login/registration không tự tạo role staff; tab Đăng nhập chỉ dùng f
   ![Tra cứu danh bạ người dùng](assets/screens/19b-user-directory.png)
 - **P4-UI-10 — Phòng mô phỏng What-if A/B (`UC-P4-05`):**  
   ![Phòng mô phỏng What-if A/B](assets/screens/20-simulation-ab.png)
-- **P4-UI-11 — So sánh A/B cùng Snapshot & cấu hình (`UC-P4-06`):**  
-  ![So sánh What-if A/B](assets/screens/25-simulation-comparison.png)
+- **P4-UI-11 — So sánh A/B cùng Snapshot, biểu đồ chuỗi thời gian & bảng Delta KPI (`UC-P4-06`):**  
+  ![So sánh What-if A/B — Biểu đồ và bảng Delta KPI](assets/screens/simulation_ab_desktop.png)
 - **P4-UI-12 — Kế hoạch `DRAFT` tạo từ kịch bản B (chưa giữ tài nguyên):**  
   ![Bản nháp kế hoạch từ mô phỏng B](assets/screens/21-simulation-draft.png)
 - **P4-UI-13 — Demo Lab: Kiểm chứng tranh chấp đồng thời (`200 OK` vs `409 Conflict`):**  

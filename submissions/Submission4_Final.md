@@ -1,8 +1,8 @@
 # Submission #final — Báo cáo tổng hợp mẫu
 
 **Smart E-Mobility Hub — VeloHub**  
-CO3001 · HK261 · Nhóm **[mã nhóm/lớp]** · Giảng viên **[điền tên]**  
-Thành viên **[4 họ tên/MSSV]** · Ngày **[ngày nộp thật]**.
+CO3001 · HK261 · Lớp **TN01** · Giảng viên: **TS. Nguyễn Thành Công**  
+Thành viên: **Võ Lưu Thiên Phú (2412693), Trần Minh Thuật (2413393), Trần Quốc Trung (2413715), Hoàng Minh Hải (2410898)** · Ngày **[ngày nộp thật]**.
 
 Đây là phần mở đầu, minh chứng demo và khai báo AI của báo cáo final mẫu. Bản PDF/DOCX final đính kèm chứa toàn bộ Submission #1, #2, #3, phụ lục sơ đồ, quy tắc nghiệp vụ và method catalog cùng phần này. Nhóm cần biên tập thông tin, rà nội dung và xuất lại bản nộp chính thức.
 
@@ -39,7 +39,7 @@ Nhóm trình diễn trực tiếp trên ứng dụng **VeloHub** (chi tiết bư
    ![Tra cứu danh bạ người dùng](assets/screens/19b-user-directory.png)
 5. **Mô phỏng What-if A/B cô lập & Tạo Plan Draft (UC-P4-05 & UC-P4-06):** Chạy kịch bản `DEMAND_SURGE` tại Metro (Run A), tái sử dụng cùng `snapshot_id` kèm `pre_transfers` (Run B), đối chiếu công bằng và sinh bản nháp `DRAFT` chưa giữ tài nguyên live.  
    ![Phòng mô phỏng What-if A/B](assets/screens/20-simulation-ab.png)
-   ![So sánh A/B và Delta KPI](assets/screens/25-simulation-comparison.png)
+   ![So sánh A/B — Biểu đồ chuỗi thời gian và Delta KPI](assets/screens/simulation_ab_desktop.png)
    ![Bản nháp DRAFT từ kịch bản B](assets/screens/21-simulation-draft.png)
 6. **Demo Lab (Concurrency Race) & Nhật ký kiểm toán bất biến (Append-only Audit Log) + Mobile P4:**  
    ![Demo Lab tranh chấp đồng thời](assets/screens/12-demo-race.png)
@@ -82,10 +82,10 @@ SQLite chỉ có một writer. Adapter đã cô lập WritePolicy và SQL; Postg
 
 | Thành viên | Phần đã đọc/giải thích | Kiểm thử/chỉnh sửa đã tự thực hiện | Bằng chứng / ngày |
 |---|---|---|---|
-| Người 1 (P1) — [họ tên/MSSV] | [điền thật] | [điền thật] | [điền thật] |
-| Người 2 (P2) — [họ tên/MSSV] | [điền thật] | [điền thật] | [điền thật] |
-| Người 3 (P3) — [họ tên/MSSV] | [điền thật] | [điền thật] | [điền thật] |
-| Người 4 (P4) — [họ tên/MSSV] | [điền thật] | [điền thật] | [điền thật] |
+| Võ Lưu Thiên Phú — 2412693 | [điền thật] | [điền thật] | [điền thật] |
+| Trần Minh Thuật — 2413393 | [điền thật] | [điền thật] | [điền thật] |
+| Trần Quốc Trung — 2413715 | [điền thật] | [điền thật] | [điền thật] |
+| Hoàng Minh Hải — 2410898 | [điền thật] | [điền thật] | [điền thật] |
 
 **Nguồn bài khác:** các tài liệu tham khảo đầu vào chỉ dùng để đối chiếu cấu trúc trình bày; không sử dụng mã nguồn, thông tin tác giả, kết quả đo hay ảnh chụp màn hình của nhóm khác làm minh chứng của nhóm mình. Mọi thay đổi mã nguồn và tài liệu đều có lịch sử đối chiếu minh bạch trong Git.
 

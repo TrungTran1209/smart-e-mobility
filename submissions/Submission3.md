@@ -1,7 +1,7 @@
 # Submission #3 — Kiến trúc, thiết kế lớp và kiểm thử
 
-**Smart E-Mobility Hub — VeloHub** · Nhóm **[mã nhóm]**  
-Thành viên **[điền 4 họ tên/MSSV]** · Cập nhật ngày 03/12/2026 (đồng bộ mã nguồn VeloHub & hoàn thiện sơ đồ lớp P4).
+**Smart E-Mobility Hub — VeloHub** · Lớp **TN01** · Giảng viên: **TS. Nguyễn Thành Công**  
+Thành viên: **Võ Lưu Thiên Phú (2412693), Trần Minh Thuật (2413393), Trần Quốc Trung (2413715), Hoàng Minh Hải (2410898)** · Cập nhật ngày 03/12/2026 (đồng bộ mã nguồn VeloHub & hoàn thiện sơ đồ lớp P4).
 
 ## 1. Các quyết định kiến trúc
 

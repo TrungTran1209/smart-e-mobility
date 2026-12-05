@@ -12,11 +12,12 @@ Race dùng hai kết nối DB file riêng biệt và barrier; kiểm tra đúng 
 
 Nguồn: assets/test-results/backend-tests-summary.json. Chạy lại từ gốc repo: `python -m pytest -q` bằng Python trong venv.
 
-## 2. Giao diện và luồng demo (Ưu tiên P4)
+## 2. Giao diện và luồng demo (Đầy đủ 4 phân hệ P1–P4)
 
-Browser automation (Chrome Headless CDP ngày **03/12/2026**) trên bản dựng **VeloHub** đạt: **15 ảnh phân hệ P4**, **0 lỗi JavaScript**, **0 lỗi tràn khung (`body_overflow=false`)** trên desktop `1440px` (Light & Dark Mode) và mobile `390px`. Có reset fixture cuối chạy: `True`.
+Kiểm chứng giao diện thực tế (cập nhật ngày **05/12/2026**) trên bản dựng **VeloHub** đạt **24 ảnh minh chứng chính thức** (trong tổng số 31 tệp ảnh tại `submissions/assets/screens/`), phủ kín **cả 4 phân hệ P1, P2, P3, P4** trên desktop `1440px` (Light & Dark Mode) và mobile `390px`, **0 lỗi JavaScript**, **0 lỗi tràn khung (`body_overflow=false`)**.
 
-Đã chạy và chụp đủ các luồng P4: Dashboard mạng lưới (Light & Dark), Demo Lab Concurrency Race (`200 OK` vs `409 Conflict`), Charger Failover (`CP-MET-01`), Incident Center & Timeline (`NEW → CLOSED`), Redistribution Plans (`APPROVED → IN_PROGRESS → COMPLETED`), Staff User Directory (`UC-P4-09`), What-if Simulation A/B & Comparison + Plan Draft, Append-only Audit Log và giao diện P4 trên mobile `390px`. Các ảnh màn hình Student thuộc P1–P3 được giữ trống để thành viên P1–P3 tự chụp và bổ sung.
+- **Phân hệ P1–P3 (Student Portal — 9 ảnh):** Đăng nhập (Desktop/Mobile), Khám phá Hub & khu vực ĐHQG-HCM/Quận 10 (Desktop/Mobile), Đặt xe `RESERVED` + thanh đếm ngược 15 phút (Desktop/Mobile), Chuyến đi của tôi, Đỗ xe & Sạc cá nhân nguyên tử (Desktop/Mobile).
+- **Phân hệ P4 (Operations & What-if — 15 ảnh):** Dashboard mạng lưới (Light & Dark), Demo Lab Concurrency Race (`200 OK` vs `409 Conflict`), Charger Failover (`CP-MET-01`), Incident Center & Timeline (`NEW → CLOSED`), Redistribution Plans (`APPROVED → IN_PROGRESS → COMPLETED`), Staff User Directory (`UC-P4-09`), What-if Simulation A/B + Biểu đồ đường cong & bảng Delta KPI + Plan Draft, Append-only Audit Log và giao diện P4 trên mobile `390px`.
 
 Nguồn: `assets/test-results/browser-validation.json`, 15 tệp ảnh P4 và 16 ảnh chụp giao diện thực tế tại `submissions/assets/screens/`.
 

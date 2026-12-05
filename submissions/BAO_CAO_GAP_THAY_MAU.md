@@ -1,6 +1,6 @@
 # Báo cáo tiến độ mẫu khi làm việc với giảng viên
 
-Nhóm **[mã nhóm/lớp]** · Ngày gặp **[ngày thật]** · Người trình bày **[điền tên]**. Đây là nội dung chuẩn bị, không phải biên bản cuộc gặp đã diễn ra.
+Lớp **TN01** · Giảng viên: **TS. Nguyễn Thành Công** · Ngày gặp **[ngày thật]** · Người trình bày **[điền tên]**. Đây là nội dung chuẩn bị, không phải biên bản cuộc gặp đã diễn ra.
 
 ## 1. Phần trình bày 3–5 phút
 

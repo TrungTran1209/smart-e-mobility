@@ -2,7 +2,7 @@
 
 **Smart E-Mobility Hub — VeloHub**  
 Công nghệ Phần mềm CO3001 · HK261 · Trường Đại học Bách Khoa, ĐHQG-HCM  
-Nhóm: **[điền mã nhóm/lớp]** · Thành viên: **[điền 4 họ tên/MSSV]**  
+Lớp: **TN01** · Giảng viên: **TS. Nguyễn Thành Công** · Thành viên: **Võ Lưu Thiên Phú (2412693), Trần Minh Thuật (2413393), Trần Quốc Trung (2413715), Hoàng Minh Hải (2410898)**  
 Phiên bản 2.2, ngày 02/12/2026. Đây là bản đặc tả đã đồng bộ với mã nguồn **VeloHub** hiện hành; nhóm rà soát và điền thông tin thành viên trước khi nộp.
 
 ## 1. Bối cảnh, các bên liên quan và phạm vi
