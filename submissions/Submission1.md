@@ -31,6 +31,8 @@ Phân hệ P1 quản lý tài nguyên và khả dụng; P2 quản lý tài kho�
 
 Sơ đồ toàn hệ thống: [UC-SYSTEM.puml](diagrams/plantuml/UC-SYSTEM.puml) và [UC-SYSTEM.mmd](diagrams/mermaid/UC-SYSTEM.mmd). Mermaid dùng flowchart để biểu diễn cùng ngữ nghĩa tác nhân/use case, tương thích bộ render 10.9.3 đã chọn; bản PlantUML là sơ đồ use-case UML. `include` trỏ từ use case gốc đến hành vi bắt buộc; `extend` trỏ từ hành vi bổ sung đến use case cơ sở với điều kiện mở rộng. Đăng nhập là tiền điều kiện chung, không phải mọi use case đều `include` đăng nhập lại.
 
+![Sơ đồ Use Case toàn hệ thống — VeloHub](diagrams/plantuml/UC-SYSTEM.png)
+
 ## 3. Yêu cầu chức năng tương tác
 
 | Mã | Yêu cầu và điều kiện nghiệm thu |
@@ -95,6 +97,8 @@ Trạng thái chi tiết, công thức ETA/redirect, hold điều chuyển và c
 
 Sơ đồ phạm vi: [UC-P1](diagrams/plantuml/UC-P1.puml), [Mermaid](diagrams/mermaid/UC-P1.mmd).
 
+![Sơ đồ Use Case Phân hệ P1 — Hub, xe và khả dụng](diagrams/plantuml/UC-P1.png)
+
 **UC-P1-04 — Tìm/lọc xe khả dụng trên bản đồ và danh sách.** Tác nhân Student; kích hoạt chọn khu vực (ĐHQG-HCM / Quận 10), chọn Hub trên bản đồ Leaflet hoặc danh sách và nhập khoảng giờ. Tiền điều kiện đã đăng nhập, Hub active, `end > start` và khoảng chưa quá hạn. Luồng chính: (1) nhập Hub/loại/giờ (có thể định vị tùy chọn để xem khoảng cách); (2) backend đọc xe/lịch/phiên/hold; (3) loại xe pin <= 25%, bảo trì/đang dùng/sạc hoặc lịch trùng; (4) trả khả dụng và lý do cho xe không chọn được; (5) Student chọn một xe để chuyển sang UC-P2-02. Ngoại lệ: giờ sai trả 422; Hub ngừng trả 409; thiếu cung trả danh sách rỗng kèm gợi ý Smart Hub Redirect nếu có. Hậu điều kiện không thay đổi tài nguyên. FR-P1-01/03/05/07, FR-P2-01.
 
 **UC-P1-06 — Cập nhật bảo trì.** Tác nhân Operator/Supervisor; kích hoạt phát hiện xe/chỗ cần ngưng khai thác. Tiền điều kiện staff, tài nguyên tồn tại, xe Available chưa bị giữ hoặc chỗ Available không có occupant/hold. Luồng chính: chọn tài nguyên, nhập lý do; backend bắt đầu transaction, lock/recheck; hủy queue FLEET nếu là xe; đổi trạng thái và version phù hợp; ghi audit; commit và tải lại UI. Ngoại lệ: Student 403, lịch/occupant/hold xung đột 409, thiếu lý do 422; rollback toàn bộ. Hậu điều kiện trạng thái và audit đồng nhất. Khôi phục là chiều ngược hợp lệ. FR-P1-06.
@@ -102,6 +106,8 @@ Sơ đồ phạm vi: [UC-P1](diagrams/plantuml/UC-P1.puml), [Mermaid](diagrams/m
 ### P2 — Người 2
 
 Sơ đồ phạm vi: [UC-P2](diagrams/plantuml/UC-P2.puml), [Mermaid](diagrams/mermaid/UC-P2.mmd).
+
+![Sơ đồ Use Case Phân hệ P2 — Đặt xe và hành trình](diagrams/plantuml/UC-P2.png)
 
 **UC-P2-02 — Đặt xe.** Tác nhân Student; kích hoạt chọn xe sau tra cứu (hoặc nhấn Đặt nhanh). Tiền điều kiện đăng nhập Student, chưa có đơn/chuyến đang hoạt động. Luồng chính: gửi vehicle ID, khoảng giờ và version; bắt đầu transaction; khóa Student/xe theo adapter; kiểm tra lại pin, Hub, lịch, phiên và hold; hủy queue FLEET; tạo Booking RESERVED với deadline `start + 15` phút; đổi xe/version; ghi audit, commit; UI hiện xe/Hub/giờ/hạn nhận và thanh đếm ngược trên topbar. Ngoại lệ: request cạnh tranh hoặc version cũ 409; lịch sai 422; danh sách UI cũ không bảo đảm đặt thành công. Hậu điều kiện đúng một quyền giữ trong lịch chồng; lỗi không để lại booking hoặc hủy queue dở dang. FR-P2-02/03, NFR-SYS-03.
 
@@ -112,6 +118,8 @@ Tài khoản/đăng ký, hủy/pickup, parking-only và resume là các hành vi
 ### P3 — Người 3
 
 Sơ đồ phạm vi: [UC-P3](diagrams/plantuml/UC-P3.puml), [Mermaid](diagrams/mermaid/UC-P3.mmd).
+
+![Sơ đồ Use Case Phân hệ P3 — Sạc, lịch và hàng chờ](diagrams/plantuml/UC-P3.png)
 
 **UC-CHG-01 — Gửi yêu cầu sạc tức thời.** Tác nhân Student hoặc staff; kích hoạt pin chưa đầy và cần sạc. Tiền điều kiện: FLEET là xe đang đỗ Hub, RENTAL thuộc chuyến ACTIVE của Student và có chỗ tạm, PRIVATE có ParkingBooking CHECKED_IN đúng xe/Hub; chưa có request QUEUED/ACTIVE. Luồng chính: xác định context, kiểm tra pin/xe/chỗ, tạo QUEUED, tính priority, allocate nếu có pool, tạo Session ACTIVE và Point In use; ghi audit, commit; trả vị trí/ETA hoặc phiên. Ngoại lệ: không có cổng thì vẫn QUEUED; không có chỗ tạm/khác chủ/trùng lượt thì rollback. Hậu điều kiện không kết thúc Rental; một xe có tối đa một lượt hoạt động. FR-P3-02/04.
 
@@ -124,6 +132,8 @@ Sơ đồ phạm vi: [UC-P3](diagrams/plantuml/UC-P3.puml), [Mermaid](diagrams/m
 ### P4 — Người 4
 
 Sơ đồ phạm vi: [UC-P4](diagrams/plantuml/UC-P4.puml), [Mermaid](diagrams/mermaid/UC-P4.mmd).
+
+![Sơ đồ Use Case Phân hệ P4 — Giám sát vận hành, Điều chuyển và Mô phỏng What-if](diagrams/plantuml/UC-P4.png)
 
 **UC-P4-02 — Báo cáo và xử lý sự cố vận hành.** Tác nhân Student (báo cáo sự cố nhanh trong chuyến đi qua `/operations/student-incidents`, mặc định mức `MEDIUM`) và Operator/Supervisor (tạo mới, tiếp nhận và xử lý vòng đời). Tiền điều kiện đã đăng nhập đúng vai trò. Luồng chính: nhập type/severity/Hub/resource/mô tả; backend kiểm tra resource, gộp nếu cùng khóa chưa CLOSED hoặc tạo NEW; staff tiếp nhận ACKNOWLEDGED; phân công và điều tra INVESTIGATING; ghi tóm tắt để RESOLVED; xác nhận CLOSED; mỗi bước thêm timeline và audit. Ngoại lệ: Student gọi thao tác xử lý staff trả 403; thiếu summary 422, bước nhảy trạng thái 409, resource sai Hub 422; sự cố chưa xử lý tăng mức mỗi 30 phút. Hậu điều kiện có lịch sử đầy đủ; không tự đổi trạng thái tài nguyên gốc. FR-P4-02.
 
