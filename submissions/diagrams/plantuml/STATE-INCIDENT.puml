@@ -1,0 +1,17 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4B7363
+skinparam BackgroundColor white
+skinparam classAttributeIconSize 0
+title Vòng đời Incident
+[*] --> NEW
+NEW --> ACKNOWLEDGED : tiếp nhận
+ACKNOWLEDGED --> INVESTIGATING : bắt đầu điều tra
+INVESTIGATING --> RESOLVED : có resolution summary
+RESOLVED --> CLOSED : xác nhận đóng
+NEW --> NEW : gộp tín hiệu / tăng severity sau 30 phút
+@enduml

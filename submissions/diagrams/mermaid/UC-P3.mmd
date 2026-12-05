@@ -1,0 +1,22 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff'}}}%%
+flowchart LR
+  Operator["Điều phối viên"]
+  Student["Sinh viên"]
+  subgraph System["VeloHub"]
+    Instant(["Yêu cầu sạc ngay"])
+    Queue(["Xếp hàng theo ưu tiên"])
+    Schedule(["Đặt lịch đỗ và sạc"])
+    Parking(["Giữ chỗ cá nhân"])
+    Follow(["Theo dõi / dừng / hủy"])
+    Override(["Can thiệp ưu tiên"])
+    Fault(["Báo lỗi / repair cổng"])
+  end
+  Student --> Instant
+  Student --> Schedule
+  Student --> Follow
+  Operator --> Instant
+  Operator --> Queue
+  Operator --> Override
+  Operator --> Fault
+  Schedule -.->|"include"| Parking
+  Queue -.->|"extend: không có cổng rảnh"| Instant

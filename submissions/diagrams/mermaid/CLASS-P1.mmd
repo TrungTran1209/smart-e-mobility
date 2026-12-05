@@ -1,0 +1,32 @@
+classDiagram
+  class MobilityService {
+    +catalog()
+    +rentable()
+    +capacity()
+    +maintenance()
+    +alternatives()
+    +park_shared()
+  }
+  class Hub {
+    +str id
+    +bool active
+    +float latitude
+    +float longitude
+  }
+  class Vehicle {
+    +str id
+    +float battery_percent
+    +str status
+    +int version
+  }
+  class Space {
+    +str id
+    +str status
+    +str vehicle_kind
+    +str vehicle_id
+  }
+  MobilityService --> Hub : reads
+  MobilityService --> Vehicle : availability and maintenance
+  Hub o-- Space : contains
+  Hub o-- Vehicle : currently parked
+  Vehicle --> Space : zero or one location

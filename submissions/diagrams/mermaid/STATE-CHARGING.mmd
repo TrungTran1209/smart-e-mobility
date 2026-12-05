@@ -1,0 +1,14 @@
+stateDiagram-v2
+  state Entry <<choice>>
+  [*] --> Entry
+  Entry --> QUEUED: yêu cầu tức thời
+  Entry --> SCHEDULED: PRIVATE đặt lịch
+  QUEUED --> ACTIVE: allocate có cổng
+  SCHEDULED --> ACTIVE: check-in hợp lệ
+  SCHEDULED --> SCHEDULED: fault / repair chuyển cổng hoặc message
+  SCHEDULED --> CANCELLED: hủy / no-show nhả cả parking
+  QUEUED --> CANCELLED: hủy / xe được đặt hoặc đi
+  QUEUED --> COMPLETED: hết khung giờ hoặc xe đã đầy
+  ACTIVE --> QUEUED: fault / calendar preemption, giữ pin
+  ACTIVE --> COMPLETED: pin 100 / hết giờ lịch
+  ACTIVE --> STOPPED: dừng sớm / rời bãi

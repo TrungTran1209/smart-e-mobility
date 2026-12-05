@@ -1,0 +1,21 @@
+flowchart TD
+  Start(("Bắt đầu"))
+  B0["Gửi xe, Hub và context"]
+  Start --> B0
+  B1["Kiểm tra quyền, pin và chỗ đỗ"]
+  B0 --> B1
+  Guard{"Đúng context và chưa có lượt hoạt động?"}
+  B1 --> Guard
+  Finish(("Kết thúc"))
+  S0["Tạo request QUEUED"]
+  Guard -->|"Có"| S0
+  S1["Có cổng thì ACTIVE, không thì giữ hàng chờ"]
+  S0 --> S1
+  S2["Audit và commit; Rental không kết thúc"]
+  S1 --> S2
+  S2 --> Finish
+  F0["Rollback yêu cầu và chỗ tạm"]
+  Guard -->|"Không"| F0
+  F1["Thông báo sai chủ / hết chỗ / trùng lượt"]
+  F0 --> F1
+  F1 --> Finish

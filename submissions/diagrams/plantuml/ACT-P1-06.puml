@@ -1,0 +1,22 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4B7363
+skinparam BackgroundColor white
+skinparam classAttributeIconSize 0
+title P1-06 - Bảo trì tài nguyên
+start
+:Staff chọn tài nguyên và nhập lý do;
+:Bắt đầu write transaction và recheck;
+if (Trạng thái và quyền giữ cho phép?) then (Có)
+:Hủy queue FLEET nếu cần;
+:Đổi trạng thái, lưu audit và commit;
+else (Không)
+:Rollback cả thay đổi và audit;
+:Thông báo xung đột, giữ trạng thái cũ;
+endif
+stop
+@enduml

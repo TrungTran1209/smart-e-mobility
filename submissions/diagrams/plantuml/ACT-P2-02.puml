@@ -1,0 +1,23 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4B7363
+skinparam BackgroundColor white
+skinparam classAttributeIconSize 0
+title P2-02 - Đặt xe nguyên tử
+start
+:Student gửi xe, interval và version;
+:BEGIN IMMEDIATE, khóa và đọc lại dữ liệu;
+if (Chưa bận, đúng version và không trùng lịch?) then (Có)
+:Hủy queue FLEET và tạo Booking;
+:Đổi xe/version, audit, commit;
+:Hiện Hub, xe và hạn nhận;
+else (Không)
+:Rollback toàn bộ;
+:Trả 409 và đề nghị tải lại / chọn xe khác;
+endif
+stop
+@enduml

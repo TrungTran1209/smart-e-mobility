@@ -1,0 +1,18 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff'}}}%%
+flowchart LR
+  Operator["Điều phối viên"]
+  Student["Sinh viên"]
+  subgraph System["VeloHub"]
+    Find(["Tra cứu Hub, bản đồ & xe"])
+    Capacity(["Xem sức chứa / chỗ"])
+    Filter(["Lọc xe theo khoảng giờ"])
+    Redirect(["Gợi ý Hub thay thế"])
+    Maintain(["Bảo trì / khôi phục"])
+  end
+  Student --> Find
+  Student --> Capacity
+  Student --> Filter
+  Operator --> Find
+  Operator --> Maintain
+  Filter -.->|"include"| Find
+  Redirect -.->|"extend: thiếu cung"| Filter

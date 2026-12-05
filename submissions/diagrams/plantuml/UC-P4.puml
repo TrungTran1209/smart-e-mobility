@@ -1,0 +1,39 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam monochrome true
+skinparam ArrowColor #000000
+skinparam BackgroundColor white
+skinparam classAttributeIconSize 0
+title P4 - Vận hành và What-if
+left to right direction
+actor "Sinh viên" as Student
+actor "Điều phối viên" as Operator
+actor "Giám sát viên" as Supervisor
+rectangle "VeloHub" {
+  usecase "Dashboard mạng" as Overview
+  usecase "Báo cáo sự cố nhanh" as ReportIncident
+  usecase "Xử lý sự cố" as Incident
+  usecase "Tra cứu người dùng" as Users
+  usecase "Tạo / theo dõi kế hoạch" as Plan
+  usecase "Duyệt / từ chối" as Approve
+  usecase "Chạy mô phỏng" as Sim
+  usecase "Xem / so sánh / xuất kết quả" as Review
+  usecase "Tạo draft từ B" as Draft
+  usecase "Tra cứu audit" as Audit
+}
+Student --> ReportIncident
+Operator --> Overview
+Operator --> Incident
+Operator --> Users
+Operator --> Plan
+Operator --> Sim
+Operator --> Review
+Operator --> Draft
+Operator --> Audit
+Supervisor --> Approve
+Supervisor -|> Operator
+@enduml

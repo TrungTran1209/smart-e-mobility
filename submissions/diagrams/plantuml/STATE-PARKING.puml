@@ -1,0 +1,17 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4B7363
+skinparam BackgroundColor white
+skinparam classAttributeIconSize 0
+title Vòng đời chỗ đỗ cá nhân
+[*] --> RESERVED
+RESERVED --> CHECKED_IN : đến đúng giờ, occupant hợp lệ
+RESERVED --> CANCELLED : hủy cả lịch liên kết nếu có
+RESERVED --> EXPIRED : no-show
+CHECKED_IN --> CHECKED_IN : sạc đầy / dừng, vẫn chiếm chỗ
+CHECKED_IN --> COMPLETED : check-out nhả chỗ và cổng
+@enduml

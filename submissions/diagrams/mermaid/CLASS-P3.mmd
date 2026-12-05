@@ -1,0 +1,40 @@
+classDiagram
+  class ChargingService {
+    +create_instant()
+    +scheduled()
+    +check_in()
+    +ordered_queue()
+    +allocate()
+    +point_status()
+    +tick()
+    +stop()
+    +cancel()
+  }
+  class ChargeRequest {
+    +str id
+    +str context
+    +str status
+    +bool is_interrupted
+    +bool operator_override
+  }
+  class ChargeSession {
+    +str id
+    +str status
+    +float current_battery_percent
+    +str progressed_at
+  }
+  class Point {
+    +str id
+    +str status
+  }
+  class ParkingBooking {
+    +str id
+  }
+  class Rental {
+    +str id
+  }
+  ChargingService --> ChargeRequest : queue and lifecycle
+  ChargeRequest o-- ChargeSession : zero or more over failovers
+  ChargeSession --> Point : one point
+  ChargeRequest --> ParkingBooking : PRIVATE optional link
+  ChargeRequest --> Rental : RENTAL optional link

@@ -1,0 +1,21 @@
+flowchart TD
+  Start(("Bắt đầu"))
+  B0["Operator xác nhận cổng Faulty"]
+  Start --> B0
+  B1["Đọc phiên/lịch, cập nhật pin đến hiện tại"]
+  B0 --> B1
+  Guard{"Chuyển trạng thái cổng hợp lệ?"}
+  B1 --> Guard
+  Finish(("Kết thúc"))
+  S0["Ngắt phiên, giữ pin và cùng request"]
+  Guard -->|"Có"| S0
+  S1["Failover hoặc giữ queue critical; xử lý lịch"]
+  S0 --> S1
+  S2["Ghi incident/audit và commit"]
+  S1 --> S2
+  S2 --> Finish
+  F0["Rollback"]
+  Guard -->|"Không"| F0
+  F1["Giữ trạng thái cổng/phiên trước thao tác"]
+  F0 --> F1
+  F1 --> Finish

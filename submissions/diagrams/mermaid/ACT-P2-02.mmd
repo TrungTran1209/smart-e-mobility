@@ -1,0 +1,21 @@
+flowchart TD
+  Start(("Bắt đầu"))
+  B0["Student gửi xe, interval và version"]
+  Start --> B0
+  B1["BEGIN IMMEDIATE, khóa và đọc lại dữ liệu"]
+  B0 --> B1
+  Guard{"Chưa bận, đúng version và không trùng lịch?"}
+  B1 --> Guard
+  Finish(("Kết thúc"))
+  S0["Hủy queue FLEET và tạo Booking"]
+  Guard -->|"Có"| S0
+  S1["Đổi xe/version, audit, commit"]
+  S0 --> S1
+  S2["Hiện Hub, xe và hạn nhận"]
+  S1 --> S2
+  S2 --> Finish
+  F0["Rollback toàn bộ"]
+  Guard -->|"Không"| F0
+  F1["Trả 409 và đề nghị tải lại / chọn xe khác"]
+  F0 --> F1
+  F1 --> Finish

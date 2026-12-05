@@ -1,0 +1,55 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam monochrome true
+skinparam ArrowColor #000000
+skinparam BackgroundColor white
+skinparam classAttributeIconSize 0
+title Tác nhân và mục tiêu toàn hệ thống
+left to right direction
+actor "Chưa đăng nhập" as Guest
+actor "Điều phối viên" as Operator
+actor "Sinh viên" as Student
+actor "Giám sát viên" as Supervisor
+rectangle "VeloHub" {
+  usecase "Đăng nhập / đăng xuất" as Login
+  usecase "Đăng ký Student" as Register
+  usecase "Tra cứu Hub và xe" as Find
+  usecase "Đặt xe theo giờ" as Book
+  usecase "Nhận, đi và trả xe" as Trip
+  usecase "Đỗ xe cá nhân" as Park
+  usecase "Sạc và theo dõi lượt" as Charge
+  usecase "Bảo trì tài nguyên" as Maintain
+  usecase "Giám sát mạng lưới" as Overview
+  usecase "Xử lý sự cố" as Incident
+  usecase "Tra cứu người dùng" as Users
+  usecase "Lập / theo dõi điều chuyển" as Plan
+  usecase "Duyệt điều chuyển" as Approve
+  usecase "Mô phỏng và so sánh A/B" as Sim
+  usecase "Demo clock / race / reset" as Lab
+}
+Guest --> Login
+Guest --> Register
+Student --> Login
+Student --> Find
+Student --> Book
+Student --> Trip
+Student --> Park
+Student --> Charge
+Student --> Incident
+Operator --> Login
+Operator --> Find
+Operator --> Maintain
+Operator --> Overview
+Operator --> Incident
+Operator --> Users
+Operator --> Plan
+Operator --> Charge
+Operator --> Sim
+Operator --> Lab
+Supervisor --> Approve
+Supervisor -|> Operator
+@enduml

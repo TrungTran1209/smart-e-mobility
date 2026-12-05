@@ -1,0 +1,22 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4B7363
+skinparam BackgroundColor white
+skinparam classAttributeIconSize 0
+title Vòng đời RedistributionPlan
+state Entry <<choice>>
+[*] --> Entry
+Entry --> PROPOSED : đề xuất vận hành
+Entry --> DRAFT : phương án B
+DRAFT --> APPROVED : Supervisor review và giữ tài nguyên
+PROPOSED --> APPROVED : Supervisor approve và giữ tài nguyên
+APPROVED --> IN_PROGRESS : dispatch recheck và nhả chỗ nguồn
+IN_PROGRESS --> COMPLETED : mọi item ARRIVED, xe/chỗ đã cập nhật
+DRAFT --> CANCELLED : hủy / từ chối
+PROPOSED --> CANCELLED : hủy / từ chối
+APPROVED --> CANCELLED : chưa dispatch, nhả holds
+@enduml

@@ -1,0 +1,38 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4B7363
+skinparam BackgroundColor white
+skinparam classAttributeIconSize 0
+title P2-05 - Trả xe và bàn giao sạc
+actor "Sinh viên" as Actor
+boundary "React UI" as UI
+control "FastAPI + Auth" as API
+control "Application service" as Service
+database "Repository / SQLite" as DB
+Actor->UI: Chọn thao tác và nhập dữ liệu
+UI->API: HTTP request + session cookie
+API->Service: Xác thực actor, role và input
+Service->DB: BEGIN IMMEDIATE; reconcile clock
+alt Đúng quyền và điều kiện nghiệp vụ
+Service->DB: Đọc Rental ACTIVE đúng chủ; lock xe/chỗ
+Service->DB: Park shared hoặc dùng chỗ tạm cùng Hub
+Service->DB: Rental/Booking COMPLETED; ghi thời lượng
+alt Đã có request RENTAL
+Service->DB: Chuyển cùng request sang FLEET
+else Pin yếu và chưa có request
+Service->Service: ensure_low_battery; allocate nếu được
+end
+Service->DB: Sync xe/chỗ, cảnh báo capacity
+Service->DB: Lưu audit cùng thay đổi; COMMIT
+Service-->API: Kết quả nghiệp vụ
+API-->UI: data JSON; cập nhật màn hình
+else Lỗi quyền, input hoặc tài nguyên
+Service->DB: ROLLBACK; không để thay đổi dở dang
+Service-->API: DomainError với mã và lý do
+API-->UI: 401 / 403 / 404 / 409 / 422
+end
+@enduml

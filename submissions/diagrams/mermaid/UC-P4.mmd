@@ -1,0 +1,28 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff'}}}%%
+flowchart LR
+  Student["Sinh viên"]
+  Operator["Điều phối viên"]
+  Supervisor["Giám sát viên"]
+  subgraph System["VeloHub"]
+    Overview(["Dashboard mạng"])
+    ReportIncident(["Báo cáo sự cố nhanh"])
+    Incident(["Xử lý sự cố"])
+    Users(["Tra cứu người dùng"])
+    Plan(["Tạo / theo dõi kế hoạch"])
+    Approve(["Duyệt / từ chối"])
+    Sim(["Chạy mô phỏng"])
+    Review(["Xem / so sánh / xuất kết quả"])
+    Draft(["Tạo draft từ B"])
+    Audit(["Tra cứu audit"])
+  end
+  Student --> ReportIncident
+  Operator --> Overview
+  Operator --> Incident
+  Operator --> Users
+  Operator --> Plan
+  Operator --> Sim
+  Operator --> Review
+  Operator --> Draft
+  Operator --> Audit
+  Supervisor --> Approve
+  Supervisor -.->|"kế thừa quyền"| Operator

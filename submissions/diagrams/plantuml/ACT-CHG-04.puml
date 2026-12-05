@@ -1,0 +1,23 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4B7363
+skinparam BackgroundColor white
+skinparam classAttributeIconSize 0
+title CHG-04 - Sự cố cổng và failover
+start
+:Operator xác nhận cổng Faulty;
+:Đọc phiên/lịch, cập nhật pin đến hiện tại;
+if (Chuyển trạng thái cổng hợp lệ?) then (Có)
+:Ngắt phiên, giữ pin và cùng request;
+:Failover hoặc giữ queue critical; xử lý lịch;
+:Ghi incident/audit và commit;
+else (Không)
+:Rollback;
+:Giữ trạng thái cổng/phiên trước thao tác;
+endif
+stop
+@enduml

@@ -1,0 +1,21 @@
+flowchart TD
+  Start(("Bắt đầu"))
+  B0["Chọn xe cá nhân, Hub, giờ, pin dự kiến"]
+  Start --> B0
+  B1["BEGIN IMMEDIATE và kiểm tra chủ/lịch"]
+  B0 --> B1
+  Guard{"Có đồng thời chỗ đỗ và cổng phù hợp?"}
+  B1 --> Guard
+  Finish(("Kết thúc"))
+  S0["Giữ ParkingBooking và ChargeRequest liên kết"]
+  Guard -->|"Có"| S0
+  S1["Ghi audit và commit cả cặp"]
+  S0 --> S1
+  S2["Hiện giờ đến và hạn check-in"]
+  S1 --> S2
+  S2 --> Finish
+  F0["Rollback parking, charge và audit"]
+  Guard -->|"Không"| F0
+  F1["Đề nghị chọn Hub hoặc khoảng giờ khác"]
+  F0 --> F1
+  F1 --> Finish

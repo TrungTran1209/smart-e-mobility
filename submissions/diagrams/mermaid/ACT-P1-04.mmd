@@ -1,0 +1,21 @@
+flowchart TD
+  Start(("Bắt đầu"))
+  B0["Chọn Hub, loại xe và khoảng giờ"]
+  Start --> B0
+  B1["Đọc trạng thái trong read transaction"]
+  B0 --> B1
+  Guard{"Hub active và interval hợp lệ?"}
+  B1 --> Guard
+  Finish(("Kết thúc"))
+  S0["Kiểm tra pin, lịch, phiên và hold"]
+  Guard -->|"Có"| S0
+  S1["Trả danh sách khả dụng và lý do"]
+  S0 --> S1
+  S2["Gợi ý Hub nếu thiếu cung"]
+  S1 --> S2
+  S2 --> Finish
+  F0["Trả lỗi hoặc danh sách rỗng có giải thích"]
+  Guard -->|"Không"| F0
+  F1["Không thay đổi tài nguyên"]
+  F0 --> F1
+  F1 --> Finish

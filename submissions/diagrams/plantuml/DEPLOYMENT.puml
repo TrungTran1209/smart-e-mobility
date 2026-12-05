@@ -1,0 +1,29 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4B7363
+skinparam BackgroundColor white
+skinparam classAttributeIconSize 0
+title Deployment view - Một máy demo
+node "Trình duyệt desktop / mobile" as Browser {
+artifact "React build / frontend dist" as UI
+}
+node "Máy demo - một tiến trình backend" as Host {
+component "Uvicorn :8000 / FastAPI" as API
+component "P1 - P2 - P3 - P4 services" as Services
+component "Worker 5 giây + DemoCoordinator" as Worker
+database "database/campus.sqlite + WAL" as DB
+API --> Services
+Worker --> Services
+Services --> DB : SQLAlchemy Core / transaction
+}
+UI --> API : HTTP cùng origin / cookie
+note bottom of Host
+Chạy dev: Vite :5173 proxy /api sang :8000.
+Demo build: FastAPI phục vụ dist cùng origin.
+Gate Demo Lab chỉ hỗ trợ một process.
+end note
+@enduml

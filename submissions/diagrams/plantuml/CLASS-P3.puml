@@ -1,0 +1,50 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4B7363
+skinparam BackgroundColor white
+skinparam classAttributeIconSize 0
+title P3 - Lịch, hàng chờ và phiên sạc
+class ChargingService {
+  +create_instant()
+  +scheduled()
+  +check_in()
+  +ordered_queue()
+  +allocate()
+  +point_status()
+  +tick()
+  +stop()
+  +cancel()
+}
+class ChargeRequest {
+  +id : str
+  +context : str
+  +status : str
+  +is_interrupted : bool
+  +operator_override : bool
+}
+class ChargeSession {
+  +id : str
+  +status : str
+  +current_battery_percent : float
+  +progressed_at : str
+}
+class Point {
+  +id : str
+  +status : str
+}
+class ParkingBooking {
+  +id : str
+}
+class Rental {
+  +id : str
+}
+ChargingService --> ChargeRequest : queue and lifecycle
+ChargeRequest o-- ChargeSession : zero or more over failovers
+ChargeSession --> Point : one point
+ChargeRequest --> ParkingBooking : PRIVATE optional link
+ChargeRequest --> Rental : RENTAL optional link
+@enduml

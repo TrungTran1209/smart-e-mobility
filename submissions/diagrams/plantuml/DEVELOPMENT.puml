@@ -1,0 +1,45 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4B7363
+skinparam BackgroundColor white
+skinparam classAttributeIconSize 0
+title Development / Implementation view
+package "frontend/src" {
+component "student" as Student
+component "operator" as Operator
+component "simulation" as SimUI
+component "shared\nAPI / hooks / UI" as Client
+Student --> Client
+Operator --> Client
+SimUI --> Client
+}
+package "backend" {
+component "main.py / app.py" as Web
+component "mobility" as P1
+component "reservation" as P2
+component "charging" as P3
+component "operations" as P4
+component "simulation" as Sim
+component "shared\nports / persistence / HTTP\ncampus / rules / seed" as Shared
+Web --> P1
+Web --> P2
+Web --> P3
+Web --> P4
+Web --> Sim
+P1 --> Shared
+P2 --> Shared
+P3 --> Shared
+P4 --> Shared
+Sim --> Shared
+}
+Client --> Web : HTTP JSON / cookie
+note bottom of Shared
+Service/models/rules khong import FastAPI/SQLAlchemy.
+SQL va chinh sach khoa nam trong shared/persistence.py.
+Mot transaction bao toan bo command.
+end note
+@enduml

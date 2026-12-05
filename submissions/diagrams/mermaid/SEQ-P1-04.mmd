@@ -1,0 +1,22 @@
+sequenceDiagram
+  actor Person as Sinh viên
+  participant UI as React UI
+  participant API as FastAPI + Auth
+  participant Service as Application service
+  participant DB as Repository / SQLite
+  Person->>UI: Chọn thao tác và nhập dữ liệu
+  UI->>API: HTTP request + session cookie
+  API->>Service: Xác thực actor, role và input
+  Service->>DB: BEGIN read transaction
+  alt Đúng quyền và điều kiện nghiệp vụ
+  Service->>DB: Đọc Hub, Vehicle, Booking, Rental, ChargeSession và holds
+  Service->>Service: rentable theo pin, status và interval
+  Service->>Service: rank_alternatives khi thiếu cung
+  Service->>DB: Kết thúc read transaction
+  Service-->>API: Kết quả nghiệp vụ
+  API-->>UI: data JSON, cập nhật màn hình
+  else Lỗi quyền, input hoặc tài nguyên
+  Service->>DB: ROLLBACK, không để thay đổi dở dang
+  Service-->>API: DomainError với mã và lý do
+  API-->>UI: 401 / 403 / 404 / 409 / 422
+  end

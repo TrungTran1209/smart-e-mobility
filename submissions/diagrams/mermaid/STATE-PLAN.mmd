@@ -1,0 +1,12 @@
+stateDiagram-v2
+  state Entry <<choice>>
+  [*] --> Entry
+  Entry --> PROPOSED: đề xuất vận hành
+  Entry --> DRAFT: phương án B
+  DRAFT --> APPROVED: Supervisor review và giữ tài nguyên
+  PROPOSED --> APPROVED: Supervisor approve và giữ tài nguyên
+  APPROVED --> IN_PROGRESS: dispatch recheck và nhả chỗ nguồn
+  IN_PROGRESS --> COMPLETED: mọi item ARRIVED, xe/chỗ đã cập nhật
+  DRAFT --> CANCELLED: hủy / từ chối
+  PROPOSED --> CANCELLED: hủy / từ chối
+  APPROVED --> CANCELLED: chưa dispatch, nhả holds

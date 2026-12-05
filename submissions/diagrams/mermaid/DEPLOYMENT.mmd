@@ -1,0 +1,14 @@
+flowchart LR
+  subgraph Browser["Trình duyệt desktop / mobile"]
+    UI["React build / frontend dist"]
+  end
+  subgraph Host["Máy demo: một tiến trình backend"]
+    API["Uvicorn :8000 / FastAPI"]
+    Services["P1 / P2 / P3 / P4 services"]
+    Worker["Worker 5 giây + DemoCoordinator"]
+    DB[("database/campus.sqlite + WAL")]
+    API --> Services
+    Worker --> Services
+    Services -->|"SQLAlchemy Core / transaction"| DB
+  end
+  UI -->|"HTTP cùng origin / cookie"| API

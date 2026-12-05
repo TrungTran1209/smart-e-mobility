@@ -1,0 +1,18 @@
+{
+  "at": "2026-12-03T12:24:37+00:00",
+  "commit": "fced1be",
+  "python": "3.13.7",
+  "platform": "Windows-11",
+  "tests": 35,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "duration_seconds": 263.95,
+  "passed": true,
+  "frontend_build": {
+    "modules": 50,
+    "duration_seconds": 1.95,
+    "passed": true
+  },
+  "database": "one SQLite file per fixture, independent connections"
+}

@@ -1,0 +1,55 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam ArrowColor #4B7363
+skinparam BackgroundColor white
+skinparam classAttributeIconSize 0
+title Ports, transaction và composition
+class CampusApplication {
+  +db : TransactionManager
+  +command()
+  +reconcile()
+  +advance()
+  +race()
+  +reset()
+}
+class TransactionManager {
+  +read()
+  +write()
+}
+class Transaction {
+  +now : datetime
+  +repo()
+  +lock()
+  +clear_business_data()
+}
+class Repository {
+  +get()
+  +list()
+  +add()
+  +save()
+  +remove()
+}
+class Passwords {
+  +hash()
+  +verify()
+}
+class SQLAlchemyTransactionManager {
+  +initialize()
+  +read()
+  +write()
+}
+class WritePolicy {
+  +begin()
+  +lock()
+}
+CampusApplication --> TransactionManager : uses
+CampusApplication --> Passwords : uses
+TransactionManager --> Transaction : context
+Transaction --> Repository : repo
+SQLAlchemyTransactionManager ..|> TransactionManager : structural protocol
+SQLAlchemyTransactionManager --> WritePolicy : dialect policy
+@enduml

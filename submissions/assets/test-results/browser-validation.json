@@ -1,0 +1,115 @@
+{
+  "at": "2026-12-03T14:08:41.386Z",
+  "browser_version": "Chrome/158.0.8127.89",
+  "scope": "P4 Operations & What-if Simulation (P1-P3 screenshots reserved for other team members)",
+  "screenshots": [
+    {
+      "file": "13-network-overview.png",
+      "title": "Dashboard mạng lưới (P4 — Light Mode)",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/",
+      "body_overflow": false
+    },
+    {
+      "file": "13b-network-overview-dark.png",
+      "title": "Dashboard mạng lưới (P4 — Dark Mode Electric Blue)",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/",
+      "body_overflow": false
+    },
+    {
+      "file": "14-charger-failover.png",
+      "title": "Điều phối sạc — Cổng CP-MET-01 Faulty và failover",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#charging",
+      "body_overflow": false
+    },
+    {
+      "file": "15-incidents.png",
+      "title": "Quản lý sự cố vận hành (P4 — UC-P4-02)",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#incidents",
+      "body_overflow": false
+    },
+    {
+      "file": "16-incident-timeline.png",
+      "title": "Hồ sơ & Timeline xử lý sự cố (NEW → CLOSED)",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#incidents",
+      "body_overflow": false
+    },
+    {
+      "file": "17-plan-approved.png",
+      "title": "Điều chuyển xe — Supervisor duyệt kế hoạch (APPROVED)",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#plans",
+      "body_overflow": false
+    },
+    {
+      "file": "18-plan-in-transit.png",
+      "title": "Điều chuyển xe — Đang vận chuyển (IN_PROGRESS)",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#plans",
+      "body_overflow": false
+    },
+    {
+      "file": "19-plan-completed.png",
+      "title": "Điều chuyển xe — Arrival cập nhật vị trí và hoàn tất (COMPLETED)",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#plans",
+      "body_overflow": false
+    },
+    {
+      "file": "19b-user-directory.png",
+      "title": "Tra cứu danh bạ người dùng chỉ đọc (P4 — UC-P4-09)",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#users",
+      "body_overflow": false
+    },
+    {
+      "file": "20-simulation-ab.png",
+      "title": "Mô phỏng What-if — Chạy kịch bản A/B trên cùng Snapshot",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#simulation",
+      "body_overflow": false
+    },
+    {
+      "file": "25-simulation-comparison.png",
+      "title": "So sánh A/B — Biểu đồ đường cong KPI & Delta",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#simulation",
+      "body_overflow": false
+    },
+    {
+      "file": "21-simulation-draft.png",
+      "title": "Kế hoạch DRAFT tạo từ kịch bản B (chưa giữ tài nguyên)",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#plans",
+      "body_overflow": false
+    },
+    {
+      "file": "22-audit.png",
+      "title": "Nhật ký kiểm toán bất biến (Append-only Audit Log)",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#audit",
+      "body_overflow": false
+    },
+    {
+      "file": "23-operator-mobile.png",
+      "title": "Giao diện vận hành P4 trên di động (390px)",
+      "width": 390,
+      "url": "http://127.0.0.1:8000/#overview",
+      "body_overflow": false
+    },
+    {
+      "file": "12-demo-race.png",
+      "title": "Demo Lab — Tranh chấp 2 kết nối (1 winner 200, 1 conflict 409)",
+      "width": 1440,
+      "url": "http://127.0.0.1:8000/#overview",
+      "body_overflow": false
+    }
+  ],
+  "page_errors": [],
+  "passed": true,
+  "final_fixture_reset": true
+}

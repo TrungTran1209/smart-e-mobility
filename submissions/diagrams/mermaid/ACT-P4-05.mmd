@@ -1,0 +1,23 @@
+flowchart TD
+  Start(("Bắt đầu"))
+  B0["Chọn kịch bản, Hub, horizon, step và tham số"]
+  Start --> B0
+  B1["Capture/read snapshot; chuẩn hóa đầu vào"]
+  B0 --> B1
+  B2["Chạy engine trên hai bản sao không DB handle"]
+  B1 --> B2
+  Guard{"Engine hoàn tất và invariants hợp lệ?"}
+  B2 --> Guard
+  Finish(("Kết thúc"))
+  S0["Lưu COMPLETED và báo cáo KPI/timeline"]
+  Guard -->|"Có"| S0
+  S1["So sánh A/B cùng snapshot, cảnh báo khác nền"]
+  S0 --> S1
+  S2["Tùy chọn tạo draft để staff review"]
+  S1 --> S2
+  S2 --> Finish
+  F0["Lưu FAILED và lý do"]
+  Guard -->|"Không"| F0
+  F1["Giữ nguyên snapshot/live, không tạo draft"]
+  F0 --> F1
+  F1 --> Finish
