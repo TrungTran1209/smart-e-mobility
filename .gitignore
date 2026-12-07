@@ -52,6 +52,14 @@ Desktop.ini
 artifacts/pytest/
 artifacts/browser-profile/
 *.log
+*.aux
+*.toc
+*.lof
+*.lot
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
 
 #report
 *.aux
