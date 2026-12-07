@@ -68,3 +68,5 @@ artifacts/browser-profile/
 *.out
 *.toc
 *.synctex.gz
+*.nav
+*.snm

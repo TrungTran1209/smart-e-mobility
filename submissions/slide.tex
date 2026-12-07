@@ -1,0 +1,546 @@
+\documentclass[aspectratio=169]{beamer}
+\usetheme{Madrid}
+\usefonttheme{structurebold}
+\usefonttheme[onlymath]{serif}
+
+\definecolor{BKTemplate}{rgb}{0.11765, 0.30588, 0.47451}
+\definecolor{BKLight}{rgb}{0.94, 0.97, 1.0}
+\usecolortheme[named=BKTemplate]{structure}
+\setbeamercolor{title}{fg=BKTemplate,bg=}
+\setbeamertemplate{caption}[numbered]
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{nicefrac}
+\usepackage{lmodern}
+\usepackage{mathtools}
+\usepackage{multicol}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{amsmath}
+
+\graphicspath{{images/}{assets/image/}{assets/screens/}{diagrams/mermaid/}}
+
+% Lệnh chèn ảnh an toàn: có file thì hiện ảnh, chưa tải lên thì hiện khung chờ
+\newcommand{\safegraphic}[3]{%
+  \IfFileExists{#2}{%
+    \includegraphics[#1]{#2}%
+  }{%
+    \fbox{\parbox[c][3.5cm][c]{0.9\linewidth}{\centering\scriptsize\textbf{#3}\\[3pt]\texttt{#2}}}%
+  }%
+}
+
+\title[VeloHub — Smart E-Mobility Hub]
+{\textbf{VELOHUB — SMART E-MOBILITY HUB}}
+
+\subtitle{Hệ thống Điều phối Phương tiện Điện, Chỗ đỗ \& Trạm sạc Thông minh}
+
+\author[Nhóm VeloHub]{}
+
+\institute[HCMUT]
+{
+  Khoa Khoa học và Kỹ thuật Máy tính · Trường Đại học Bách khoa — ĐHQG-HCM
+}
+
+\date[HK261]{Học kỳ 261}
+
+% Chèn logo vuông nhỏ ở góc phải bên dưới cho các slide nội dung
+\logo{%
+  \IfFileExists{assets/image/logoBK.png}{%
+    \includegraphics[height=0.7cm]{assets/image/logoBK.png}%
+  }{}%
+}
+
+\AtBeginSection[]
+{
+  \begin{frame}
+    \frametitle{Nội dung trình bày}
+    \tableofcontents[currentsection]
+  \end{frame}
+}
+
+\begin{document}
+
+% =========================================================
+% Slide 1: Trang bìa thiết kế tùy chỉnh
+% =========================================================
+{
+  \setbeamertemplate{logo}{}
+  \IfFileExists{images/FrontBackground.pdf}{
+    \setbeamertemplate{background canvas}{\includegraphics[width=\paperwidth,height=\paperheight]{images/FrontBackground.pdf}}
+  }{}
+  \begin{frame}[plain]
+    \centering
+    \IfFileExists{assets/image/bk_name_en.png}{%
+      \includegraphics[height=0.88cm]{assets/image/bk_name_en.png}\\[0.28cm]
+    }{%
+      {\small\textbf{\color{BKTemplate} ĐẠI HỌC QUỐC GIA TP. HỒ CHÍ MINH · TRƯỜNG ĐẠI HỌC BÁCH KHOA}}\\[0.28cm]
+    }
+
+    \begin{beamercolorbox}[sep=8pt,center,rounded=true,shadow=false]{block body}
+      {\Large\bfseries\color{BKTemplate} VELOHUB — SMART E-MOBILITY HUB}\\[4pt]
+      {\normalsize\color{black!80} Hệ thống Điều phối Phương tiện Điện, Chỗ đỗ \& Trạm sạc Thông minh}
+    \end{beamercolorbox}
+
+    \vspace{0.18cm}
+    {\small\textbf{Môn học:} Công nghệ Phần mềm (\texttt{CO3001}) \quad|\quad \textbf{Lớp:} \texttt{TN01} \quad|\quad \textbf{Học kỳ:} \texttt{HK261}}\\[3pt]
+    {\small\textbf{Giảng viên hướng dẫn:} \textcolor{BKTemplate}{\textbf{TS. Nguyễn Thành Công}}}
+
+    \vspace{0.25cm}
+    \small
+    \begin{tabular}{c l c}
+      \toprule
+      \rowcolor{BKTemplate}
+      \textcolor{white}{\textbf{STT}} & \textcolor{white}{\textbf{Họ và tên thành viên}} & \textcolor{white}{\textbf{Mã số sinh viên}} \\
+      \midrule
+      1 & Trần Minh Thuật & \texttt{2413393} \\
+      \rowcolor{BKLight}
+      2 & Hoàng Minh Hải & \texttt{2410898} \\
+      3 & Trần Quốc Trung & \texttt{2413715} \\
+      \rowcolor{BKLight}
+      4 & Võ Lưu Thiên Phú & \texttt{2412693} \\
+      \bottomrule
+    \end{tabular}
+
+    \vfill
+    {\footnotesize\color{black!65} Khoa Khoa học và Kỹ thuật Máy tính — Trường Đại học Bách khoa (ĐHQG-HCM)}
+  \end{frame}
+}
+
+\IfFileExists{images/Background.pdf}{
+  \setbeamertemplate{background canvas}{\includegraphics[width=\paperwidth,height=\paperheight]{images/Background.pdf}}
+}{}
+
+\begin{frame}
+  \frametitle{Nội dung trình bày}
+  \tableofcontents
+\end{frame}
+
+% =========================================================
+\section{Bối cảnh, Phạm vi \& Yêu cầu Hệ thống}
+% =========================================================
+
+% Bối cảnh & Bài toán đặt ra
+\begin{frame}
+  \frametitle{Bối cảnh \& Bài toán đặt ra}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \small
+      \textbf{Bối cảnh tại Khu đô thị ĐHQG-HCM:}
+      \begin{itemize}\setlength{\itemsep}{2pt}
+        \item Tập trung nhiều trường ĐH, KTX, thư viện và \textbf{Ga Metro số 1 (ga ĐHQG)}.
+        \item Nhu cầu di chuyển chặng cuối (\textit{first/last-mile}) bằng xe điện dùng chung.
+      \end{itemize}
+      \vspace{0.1cm}
+      \textbf{3 điểm nghẽn cốt lõi cần giải quyết:}
+      \begin{enumerate}\setlength{\itemsep}{2pt}
+        \item \textbf{Tài nguyên liên kết chặt:} Xe còn pin nhưng đã có lịch đặt; Hub còn cổng sạc nhưng hết chỗ đỗ.
+        \item \textbf{Tranh chấp đồng thời:} Nhiều sinh viên cùng đặt 1 xe cuối cùng hoặc cùng đặt chỗ + cổng sạc.
+        \item \textbf{Mất cân bằng \& Sự cố:} Hub quá tải ($\ge 80\%$) giờ cao điểm, cổng sạc hỏng giữa phiên.
+      \end{enumerate}
+      \vspace{0.08cm}
+      \footnotesize\textbf{Quy mô MVP:} 12 Hub · 28 xe dùng chung · 67 chỗ đỗ · 11 cổng sạc.
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \safegraphic{width=\linewidth, height=4.8cm, keepaspectratio}{assets/screens/hub_desktop.png}{Giao diện Khám phá Hub}
+      \par\scriptsize\textit{Giao diện tra cứu Hub, sức chứa \& đặt xe theo giờ}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Các bên liên quan & Phạm vi Hệ thống
+\begin{frame}
+  \frametitle{Các bên liên quan \& Phạm vi Hệ thống}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{3 Tác nhân chính (RBAC)}
+        \begin{itemize}
+          \item \textbf{Sinh viên (\texttt{Student}):} Tìm xe đủ pin ($>25\%$), đặt/nhận/trả xe (hạn 15 phút), đặt cặp chỗ đỗ + cổng sạc xe cá nhân, báo sự cố.
+          \item \textbf{Điều phối viên (\texttt{Operator}):} Giám sát mạng lưới, bảo trì tài nguyên, điều phối hàng đợi sạc/failover, xử lý sự cố, lập kế hoạch điều chuyển \& chạy What-if.
+          \item \textbf{Giám sát viên (\texttt{Supervisor}):} Kế thừa \texttt{Operator} + nắm quyền \textbf{phê duyệt / từ chối} kế hoạch điều chuyển xe.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Phạm vi MVP \& Điểm nhấn mở rộng}
+        \begin{itemize}
+          \item \textbf{Đủ 4 phân hệ P1--P4} vận hành xuyên suốt trên DB bền vững (\texttt{SQLite WAL}).
+          \item \textbf{Mở rộng:} Đăng nhập/đăng ký (\texttt{HttpOnly} cookie), Bản đồ Leaflet 2D, \texttt{Smart Hub Redirect}, \texttt{What-if A/B Comparison}, \texttt{Demo Lab} (tua giờ \& race test), \texttt{Ctrl+K}, Dark/Light mode.
+          \item \textbf{Ngoài phạm vi:} Thanh toán, khóa IoT phần cứng, GPS liên tục, SSO/quên mật khẩu, ML dự báo.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Yêu cầu Chức năng Tương tác (FR)
+\begin{frame}
+  \frametitle{Yêu cầu Chức năng Tương tác (\texttt{FR})}
+  \small
+  \begin{itemize}
+    \item \textbf{Xác thực \& Giao diện (\texttt{AUTH, UI, DEMO}):} Tự đăng ký \texttt{Student}, cookie \texttt{HttpOnly}, phân quyền server; Command Palette (\texttt{Ctrl+K}), Dark/Light Mode, \texttt{Demo Lab} (tua giờ, race test, reset).
+    \item \textbf{P1 — Mobility (\texttt{FR-P1-01..07}):} Danh mục 12 Hub \& bản đồ Leaflet 2D; tính sức chứa (\texttt{Usable}, \texttt{Effective Utilization}, cảnh báo $\ge 80\%$); lọc xe theo khung giờ (\texttt{Available} \& pin $>25\%$); bảo trì tài nguyên; \texttt{Smart Hub Redirect}.
+    \item \textbf{P2 — Reservation (\texttt{FR-P2-01..07}):} Đặt xe nửa mở $[\text{start},\text{end})$, giới hạn 1 booking/rental hoạt động, nhận/hủy trước 15 phút, trả xe tính $\mathrm{CO_2}$ tiết kiệm, đặt chỗ xe cá nhân, đỗ tạm sạc giữa chuyến (\texttt{Resume}).
+    \item \textbf{P3 — Smart Charging (\texttt{FR-P3-01..08}):} Sạc tức thời (\texttt{FLEET/RENTAL/PRIVATE}), đặt cặp chỗ + cổng nguyên tử, hàng đợi 4 tầng + \texttt{operator override}, báo hỏng \texttt{Faulty} \& failover giữ nguyên \% pin đã nạp.
+    \item \textbf{P4 — Operations \& What-if (\texttt{FR-P4-01..09}):} Dashboard + xuất CSV, vòng đời sự cố (\texttt{NEW $\rightarrow$ CLOSED}) + gộp trùng, điều chuyển 2 bước (\texttt{Approve $\rightarrow$ Dispatch $\rightarrow$ Arrived}), tra cứu danh bạ người dùng, 5 kịch bản What-if, so sánh A/B \& xuất \texttt{DRAFT}.
+  \end{itemize}
+\end{frame}
+
+% Yêu cầu Tự động hóa (NIFR) & Quy tắc Cốt lõi
+\begin{frame}
+  \frametitle{Yêu cầu Tự động hóa (\texttt{NIFR}) \& Quy tắc Cốt lõi}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Quy tắc nghiệp vụ cốt lõi (\texttt{BR-SYS})}
+        \begin{itemize}
+          \item \textbf{Mức sử dụng hiệu dụng:}\\
+          $\text{Util} = \dfrac{\text{Occupied} + \text{Reserved}}{\text{Total} - \text{Unavailable}} \times 100\%$\\
+          (Cảnh báo quá tải khi $\ge 80\%$).
+          \item \textbf{Ân hạn nhận xe / check-in:} \textbf{15 phút} $\rightarrow$ quá hạn tự chuyển \texttt{EXPIRED}.
+          \item \textbf{Tính nguyên tử:} Đặt cặp chỗ đỗ + cổng sạc xe cá nhân phải thành công cả 2 hoặc rollback toàn bộ.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Chức năng tự động hóa (\texttt{NIFR})}
+        \begin{itemize}
+          \item \textbf{Auto-charge:} Trả xe dùng chung với pin $\le 25\%$ tự tạo yêu cầu sạc \texttt{FLEET}.
+          \item \textbf{Sạc mô phỏng \& Chống đói:} $+1\%$ pin/phút \texttt{ACTIVE}; chờ $\ge 45$ phút tự động thăng bậc ưu tiên (\textit{Anti-Starvation}).
+          \item \textbf{Failover \& Incident:} Cổng \texttt{Faulty} $\rightarrow$ dừng phiên \texttt{INTERRUPTED} (giữ pin), đưa về hàng chờ ưu tiên khôi phục \& tự sinh Incident P4.
+          \item \textbf{Auto-escalation:} Sự cố chưa đóng tự tăng 1 mức độ nghiêm trọng sau mỗi 30 phút.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Yêu cầu Phi chức năng (NFR) & Kiểm chứng
+\begin{frame}
+  \frametitle{Yêu cầu Phi chức năng (\texttt{NFR}) \& Kết quả Kiểm chứng}
+  \scriptsize
+  \centering
+  \begin{tabular}{p{1.8cm} p{5.2cm} p{6.2cm}}
+    \toprule
+    \textbf{Mã NFR} & \textbf{Yêu cầu mục tiêu} & \textbf{Kết quả triển khai \& kiểm chứng} \\
+    \midrule
+    \texttt{NFR-SYS-01} & Đọc API trung bình $\le 500$ ms (50 client, $\ge 10$ Hub) & \textbf{Đạt:} Mean tổng \texttt{235.92 ms} (\texttt{143.67--488.62 ms} trên 750 GET) \\
+    \texttt{NFR-SYS-02} & Sắp xếp 100 yêu cầu sạc $\le 100$ ms & \textbf{Đạt:} Thuật toán thuần đạt \texttt{0.0905 ms} (max \texttt{0.27 ms}) \\
+    \texttt{NFR-SYS-03} & Đúng 1 winner khi 2 người đặt cùng xe & \textbf{Đạt:} SQLite \texttt{BEGIN IMMEDIATE} + recheck \texttt{version} (\texttt{201} vs \texttt{409}) \\
+    \texttt{NFR-SYS-04} & Nguyên tử cho cặp đỗ+sạc, return, arrival & \textbf{Đạt:} 1 transaction ngoài cùng, rollback sạch khi ngoại lệ \\
+    \texttt{NFR-SYS-05} & Cô lập tuyệt đối mô phỏng What-if & \textbf{Đạt:} Engine không có DB handle; đối chiếu SHA-256 trước/sau \\
+    \texttt{NFR-SYS-07} & Responsive Desktop/Mobile \& Light/Dark & \textbf{Đạt:} Kiểm chứng 1440px \& 390px, \texttt{0} lỗi JS, \texttt{0} tràn khung \\
+    \texttt{NFR-SYS-08} & Nhật ký kiểm toán chỉ thêm (\texttt{Append-only}) & \textbf{Đạt:} Cấm sửa/xóa ở cả Repository lẫn SQLite Trigger \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% =========================================================
+\section{Phân tích Use Cases}
+% =========================================================
+
+% Tổng quan Use Cases Toàn hệ thống
+\begin{frame}
+  \frametitle{Tổng quan Use Cases Toàn hệ thống}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \small
+      \textbf{Cấu trúc phân rã 4 phân hệ nghiệp vụ:}
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item \textbf{P1 — Mobility Hub \& Vehicle:} Tra cứu Hub/xe/chỗ đỗ, lọc xe khả dụng (\texttt{<<include>>}), bảo trì tài nguyên, gợi ý Hub thay thế (\texttt{<<extend>>}).
+        \item \textbf{P2 — Reservation \& Student:} Đặt xe dùng chung, hủy/nhận/trả xe, đặt chỗ xe cá nhân, đỗ tạm sạc giữa chuyến.
+        \item \textbf{P3 — Smart Charging:} Sạc tức thời, đặt lịch sạc + chỗ đỗ nguyên tử, hàng đợi 4 tầng, failover khi cổng hỏng.
+        \item \textbf{P4 — Operations \& What-if:} Dashboard mạng lưới, sự cố, tra cứu người dùng, điều chuyển xe, What-if \& A/B.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \centering
+      \safegraphic{width=\linewidth, height=5.8cm, keepaspectratio}{diagrams/mermaid/UC-SYSTEM.png}{Sơ đồ Use Case Toàn hệ thống}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% TÁCH RIÊNG: Nghiệp vụ trọng tâm P1 & P2 (Chữ)
+\begin{frame}
+  \frametitle{Use Case Trọng tâm: Phân hệ P1 \& P2 (Đặc tả Nghiệp vụ)}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{P1 — Quản lý Hub \& Khả dụng (\texttt{UC-P1-04, 06})}
+        \begin{itemize}\setlength{\itemsep}{4pt}
+          \item \textbf{Lọc khả dụng theo khung giờ (\texttt{UC-P1-04}):} Không chỉ nhìn nhãn \texttt{Available}; hệ thống kiểm tra đồng thời mức pin $>25\%$, lịch đặt chồng lấn, phiên sạc đang chạy và giữ chỗ điều chuyển.
+          \item \textbf{Bảo trì tài nguyên (\texttt{UC-P1-06}):} Chuyển xe/chỗ đỗ trống sang trạng thái bảo trì với lý do bắt buộc, tự động hủy hàng đợi sạc \texttt{FLEET} và ghi nhật ký Audit.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{block}{P2 — Đặt xe \& Trả xe (\texttt{UC-P2-02, 05})}
+        \begin{itemize}\setlength{\itemsep}{4pt}
+          \item \textbf{Đặt xe chống tranh chấp (\texttt{UC-P2-02}):} Khóa giao dịch + kiểm tra \texttt{version} $\rightarrow$ tạo đơn \texttt{RESERVED} với ân hạn 15 phút; yêu cầu tranh chấp đồng thời trả về \texttt{409 Conflict}.
+          \item \textbf{Trả xe nguyên tử (\texttt{UC-P2-05}):} Cập nhật vị trí xe và chỗ đỗ trong 1 transaction, tính lượng $\mathrm{CO_2}$ tiết kiệm, bàn giao phiên sạc \texttt{RENTAL $\rightarrow$ FLEET} hoặc auto-charge nếu pin $\le 25\%$.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% TÁCH RIÊNG: Sơ đồ phóng to cho P1 & P2
+\begin{frame}
+  \frametitle{Sơ đồ Phân tích: Use Case P1 \& Sequence Đặt xe P2}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \textbf{\small Sơ đồ Use Case Phân hệ P1 (\texttt{UC-P1})}\\[4pt]
+      \safegraphic{width=\linewidth, height=5.4cm, keepaspectratio}{diagrams/mermaid/UC-P1.png}{Sơ đồ Use Case P1}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \textbf{\small Sơ đồ Sequence Đặt xe P2 (\texttt{SEQ-P2-02})}\\[4pt]
+      \safegraphic{width=\linewidth, height=5.4cm, keepaspectratio}{diagrams/mermaid/SEQ-P2-02.png}{Sơ đồ Sequence Đặt xe P2}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% TÁCH RIÊNG: Nghiệp vụ trọng tâm P3 & P4 (Chữ)
+\begin{frame}
+  \frametitle{Use Case Trọng tâm: Phân hệ P3 \& P4 (Đặc tả Nghiệp vụ)}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{P3 — Điều phối Sạc \& Failover (\texttt{UC-CHG-02..04})}
+        \begin{itemize}\setlength{\itemsep}{4pt}
+          \item \textbf{Đặt cặp đỗ + sạc nguyên tử (\texttt{UC-CHG-02}):} Tạo đồng thời \texttt{ParkingBooking} + \texttt{ChargeRequest (SCHEDULED)}; nếu thiếu cổng sạc sẽ rollback toàn bộ cả chỗ đỗ.
+          \item \textbf{Hàng đợi thông minh \& Failover (\texttt{UC-CHG-03, 04}):} Xếp lịch theo 5 khóa ưu tiên (chống đói sau 45 phút); khi cổng \texttt{Faulty}, hệ thống bảo toàn \% pin đã nạp và tự động điều phối sang cổng dự phòng.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{block}{P4 — Vận hành \& What-if (\texttt{UC-P4-02, 05, 06})}
+        \begin{itemize}\setlength{\itemsep}{4pt}
+          \item \textbf{Quản lý sự cố thông minh (\texttt{UC-P4-02}):} Tự động gộp trùng sự cố cùng bộ ba \texttt{(hub, resource, type)}, tự tăng mức độ nghiêm trọng mỗi 30 phút chưa đóng.
+          \item \textbf{Mô phỏng What-if \& So sánh A/B (\texttt{UC-P4-05, 06}):} Chụp \texttt{Snapshot} băm SHA-256 $\rightarrow$ so sánh Run A và Run B trên cùng Snapshot $\rightarrow$ xuất kế hoạch điều chuyển \texttt{DRAFT}.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% TÁCH RIÊNG: Sơ đồ phóng to cho P3 & P4
+\begin{frame}
+  \frametitle{Sơ đồ Phân tích: Failover Sạc P3 \& Use Case Vận hành P4}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \textbf{\small Sơ đồ Sequence Failover Sạc P3 (\texttt{SEQ-CHG-04})}\\[4pt]
+      \safegraphic{width=\linewidth, height=5.4cm, keepaspectratio}{diagrams/mermaid/SEQ-CHG-04.png}{Sơ đồ Sequence Failover P3}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \textbf{\small Sơ đồ Use Case Phân hệ P4 (\texttt{UC-P4})}\\[4pt]
+      \safegraphic{width=\linewidth, height=5.4cm, keepaspectratio}{diagrams/mermaid/UC-P4.png}{Sơ đồ Use Case P4}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================
+\section{Kiến trúc, Thiết kế \& Kiểm chứng}
+% =========================================================
+
+% Kiến trúc Hệ thống: Modular Monolith & Ports
+\begin{frame}
+  \frametitle{Kiến trúc Hệ thống: Modular Monolith \& Ports}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \textbf{Kiến trúc tổng thể: Modular Monolith}
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item 1 tiến trình FastAPI + React SPA, tách 4 domain \texttt{mobility/}, \texttt{reservation/}, \texttt{charging/}, \texttt{operations/} + \texttt{simulation/}.
+        \item \textbf{Lý do lựa chọn:} Cho phép các nghiệp vụ xuyên phân hệ (đỗ+sạc, return, arrival) chạy chung \textbf{1 transaction nguyên tử}.
+        \item \textbf{Độc lập hạ tầng:} Các lớp \texttt{service.py / models.py / rules.py} không import FastAPI hay SQL, giao tiếp qua Ports (\texttt{TransactionManager, Repository}).
+        \item \textbf{Chiến lược DB:} SQLite WAL + \texttt{BEGIN IMMEDIATE} + tách \texttt{WritePolicy} dễ chuyển sang PostgreSQL.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \safegraphic{width=\linewidth, height=5.6cm, keepaspectratio}{diagrams/mermaid/CLASS-CORE.png}{Sơ đồ Lớp Core \& Transaction}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Deployment View & Thiết kế Lớp
+\begin{frame}
+  \frametitle{Deployment View \& Thiết kế Lớp}
+  \centering
+  \safegraphic{width=0.95\linewidth, height=2.9cm, keepaspectratio}{diagrams/mermaid/DEPLOYMENT.png}{Sơ đồ Triển khai Hệ thống (Deployment View)}
+  \vspace{0.15cm}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Môi trường Triển khai}
+        \begin{itemize}
+          \item \textbf{Production Demo (1 cổng \texttt{:8000}):} FastAPI phục vụ đồng thời React \texttt{dist/} và \texttt{/api/v1/*}, SQLite WAL tại \texttt{database/campus.sqlite}.
+          \item \textbf{Dev Mode:} Vite \texttt{:5173} proxy \texttt{/api} \& \texttt{/health} sang backend \texttt{:8000}.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Thiết kế Lớp (\texttt{CLASS-CORE, CLASS-P1..P4})}
+        \begin{itemize}
+          \item \texttt{CampusApplication} điều phối cổng Demo, \texttt{reconcile()} theo thời gian ảo và \texttt{WritePolicy}.
+          \item Các \texttt{Service} đóng gói quy tắc chuyển trạng thái; các \texttt{Entity} dùng Python \texttt{@dataclass} thuần.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Kiểm chứng Kỹ thuật & Kết quả Đo kiểm
+\begin{frame}
+  \frametitle{Kiểm chứng Kỹ thuật \& Kết quả Đo kiểm}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \begin{block}{Automated Test Suite (\texttt{pytest})}
+        \begin{itemize}
+          \item \textbf{35/35 tests passed} (\texttt{0} failures, \texttt{0} skipped), mỗi fixture chạy trên 1 file SQLite độc lập.
+          \item \textbf{Độ bao phủ toàn diện:}
+          \begin{itemize}
+            \item Xác thực RBAC \& bền vững qua restart.
+            \item Race barrier 2 kết nối tranh chấp đặt xe.
+            \item Paired rollback đỗ+sạc \& charger failover.
+            \item Incident lifecycle \& transfer arrival.
+            \item 5 kịch bản What-if, cô lập SHA-256 \& A/B fairness.
+          \end{itemize}
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{block}{Build \& Kiểm thử Giao diện}
+        \begin{itemize}
+          \item \textbf{Frontend Build (\texttt{vite build}):} \textbf{PASS} (50 modules, 0 lỗi TypeScript/JS).
+          \item \textbf{Browser Validation:} Kiểm thử 24 màn hình thực tế trên cả Desktop (1440px Light/Dark) và Mobile (390px).
+          \item \textbf{Chất lượng hiển thị:} \texttt{0} lỗi runtime JS, \texttt{0} lỗi tràn khung giao diện.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================
+\section{Demo Thực tế \& Tổng kết}
+% =========================================================
+
+% TÁCH RIÊNG: Giới thiệu 3 điểm nhấn Demo (Chữ)
+\begin{frame}
+  \frametitle{Giới thiệu Phần Demo: 3 Điểm Nhấn Nổi Bật}
+  \begin{enumerate}\setlength{\itemsep}{6pt}
+    \item \textbf{Smart Hub Redirect (Phân hệ P1):}
+    \begin{itemize}
+      \item Sử dụng tọa độ GPS thực (công thức Haversine) để chấm điểm đa tiêu chí (\texttt{50\% khoảng cách + 35\% tài nguyên khả dụng + 15\% độ thoáng}).
+      \item Tự động đề xuất tối đa 2 Hub lân cận tối ưu nhất khi Hub sinh viên đang chọn rơi vào trạng thái quá tải ($\ge 80\%$) hoặc hết xe đủ pin.
+    \end{itemize}
+    \item \textbf{Demo Lab — Campus Time-Warp \& Concurrency Race (Toàn hệ thống):}
+    \begin{itemize}
+      \item Tua nhanh đồng hồ nghiệp vụ ảo (\texttt{+15p}, \texttt{+45p}) để kiểm chứng trực tiếp cơ chế hủy đơn quá hạn 15 phút, sạc $+1\%$/phút và thăng hạng chống đói hàng chờ 45 phút.
+      \item Kích hoạt 2 kết nối DB chạy đua song song đặt cùng 1 xe: hiển thị trực quan đúng 1 người thắng (\texttt{200 OK}) và 1 người nhận xung đột (\texttt{409 Conflict}).
+    \end{itemize}
+    \item \textbf{What-if Simulation A/B \& Cô lập SHA-256 (Phân hệ P4):}
+    \begin{itemize}
+      \item So sánh trực tiếp \textbf{Phương án A (không can thiệp)} với \textbf{Phương án B (có điều chuyển xe)} trên cùng một Snapshot dữ liệu bằng biểu đồ đường cong và bảng Delta KPI, kèm xác thực mã băm không làm thay đổi DB thật.
+    \end{itemize}
+  \end{enumerate}
+\end{frame}
+
+% TÁCH RIÊNG: Ảnh giao diện Demo Lab & What-if A/B phóng lớn
+\begin{frame}
+  \frametitle{Giao diện Thực tế: Demo Lab \& Mô phỏng What-if A/B}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \textbf{\small Demo Lab — Tua giờ \& Race Test}\\[4pt]
+      \safegraphic{width=\linewidth, height=5.3cm, keepaspectratio}{assets/screens/12-demo-race.png}{Demo Lab — Tua giờ \& Race Test}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \textbf{\small Mô phỏng What-if \& So sánh A/B}\\[4pt]
+      \safegraphic{width=\linewidth, height=5.3cm, keepaspectratio}{assets/screens/simulation_ab_desktop.png}{What-if Simulation A/B}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================
+% Slide Giới thiệu Video Demo Hệ thống (Thay thế phần ảnh demo)
+% =========================================================
+% =========================================================
+% Slide Video Demo Hệ thống (Chỉ hiển thị khung Link Drive)
+% =========================================================
+\begin{frame}
+  \frametitle{Video Demo Hệ thống VeloHub}
+  \centering
+  \vspace*{0.6cm}
+  \begin{beamercolorbox}[sep=12pt,center,rounded=true,shadow=false]{block body}
+    {\Large\bfseries\color{BKTemplate} VIDEO TRÌNH DIỄN HỆ THỐNG VELOHUB}\\[6pt]
+    {\small\color{black!75} Minh họa trực quan các chức năng cốt lõi trên 4 phân hệ }
+  \end{beamercolorbox}
+
+  \vspace{0.55cm}
+  \fbox{\parbox[c][2.3cm][c]{0.72\textwidth}{
+    \centering
+    \textbf{\color{BKTemplate} LIÊN KẾT VIDEO DEMO (GOOGLE DRIVE)}\\[10pt]
+    \texttt{\normalsize https://drive.google.com/...}\\[6pt]
+    \textit{\scriptsize (Điền đường dẫn Google Drive tại đây)}
+  }}
+
+  \vspace{0.35cm}
+  {\footnotesize\textit{Nhấn vào liên kết phía trên để xem video trình diễn chi tiết}}
+\end{frame}
+
+% Bài học Kinh nghiệm & Hướng Phát triển
+\begin{frame}
+  \frametitle{Bài học Kinh nghiệm \& Hướng Phát triển}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Bài học kinh nghiệm rút ra}
+        \begin{itemize}\setlength{\itemsep}{4pt}
+          \item Không thể thay thế lịch đặt theo khoảng giờ bằng một nhãn trạng thái đơn lẻ.
+          \item Giao dịch ghi phải bao trọn các thao tác liên phân hệ (đỗ+sạc, return, arrival).
+          \item Xử lý đồng thời phải thiết kế đúng theo cơ chế khóa của DBMS (\texttt{BEGIN IMMEDIATE} trên SQLite).
+          \item Cô lập mô phỏng bằng tách hẳn kết nối DB và kiểm chứng checksum giúp an toàn tuyệt đối.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Hướng phát triển tiếp theo}
+        \begin{itemize}\setlength{\itemsep}{4pt}
+          \item Tích hợp khóa xe thông minh \& cảm biến IoT thực tế qua tầng adapter độc lập.
+          \item Chuyển đổi sang PostgreSQL kèm migration và kiểm thử tải hỗn hợp quy mô lớn.
+          \item Tích hợp đăng nhập SSO ĐHQG-HCM cho sinh viên và giảng viên.
+          \item Hiệu chuẩn các tham số mô phỏng What-if bằng dữ liệu vận hành thực tế.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================
+% Slide Cảm ơn & Hỏi đáp
+% =========================================================
+{
+  \setbeamertemplate{footline}{}
+  \setbeamertemplate{logo}{}
+  \begin{frame}[plain]
+    \centering
+    \vspace*{1.1cm}
+    \IfFileExists{assets/image/logoBK.png}{%
+      \includegraphics[height=1.25cm]{assets/image/logoBK.png}\\[0.35cm]
+    }{}
+    {\Huge\bfseries\color{BKTemplate} CẢM ƠN THẦY VÀ CÁC BẠN}\\[6pt]
+    {\LARGE\bfseries\color{BKTemplate} ĐÃ CHÚ Ý LẮNG NGHE!}\\[0.35cm]
+    \rule{0.55\textwidth}{0.8pt}\\[0.35cm]
+    {\large\textit{Nhóm thực hiện sẵn sàng giải đáp thắc mắc \& Demo trực tiếp hệ thống}}\\[0.5cm]
+    {\small\textbf{VELOHUB — SMART E-MOBILITY HUB} · CO3001 · HK261}
+  \end{frame}
+}
+
+\end{document}
