@@ -1,0 +1,1203 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{lmodern}
+\usepackage[left=3cm,right=2cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{array,booktabs,needspace}
+\usepackage{enumitem}
+\usepackage{setspace}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit}
+\usepackage[hidelinks,unicode]{hyperref}
+\usepackage{url}
+
+\definecolor{ReportNavy}{HTML}{2F78A5}
+\definecolor{ReportBlue}{HTML}{4A91B6}
+\definecolor{ReportTeal}{HTML}{65A9C8}
+\definecolor{ReportRule}{HTML}{CDE4EF}
+
+\setstretch{1.25}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\setcounter{tocdepth}{2}
+\renewcommand{\contentsname}{\textcolor{ReportNavy}{Mục lục}}
+\renewcommand{\listfigurename}{\textcolor{ReportNavy}{Danh mục hình}}
+\renewcommand{\listtablename}{\textcolor{ReportNavy}{Danh mục bảng}}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\addto\captionsvietnamese{\renewcommand{\refname}{Tài liệu tham khảo}}
+\renewcommand{\arraystretch}{1.22}
+\setlist[itemize]{leftmargin=1.5em,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=1.7em,itemsep=2pt,topsep=3pt}
+\setlist[description]{leftmargin=0pt,itemsep=3pt,font=\normalfont\bfseries}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\captionsetup[table]{position=top}
+\captionsetup[longtable]{skip=6pt}
+
+% Cột căn trái cho bảng
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\titleformat{\section}
+  {\color{ReportNavy}\normalfont\bfseries\Large}
+  {\textcolor{ReportTeal}{\thesection.}}{0.5em}{}
+  [\vspace{1pt}{\color{ReportRule}\titlerule}]
+\titleformat{\subsection}
+  {\color{ReportBlue}\normalfont\bfseries\large}
+  {\textcolor{ReportTeal}{\thesubsection.}}{0.5em}{}
+\titleformat{\subsubsection}
+  {\color{ReportBlue}\normalfont\bfseries\normalsize}
+  {\textcolor{ReportTeal}{\thesubsubsection.}}{0.5em}{}
+\titlespacing*{\section}{0pt}{15pt plus 2pt minus 2pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt plus 2pt minus 1pt}{4pt}
+
+% Thiết lập màu
+\definecolor{lightgreen}{RGB}{220,245,235}
+\definecolor{mymidgreen}{RGB}{0,130,0}
+
+% Thiết lập kích thước header và khoảng cách
+\setlength{\headheight}{44pt}
+\setlength{\headsep}{20pt}
+\setlength{\footskip}{20pt}
+
+% Thiết lập header/footer
+\pagestyle{fancy}
+\fancyhf{}
+
+\fancyhead[L]{%
+  \begin{tabular}{@{}m{2.0cm}@{\hskip 0.6em}m{11.5cm}@{}}
+    \includegraphics[width=2.0cm,height=1.1cm,keepaspectratio]{assets/image/bk_name_en.png} &
+    \parbox{11.5cm}{\footnotesize\color{ReportNavy}\textbf{Công nghệ Phần mềm (CO3001) --- Lớp TN01}\newline
+    \color{black!70}Smart E-Mobility Hub (VeloHub) --- Khu đô thị ĐHQG-HCM}\\[2pt]
+  \end{tabular}
+}
+\fancyfoot[C]{\thepage}
+
+\lstdefinestyle{reportcode}{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  breakatwhitespace=false,
+  frame=single,
+  backgroundcolor=\color{black!4},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=6pt,
+  tabsize=4,
+  showstringspaces=false,
+  keepspaces=true,
+  columns=fullflexible,
+  captionpos=b,
+  xleftmargin=0.6em,
+  framexleftmargin=0.4em,
+  rulecolor=\color{black!35}
+}
+\lstset{style=reportcode}
+\urlstyle{tt}
+\hypersetup{
+  pdftitle={Báo cáo Đồ án Công nghệ Phần mềm (CO3001) - Smart E-Mobility Hub (VeloHub)},
+  pdfauthor={Trần Minh Thuật; Hoàng Minh Hải; Trần Quốc Trung; Võ Lưu Thiên Phú},
+  pdfsubject={Công nghệ Phần mềm (CO3001) - Lớp TN01 - HK261},
+  pdfkeywords={Smart E-Mobility Hub, VeloHub, CO3001, FastAPI, React, SQLite, What-if Simulation}
+}
+
+% =========================================================
+% PROJECT INFORMATION
+% =========================================================
+\newcommand{\projectname}{Hệ thống Điều phối Phương tiện Điện Thông minh tại Khu đô thị ĐHQG-HCM (Smart E-Mobility Hub --- VeloHub)}
+\DeclareRobustCommand{\code}[1]{\begingroup\ttfamily\def\_{\textunderscore\allowbreak}#1\endgroup}
+
+% Chèn ảnh an toàn theo khung trang
+\newcommand{\safeimg}[1]{%
+  \IfFileExists{#1}{%
+    \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{#1}%
+  }{%
+    \fbox{\parbox{0.9\textwidth}{\centering\vspace{2.0cm}Không tìm thấy ảnh: \texttt{#1}\vspace{2.0cm}}}%
+  }%
+}
+\newcommand{\safeimghalf}[1]{%
+  \IfFileExists{#1}{%
+    \includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{#1}%
+  }{%
+    \fbox{\parbox{0.85\textwidth}{\centering\vspace{1.5cm}Không tìm thấy ảnh: \texttt{#1}\vspace{1.5cm}}}%
+  }%
+}
+
+\tikzset{
+  flow/.style={-{Latex[length=2mm]},thick},
+  event/.style={-{Latex[length=2mm]},thick,dashed}
+}
+
+\begin{document}
+
+% =========================================================
+% COVER PAGE
+% =========================================================
+\begin{titlepage}
+   \begin{tikzpicture}[remember picture,overlay,inner sep=0,outer sep=0]
+     \draw[blue!70!black, line width=3pt]
+       ([xshift=1.2cm, yshift=-1.2cm]current page.north west)
+       rectangle
+       ([xshift=-1.2cm, yshift=1.2cm]current page.south east);
+     \draw[blue!70!black, line width=0.6pt]
+       ([xshift=1.45cm, yshift=-1.45cm]current page.north west)
+       rectangle
+       ([xshift=-1.45cm, yshift=1.45cm]current page.south east);
+     \draw[blue!70!black, line width=0.6pt]
+       ([xshift=1.55cm, yshift=-1.55cm]current page.north west)
+       rectangle
+       ([xshift=-1.55cm, yshift=1.55cm]current page.south east);
+   \end{tikzpicture}
+
+    \begin{center}
+        \vspace*{0.8cm}
+        \large{\textbf{ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH}}\\
+        \textbf{TRƯỜNG ĐẠI HỌC BÁCH KHOA}\\
+        \vspace{1cm}
+        \includegraphics[width=3.5cm]{assets/image/logoBK.png}\\[1cm]
+
+        \Large \textbf{\textcolor{blue}{CÔNG NGHỆ PHẦN MỀM (CO3001)}}\\[0.4cm]
+        \normalsize \textbf{BÁO CÁO BÀI TẬP LỚN TỔNG HỢP (HK261)\\[0.15cm]
+        SMART E-MOBILITY HUB --- VELOHUB}\\[0.3cm]
+        \textbf{LỚP TN01}\\
+        \vspace{1.2cm}
+
+        \textbf{Giảng viên hướng dẫn: TS. Nguyễn Thành Công}\\[1.5cm]
+
+        \begin{tabular}{|p{5.8cm}|c|c|}
+            \hline
+            \textbf{Sinh viên thực hiện} & \textbf{MSSV} & \textbf{Phân hệ phụ trách}\\
+            \hline
+            Trần Minh Thuật & 2413393 & P1 --- Mobility Hub \& Vehicle\\
+            \hline
+            Hoàng Minh Hải & 2410898 & P2 --- Reservation \& Student\\
+            \hline
+            Trần Quốc Trung & 2413715 & P3 --- Smart Charging\\
+            \hline
+            Võ Lưu Thiên Phú & 2412693 & P4 --- Operations \& What-if\\
+            \hline
+        \end{tabular}
+    \end{center}
+\end{titlepage}
+
+% =========================================================
+% FRONT MATTER
+% =========================================================
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\listoftables
+\clearpage
+\listoffigures
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% =========================================================
+% PHẦN 1: ĐẶC TẢ YÊU CẦU HỆ THỐNG (SUBMISSION #1)
+% =========================================================
+\section{Đặc tả Yêu cầu Hệ thống (Submission \#1)}
+
+\subsection{Bối cảnh dự án, các bên liên quan và phạm vi}
+
+Khu đô thị Đại học Quốc gia TP.HCM (ĐHQG-HCM) tập trung nhiều trường đại học thành viên, ký túc xá, thư viện trung tâm, khu dịch vụ và nhà ga Metro số 1. Khi sinh viên di chuyển bằng Metro tới ga ĐHQG, nhu cầu sử dụng xe đạp điện và xe máy điện dùng chung để tiếp nối hành trình nội khu đặt ra một bài toán phần mềm đa ràng buộc: không chỉ quản lý trạng thái từng phương tiện, hệ thống phải phối hợp đồng thời sức chứa bãi đỗ, công suất trạm sạc và biến động nhu cầu di chuyển giữa các khu vực theo thời gian thực.
+
+\begin{table}[H]
+\centering
+\caption{Các bên liên quan, vai trò và kỳ vọng đối với hệ thống VeloHub}
+\label{tab:stakeholders}
+\small
+\begin{tabularx}{\textwidth}{@{}P{3.6cm}Y@{}}
+\toprule
+\textbf{Bên liên quan} & \textbf{Vai trò và kỳ vọng chính}\\
+\midrule
+Sinh viên (\code{Student}) & Tra cứu Hub và xe đủ pin ($>25\%$), giữ xe theo khung giờ, nhận và trả xe minh bạch; đặt trước chỗ đỗ kèm lịch sạc cho xe cá nhân và theo dõi trạng thái ngay trên điện thoại.\\
+Điều phối viên (\code{Operator}) & Giám sát mạng lưới Hub, cập nhật bảo trì tài nguyên, xử lý sự cố vận hành, điều tiết hàng đợi sạc khi có sự cố cổng và lập kế hoạch điều chuyển xe.\\
+Giám sát viên (\code{Supervisor}) & Kế thừa toàn bộ quyền của \code{Operator} và nắm quyền phê duyệt hoặc từ chối kế hoạch điều chuyển xe, kiểm soát rủi ro trước khi khóa tài nguyên.\\
+Ban quản lý Khu đô thị & Khai thác cân bằng đội xe giữa các Hub, tránh quá tải cục bộ (ngưỡng cảnh báo $\ge 80\%$), truy vết đầy đủ mọi thay đổi vận hành và đảm bảo không cấp trùng tài nguyên.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Mục tiêu và phạm vi MVP.} Hệ thống \textbf{VeloHub} hướng tới hoàn chỉnh bốn luồng nghiệp vụ xuyên suốt từ giao diện web React/TypeScript qua REST API FastAPI tới cơ sở dữ liệu SQLite lưu trữ bền vững:
+\begin{itemize}
+  \item \textbf{Trong phạm vi:} Đăng nhập và tự đăng ký tài khoản Sinh viên; danh mục 12 Hub (7 Hub khu vực ĐHQG-HCM, 4 Hub khu vực Quận 10 và 1 Trạm dịch vụ tạm ngưng) hiển thị trên bản đồ Leaflet 2D tương tác; lọc khả dụng xe theo khung giờ; đặt/hủy/nhận/trả xe có hạn ân hạn 15 phút và tính ước tính lượng $\mathrm{CO_2}$ tiết kiệm; đặt cặp chỗ đỗ và cổng sạc nguyên tử cho xe cá nhân; hàng đợi sạc ưu tiên 4 tầng kèm failover khi hỏng cổng; dashboard vận hành, vòng đời sự cố, tra cứu danh bạ người dùng chỉ đọc, điều chuyển xe có phê duyệt; 5 kịch bản mô phỏng What-if độc lập kèm so sánh A/B và sinh kế hoạch nháp; gợi ý chuyển Hub thông minh (\textit{Smart Hub Redirect}); cùng thanh công cụ thử nghiệm \textit{Demo Lab}, tìm nhanh \code{Ctrl+K} và nhật ký kiểm toán chỉ thêm (\textit{append-only}).
+  \item \textbf{Ngoài phạm vi MVP:} Thanh toán trực tuyến, khóa phần cứng xe thật, theo dõi GPS liên tục ngoài thời điểm nhận/trả, xác minh email/quên mật khẩu, bản đồ dẫn đường theo lượt hoặc 3D, mô hình học máy dự báo nhu cầu và triển khai đa tiến trình phân tán.
+\end{itemize}
+
+\subsection{Ranh giới hệ thống, tác nhân và quy tắc nghiệp vụ cốt lõi}
+
+Hệ thống xác định ba tác nhân con người chính là \textbf{Sinh viên} (\code{Student}), \textbf{Điều phối viên} (\code{Operator}) và \textbf{Giám sát viên} (\code{Supervisor}, kế thừa \code{Operator}). Khách chưa đăng nhập chỉ truy cập màn hình đăng nhập hoặc đăng ký tài khoản Sinh viên. Các thành phần tự động hóa nội bộ (tiến trình nền xử lý hết hạn/sạc pin, đồng hồ demo và bộ nhớ mô phỏng What-if) nằm bên trong ranh giới hệ thống và không được mô hình hóa như cảm biến IoT độc lập bên ngoài.
+
+Về kiến trúc nghiệp vụ, hệ thống chia thành bốn phân hệ phối hợp qua giao diện dịch vụ và giao dịch dùng chung: \textbf{P1} quản lý Hub, xe, chỗ đỗ và sức chứa; \textbf{P2} quản lý định danh, đặt xe, chuyến đi và đỗ xe cá nhân; \textbf{P3} quản lý cổng sạc, lịch sạc, hàng đợi ưu tiên và phiên sạc; \textbf{P4} phụ trách giám sát mạng lưới, sự cố, điều chuyển xe và mô phỏng What-if.
+
+\begin{table}[H]
+\centering
+\caption{Tóm tắt các quy tắc nghiệp vụ cốt lõi toàn hệ thống}
+\label{tab:core_rules}
+\small
+\begin{tabularx}{\textwidth}{@{}P{2.4cm}P{4.2cm}Y@{}}
+\toprule
+\textbf{Mã quy tắc} & \textbf{Tên quy tắc} & \textbf{Nội dung áp dụng}\\
+\midrule
+\code{BR-SYS-01} & Chuẩn hóa sức chứa Hub & $\text{UsableCapacity} = \text{Total} - \text{Unavailable}$; $\text{EffectiveUtilization} = (\text{Occupied} + \text{Reserved}) / \text{UsableCapacity} \times 100\%$. Khi mẫu số bằng 0 thì trả về rỗng (\code{null}).\\
+\code{BR-SYS-02} & Ngưỡng cảnh báo quá tải & Hub kích hoạt cờ \textit{Capacity Warning} khi Effective Utilization đạt từ $80\%$ trở lên.\\
+\code{BR-SYS-03} & Điều kiện xe thuê được & Xe dùng chung chỉ khả dụng khi ở trạng thái \code{Available}, pin $> 25\%$ và không bị trùng lịch đặt, phiên sạc \code{ACTIVE} hoặc giữ điều chuyển.\\
+\code{BR-SYS-04} & Ân hạn nhận chỗ 15 phút & Đơn đặt xe dùng chung hoặc đặt lịch sạc cá nhân tự động chuyển sang \code{EXPIRED} nếu quá thời điểm $\min(\text{start} + 15\text{ phút}, \text{end})$ mà chưa nhận.\\
+\code{BR-SYS-05} & Giao dịch nửa mở & Khoảng thời gian đặt tính theo nửa mở $[\text{start}, \text{end})$, cho phép hai lịch chạm biên liên tiếp nhau mà không xung đột.\\
+\code{BR-SYS-06} & Nguyên tử cặp đỗ--sạc & Đặt lịch sạc xe cá nhân phải giữ đồng thời chỗ đỗ và cổng sạc trong một giao dịch; thiếu một thành phần sẽ hoàn tác toàn bộ.\\
+\code{BR-SYS-07} & Cô lập mô phỏng What-if & Động cơ mô phỏng chỉ đọc bản sao Snapshot bất biến trong bộ nhớ, không nhận kết nối CSDL và đảm bảo trạng thái vận hành trước/sau hoàn toàn đồng nhất.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Sơ đồ Use Case toàn hệ thống và từng phân hệ}
+
+Hình~\ref{fig:uc_system} minh họa toàn bộ ranh giới và tương tác giữa ba tác nhân với các ca sử dụng của bốn phân hệ; các hình tiếp theo thể hiện phạm vi chi tiết theo từng phân hệ phụ trách.
+
+\begin{figure}[H]
+\centering
+\safeimg{diagrams/plantuml/UC-SYSTEM.png}
+\caption{Sơ đồ Use Case toàn hệ thống VeloHub}
+\label{fig:uc_system}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/UC-P1.png}
+\caption{Sơ đồ Use Case Phân hệ P1 --- Hub, xe và khả dụng (Thuật)}
+\label{fig:uc_p1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/UC-P2.png}
+\caption{Sơ đồ Use Case Phân hệ P2 --- Đặt xe và hành trình (Hải)}
+\label{fig:uc_p2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/UC-P3.png}
+\caption{Sơ đồ Use Case Phân hệ P3 --- Sạc thông minh và hàng chờ (Trung)}
+\label{fig:uc_p3}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/UC-P4.png}
+\caption{Sơ đồ Use Case Phân hệ P4 --- Vận hành và What-if (Phú)}
+\label{fig:uc_p4}
+\end{figure}
+
+\subsection{Danh mục Yêu cầu chức năng (Functional Requirements)}
+
+Bảng~\ref{tab:fr_interactive} tổng hợp các yêu cầu chức năng tương tác theo từng phân hệ và nhóm mở rộng phục vụ kiểm thử vận hành. Bảng~\ref{tab:fr_nifr} mô tả các yêu cầu phi tương tác tự động hóa (phần mở rộng nâng cao của hệ thống).
+
+{\footnotesize
+\begin{longtable}{@{}P{2.3cm}P{13.1cm}@{}}
+\caption{Danh mục Yêu cầu chức năng tương tác (\code{FR})}\label{tab:fr_interactive}\\
+\toprule
+\textbf{Mã yêu cầu} & \textbf{Mô tả yêu cầu và tiêu chí nghiệm thu}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã yêu cầu} & \textbf{Mô tả yêu cầu và tiêu chí nghiệm thu}\\
+\midrule
+\endhead
+\midrule
+\multicolumn{2}{r}{\footnotesize\emph{(tiếp theo trang sau)}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+\code{FR-AUTH-01} & Cho phép Sinh viên tự đăng ký bằng email và MSSV duy nhất; không cho phép phía client tự chọn vai trò nhân sự.\\
+\code{FR-AUTH-02} & Đăng nhập bằng email hoặc MSSV kèm mật khẩu băm muối; xác thực phiên qua cookie \code{HttpOnly} ở backend và hỗ trợ đăng xuất thu hồi phiên.\\
+\code{FR-AUTH-03} & Kiểm soát quyền truy cập ở phía máy chủ: Sinh viên chỉ thao tác trên đơn, chuyến đi và xe cá nhân của chính mình; chỉ \code{Supervisor} được duyệt điều chuyển.\\
+\code{FR-P1-01} & Quản lý danh mục 12 Hub tại ĐHQG-HCM và Quận 10 cùng tọa độ, trạng thái hoạt động, bộ lọc khu vực và bản đồ Leaflet 2D tương tác.\\
+\code{FR-P1-02} & Tính toán và hiển thị các chỉ số sức chứa \code{Usable}, \code{Occupied}, \code{Reserved}, \code{Available}, \code{Unavailable}, tỷ lệ sử dụng và số chỗ nhận trả thực tế.\\
+\code{FR-P1-03} & Cho phép tra cứu danh mục xe theo mã, loại xe, mức pin và trạng thái; gắn nhãn cảnh báo khi pin $\le 25\%$.\\
+\code{FR-P1-04} & Hiển thị danh sách chỗ đỗ tại từng Hub cùng trạng thái và mã xe đang chiếm chỗ.\\
+\code{FR-P1-05} & Lọc xe khả dụng theo khung giờ dự kiến dựa trên mức pin $> 25\%$ và kiểm tra giao thoa với các lịch đặt, phiên sạc hoặc giữ chỗ điều chuyển.\\
+\code{FR-P1-06} & Cho phép nhân sự vận hành đưa xe hoặc chỗ đỗ trống vào bảo trì và khôi phục lại, bắt buộc nhập lý do và ghi nhật ký kiểm toán.\\
+\code{FR-P1-07} & Chức năng \textit{Smart Hub Redirect} gợi ý tối đa 2 Hub thay thế cho nhu cầu nhận xe, trả xe hoặc sạc dựa trên khoảng cách Haversine và tài nguyên khả dụng.\\
+\code{FR-P2-01} & Tìm kiếm xe khả dụng theo Hub, loại xe và khoảng $[\text{start}, \text{end})$, cho phép đặt các lịch chạm biên.\\
+\code{FR-P2-02} & Tạo đơn giữ xe (\code{RESERVED}) theo giờ hoặc đặt nhanh; giới hạn mỗi Sinh viên tối đa một đơn giữ hoặc chuyến đi đang chạy; kiểm tra \code{version} trong giao dịch.\\
+\code{FR-P2-03} & Xem lịch sử và hủy đơn khi chưa nhận xe, giải phóng đúng phần giữ chỗ mà không ảnh hưởng các lịch hợp lệ khác.\\
+\code{FR-P2-04} & Nhận xe (\textit{Pickup}) đúng chủ sở hữu, đúng Hub trước hạn 15 phút; tạo chuyến \code{ACTIVE}, chuyển xe sang \code{In Use} và giải phóng chỗ đỗ nguồn.\\
+\code{FR-P2-05} & Trả xe (\textit{Return}) khi Hub đích còn chỗ nhận; kết thúc chuyến và đơn đặt, cập nhật chỗ đỗ, tính ước tính $\mathrm{CO_2}$ tiết kiệm và xử lý sạc nếu pin yếu.\\
+\code{FR-P2-06} & Khai báo xe cá nhân, đặt chỗ đỗ theo giờ, xác nhận vào bãi (\textit{Check-in}) và rời bãi (\textit{Check-out}).\\
+\code{FR-P2-07} & Tiếp tục hành trình (\textit{Resume}) sau khi đỗ tạm sạc giữa chuyến: dừng sạc, giải phóng chỗ tạm nhưng giữ nguyên trạng thái chuyến \code{ACTIVE}.\\
+\code{FR-P3-01} & Hiển thị tình trạng cổng sạc và hàng đợi; thông tin của người dùng khác được ẩn danh đối với Sinh viên.\\
+\code{FR-P3-02} & Gửi yêu cầu sạc cho ngữ cảnh \code{FLEET}, \code{RENTAL} hoặc \code{PRIVATE}; cấp cổng trống ngay hoặc xếp vào hàng chờ \code{QUEUED}, chặn gửi trùng.\\
+\code{FR-P3-03} & Đặt lịch sạc xe cá nhân ghép cùng chỗ đỗ trong một giao dịch nguyên tử; hoàn tác toàn bộ nếu một trong hai tài nguyên không đủ.\\
+\code{FR-P3-04} & Cung cấp thông tin tiến độ pin, vị trí hàng chờ, lý do ưu tiên và thời gian chờ ước tính (trả về rỗng nếu chưa thể phục vụ).\\
+\code{FR-P3-05} & Hủy lượt chờ/lịch đặt hoặc dừng phiên đang sạc; riêng xe cá nhân đã \textit{check-in} vẫn giữ chỗ đỗ đến khi \textit{check-out}.\\
+\code{FR-P3-06} & Hiển thị danh sách xe pin yếu và cổng lỗi cho vận hành; xe dùng chung trả về với pin $\le 25\%$ tự động tạo yêu cầu sạc \code{FLEET}.\\
+\code{FR-P3-07} & Xếp thứ tự hàng đợi sạc đa tiêu chí và cho phép \code{Operator} bật hoặc tắt cờ ưu tiên khẩn cấp (\textit{operator override}).\\
+\code{FR-P3-08} & Báo cổng sạc hỏng (\code{Faulty}) và khôi phục (\code{Available}); bảo toàn mức pin đã nạp và thực hiện chuyển cổng (\textit{failover}) cho phiên đang chạy.\\
+\code{FR-P4-01} & Dashboard tổng quan mạng lưới và chi tiết từng Hub (kèm biểu đồ sử dụng, lọc xe, xuất CSV), thống kê cả các xe đang lưu thông ngoài Hub.\\
+\code{FR-P4-02} & Quản lý vòng đời sự cố (\code{NEW} $\rightarrow$ \code{ACKNOWLEDGED} $\rightarrow$ \code{INVESTIGATING} $\rightarrow$ \code{RESOLVED} $\rightarrow$ \code{CLOSED}), hỗ trợ gộp trùng và tiếp nhận báo cáo nhanh từ Sinh viên.\\
+\code{FR-P4-03} & Phân tích dư/thiếu xe giữa các Hub theo nhu cầu dự báo và đề xuất cặp điều chuyển bảo đảm dự trữ an toàn tại Hub nguồn.\\
+\code{FR-P4-04} & Quy trình kế hoạch điều chuyển: \code{Supervisor} duyệt để khóa xe và chỗ đích; \code{Operator} điều phối xuất phát và xác nhận từng xe đến nơi nguyên tử.\\
+\code{FR-P4-05} & Cấu hình và chạy đủ 5 kịch bản What-if trên Snapshot bất biến, ghi nhận KPI, chuỗi thời gian, tác động từng Hub và giả định mô hình.\\
+\code{FR-P4-06} & Đối chiếu kết quả Baseline và Scenario, giải thích biến động KPI, lưu và xuất tệp JSON kết quả mô phỏng.\\
+\code{FR-P4-07} & So sánh A/B trên cùng Snapshot và cấu hình nền, chỉ khác danh sách điều chuyển trước (\textit{pre-transfers}), kèm cờ cảnh báo tính công bằng.\\
+\code{FR-P4-08} & Khởi tạo kế hoạch \code{DRAFT} từ phương án B đã áp dụng thành công, đảm bảo lặp lại lời gọi không tạo trùng bản nháp và chưa khóa tài nguyên thật.\\
+\code{FR-P4-09} & Cho phép nhân sự vận hành tra cứu danh bạ tài khoản và hoạt động hiện thời (chỉ đọc) để hỗ trợ xử lý sự cố.\\
+\code{FR-UI-01} & Hỗ trợ bảng lệnh điều hướng nhanh (\code{Ctrl+K}) và chuyển đổi giao diện Sáng/Tối (\textit{Light/Dark mode}).\\
+\code{FR-DEMO-01} & Cung cấp \textit{Demo Lab} cho phép nhân sự tua đồng hồ nghiệp vụ, chạy thử tranh chấp đồng thời trên 2 kết nối độc lập và khôi phục dữ liệu mẫu.\\
+\end{longtable}
+}
+
+{\footnotesize
+\begin{longtable}{@{}P{2.3cm}P{3.8cm}P{9.0cm}@{}}
+\caption{Danh mục Yêu cầu phi tương tác / Tự động hóa (\code{NIFR} --- Mở rộng)}\label{tab:fr_nifr}\\
+\toprule
+\textbf{Mã} & \textbf{Sự kiện kích hoạt} & \textbf{Hành vi tự động của hệ thống}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Sự kiện kích hoạt} & \textbf{Hành vi tự động của hệ thống}\\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\code{NIFR-P1-01} & Thay đổi trạng thái chỗ hoặc trả xe & Tự động tính lại tỷ lệ sử dụng hiệu dụng và bật/tắt cờ \textit{Capacity Warning} tại ngưỡng $80\%$.\\
+\code{NIFR-P2-01} & Tiến trình nền hoặc trước lệnh ghi & Thu hồi đơn giữ xe hoặc đặt chỗ cá nhân quá hạn 15 phút sang \code{EXPIRED}, không tác động chuyến đã nhận xe.\\
+\code{NIFR-CHG-01} & Thay đổi hàng đợi hoặc mốc giờ & Tính khóa sắp xếp ưu tiên sạc 5 thành phần; tự động thăng một bậc trong tầng khi xe chờ đạt mốc $\ge 45$ phút.\\
+\code{NIFR-CHG-02} & Giải phóng cổng hoặc đến giờ hẹn & Tự động cấp cổng rảnh cho lượt ưu tiên cao nhất và xử lý hết hạn cặp đỗ--sạc khi quá giờ.\\
+\code{NIFR-CHG-03} & Cổng chuyển sang \code{Faulty} & Dừng phiên ở trạng thái \code{INTERRUPTED}, giữ nguyên phần pin đã nạp và đưa yêu cầu quay lại hàng chờ ưu tiên khôi phục.\\
+\code{NIFR-CHG-04} & Trả xe với pin $\le 25\%$ & Tự động phát sinh yêu cầu sạc \code{FLEET}; nếu xe đủ pin đang chờ sạc vẫn có thể hủy hàng đợi để cho thuê ngay.\\
+\code{NIFR-CHG-05} & Phiên sạc ở trạng thái \code{ACTIVE} & Tăng tiến độ pin giả lập $+1\%$/phút đến tối đa $100\%$, dùng mốc \code{progressed\_at} để tránh cộng trùng.\\
+\code{NIFR-P4-01} & Tín hiệu sự cố / mốc 30 phút & Gộp các sự cố trùng tài nguyên và loại sự cố khi chưa đóng; tự động tăng mức độ nghiêm trọng sau mỗi 30 phút chậm xử lý.\\
+\code{NIFR-P4-02} & Thực thi mô phỏng What-if & Sao chép Snapshot sang không gian bộ nhớ riêng biệt, chạy engine không chạm DB và đối chiếu mã băm SHA-256 trước/sau.\\
+\code{NIFR-SYS-01} & Mọi thao tác ghi nghiệp vụ & Ghi nhận giá trị trước/sau vào bảng \code{audit\_logs} trong cùng giao dịch, bảo vệ chỉ-thêm bằng trigger SQLite.\\
+\end{longtable}
+}
+
+\subsection{Kịch bản Use Case chi tiết theo phân công 4 thành viên}
+
+\subsubsection{Phân hệ P1 --- Thuật}
+\begin{itemize}
+  \item \textbf{UC-P1-04 --- Lọc xe khả dụng cho thuê theo bản đồ và khung giờ:} Sinh viên chọn khu vực (ĐHQG-HCM hoặc Quận 10), chọn Hub trên bản đồ Leaflet hoặc danh sách và nhập khung giờ thuê. Hệ thống kiểm tra trạng thái hoạt động của Hub, lọc loại bỏ xe có pin $\le 25\%$, xe đang bảo trì, đang có chuyến, đang sạc \code{ACTIVE} hoặc có lịch đặt/điều chuyển trùng khoảng giờ. Kết quả trả về danh sách xe đủ điều kiện cùng lý do cho các xe bị chặn; trường hợp thiếu xe tại Hub được chọn, giao diện hiển thị thêm gợi ý từ \textit{Smart Hub Redirect} (không tự giữ tài nguyên).
+  \item \textbf{UC-P1-06 --- Cập nhật trạng thái bảo trì tài nguyên:} Nhân sự vận hành chọn xe hoặc chỗ đỗ trống để chuyển sang bảo trì (\code{Maintenance} / \code{Unavailable}) hoặc khôi phục hoạt động kèm lý do bắt buộc. Backend khóa tài nguyên trong giao dịch, kiểm tra không có lịch đặt/chiếm chỗ xung đột, tự động hủy lượt chờ sạc \code{FLEET} nếu xe bảo trì, cập nhật \code{version} và ghi nhật ký kiểm toán. Mọi lỗi phân quyền (403), xung đột lịch (409) hoặc thiếu lý do (422) đều hoàn tác toàn bộ.
+\end{itemize}
+
+\subsubsection{Phân hệ P2 --- Hải}
+\begin{itemize}
+  \item \textbf{UC-P2-02 --- Đặt xe dùng chung:} Sau khi chọn xe khả dụng, Sinh viên gửi yêu cầu đặt xe kèm khoảng giờ và mã phiên bản \code{version} của xe. Trong một giao dịch ghi độc quyền (\code{BEGIN IMMEDIATE}), hệ thống khóa hồ sơ Sinh viên và xe, kiểm tra lại chưa có đơn đang chạy, kiểm tra trùng lịch/phiên sạc, hủy lượt chờ sạc \code{FLEET} nếu có, tạo bản ghi đặt xe ở trạng thái \code{RESERVED} với hạn nhận $\text{start} + 15\text{ phút}$ và tăng \code{version}. Nếu hai Sinh viên đặt cùng một xe, chỉ một yêu cầu thành công (201) và yêu cầu còn lại nhận lỗi xung đột (409).
+  \item \textbf{UC-P2-05 --- Trả xe tại Hub đích:} Sinh viên có chuyến đi \code{ACTIVE} chọn Hub đích để trả xe (có thể cập nhật mức pin nếu không đang sạc). Hệ thống khóa xe và chỗ đỗ đích, kiểm tra chỗ nhận trống hoặc sử dụng chỗ đỗ tạm hiện tại tại cùng Hub, ghi nhận vị trí mới của xe, kết thúc chuyến đi và đơn đặt, tính toán thời lượng cùng lượng $\mathrm{CO_2}$ tiết kiệm ước tính. Nếu xe đang sạc giữa chuyến, yêu cầu sạc \code{RENTAL} được chuyển tiếp liền mạch sang ngữ cảnh \code{FLEET}; nếu pin trả $\le 25\%$, hệ thống tự động tạo yêu cầu sạc \code{FLEET}.
+\end{itemize}
+
+\subsubsection{Phân hệ P3 --- Trung}
+\begin{itemize}
+  \item \textbf{UC-CHG-01 --- Gửi yêu cầu sạc tức thời:} Sinh viên hoặc nhân sự gửi yêu cầu sạc phù hợp với ngữ cảnh: \code{FLEET} (xe đỗ tại Hub), \code{RENTAL} (xe đang trong chuyến đi và đã nhận chỗ đỗ tạm) hoặc \code{PRIVATE} (xe cá nhân đã \textit{check-in}). Hệ thống kiểm tra chưa có lượt sạc đang chờ hoặc đang chạy cho xe đó, tạo yêu cầu \code{QUEUED}, tính khóa ưu tiên và cấp cổng trống ngay nếu có sẵn.
+  \item \textbf{UC-CHG-02 --- Đặt lịch sạc và chỗ đỗ cho xe cá nhân:} Sinh viên chọn xe cá nhân, Hub, khung giờ và mức pin hiện tại. Trong một giao dịch nguyên tử duy nhất, hệ thống tạo lịch đỗ \code{ParkingBooking} và tìm cổng sạc không lỗi không trùng lịch để tạo \code{ChargeRequest} ở trạng thái \code{SCHEDULED}. Nếu không còn cổng sạc phù hợp sau khi đã chọn chỗ đỗ, giao dịch hoàn tác cả hai bản ghi.
+  \item \textbf{UC-CHG-03 --- Quản lý hàng đợi và điều chỉnh ưu tiên:} \code{Operator} theo dõi danh sách hàng chờ kèm lý do ưu tiên, thời gian đã chờ và thời gian chờ dự kiến (ETA). Với các lượt \code{QUEUED}, nhân sự có thể bật hoặc bỏ cờ ưu tiên khẩn cấp (\textit{operator override}); hệ thống kiểm tra quyền nhân sự, sắp xếp lại hàng chờ theo khóa 5 tầng (kèm cơ chế thăng hạng khi chờ $\ge 45$ phút) và cấp cổng ngay nếu có cổng rảnh.
+  \item \textbf{UC-CHG-04 --- Xử lý cổng sạc hỏng và chuyển cổng (Failover):} Khi \code{Operator} đánh dấu một cổng sạc sang \code{Faulty}, hệ thống cập nhật mức pin đã nạp tính đến thời điểm hiện tại, đóng phiên cũ sang trạng thái \code{INTERRUPTED}, giữ nguyên yêu cầu sạc gốc và đưa lại vào hàng đợi ưu tiên khôi phục để cấp cổng thay thế ngay nếu có, đồng thời rà soát chuyển cổng cho các lịch \code{SCHEDULED} sắp tới và tự động ghi nhận sự cố bên phân hệ P4.
+\end{itemize}
+
+\subsubsection{Phân hệ P4 --- Phú}
+\begin{itemize}
+  \item \textbf{UC-P4-02 --- Báo cáo và xử lý sự cố vận hành:} Sinh viên có thể gửi báo cáo sự cố nhanh trong chuyến đi (mặc định mức \code{MEDIUM}), còn \code{Operator/Supervisor} tiếp nhận và điều phối toàn bộ vòng đời sự cố. Nếu sự cố mới trùng Hub, loại và mã tài nguyên với một sự cố chưa \code{CLOSED}, hệ thống gộp vào hồ sơ đang mở và tăng số lần ghi nhận thay vì tạo trùng. Quá trình xử lý tuân thủ chặt thứ tự \code{NEW} $\rightarrow$ \code{ACKNOWLEDGED} $\rightarrow$ \code{INVESTIGATING} $\rightarrow$ \code{RESOLVED} $\rightarrow$ \code{CLOSED}, mỗi bước đều thêm dòng thời gian và nhật ký kiểm toán. Việc đóng sự cố chỉ kết thúc hồ sơ vận hành, không tự động sửa trạng thái thiết bị gốc ở P1/P3.
+  \item \textbf{UC-P4-05 \& UC-P4-06 --- Thiết lập, chạy mô phỏng What-if và so sánh A/B:} Nhân sự chọn 1 trong 5 kịch bản mẫu (\code{DEMAND\_SURGE}, \code{HUB\_CAPACITY\_STRESS}, \code{CHARGING\_DEMAND\_SURGE}, \code{CHARGER\_FAILURE}, \code{VEHICLE\_CLUSTERING}), Hub mục tiêu và bước thời gian. Hệ thống đóng băng trạng thái toàn mạng vào \code{Snapshot} kèm mã băm SHA-256, sao chép sang hai vùng nhớ tách biệt (\textit{Baseline} và \textit{Scenario}) để tính chuỗi thời gian và KPI mà không truyền kết nối DB vào engine. Trên cùng \code{Snapshot} và tham số nền của lượt A, lượt B chỉ bổ sung danh sách điều chuyển trước (\textit{pre-transfers}) để so sánh mức cải thiện thực tế, xuất JSON và cho phép tạo kế hoạch \code{DRAFT} (chưa giữ tài nguyên thật).
+  \item \textbf{UC-P4-09 --- Tra cứu danh bạ người dùng hỗ trợ vận hành:} Cung cấp góc nhìn chỉ đọc cho \code{Operator/Supervisor} tìm kiếm theo tên, email, MSSV hoặc vai trò nhằm xác minh nhanh đơn đặt xe, chuyến đi hay phiên sạc hiện tại của sinh viên khi xử lý sự cố.
+\end{itemize}
+
+\subsection{Yêu cầu phi chức năng và Ma trận truy vết đề bài}
+
+{\footnotesize
+\begin{longtable}{@{}P{2.2cm}P{5.5cm}P{7.4cm}@{}}
+\caption{Các yêu cầu phi chức năng chính của hệ thống (\code{NFR})}\label{tab:nfr}\\
+\toprule
+\textbf{Mã NFR} & \textbf{Mục tiêu định lượng} & \textbf{Giải pháp triển khai và kiểm chứng}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã NFR} & \textbf{Mục tiêu định lượng} & \textbf{Giải pháp triển khai và kiểm chứng}\\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\code{NFR-SYS-01} & API đọc trung bình $\le 500$ ms (50 client đồng thời, $\ge 10$ Hub) & Tối ưu truy vấn theo giao dịch đọc có bộ nhớ đệm phạm vi giao dịch; đo kiểm chứng bằng \code{benchmark.py} trên 750 lượt GET.\\
+\code{NFR-SYS-02} & Sắp xếp 100 yêu cầu sạc $\le 100$ ms & Thuật toán tuple đa tầng thuần Python tách khỏi SQL/UI; đo trung bình $0.0905$ ms cho 100 yêu cầu.\\
+\code{NFR-SYS-03} & Chống cấp trùng đồng thời (đúng 1 winner) & SQLite WAL + \code{BEGIN IMMEDIATE} kết hợp kiểm tra lại điều kiện và \code{version}; kiểm chứng bằng barrier 2 kết nối DB độc lập.\\
+\code{NFR-SYS-04} & Tính nguyên tử giao dịch ghép & Đặt cặp đỗ--sạc, nhận/trả xe và chuyển vị trí điều chuyển chạy trong một giao dịch ngoài cùng, hoàn tác sạch khi phát sinh ngoại lệ.\\
+\code{NFR-SYS-05} & Cô lập tuyệt đối trạng thái mô phỏng & Engine chỉ nhận bản sao dữ liệu (\code{dict}), đối chiếu mã băm nguồn trước/sau chạy và bảo toàn tập định danh xe dùng chung.\\
+\code{NFR-SYS-06} & Tính module hóa, dễ bảo trì & Tổ chức 4 domain độc lập (\code{mobility}, \code{reservation}, \code{charging}, \code{operations}/\code{simulation}) giao tiếp qua \code{ports.py}.\\
+\code{NFR-SYS-07} & Responsive và khả năng truy cập UI & Giao diện VeloHub hỗ trợ desktop 1440px, mobile 390px/320px, Light/Dark mode tương phản chuẩn và phím tắt \code{Ctrl+K}/\code{Escape}.\\
+\code{NFR-SYS-08} & Nhật ký kiểm toán chỉ thêm & Ghi nhận trước/sau cùng giao dịch; ngăn sửa/xóa từ cả lớp repository lẫn trigger SQLite.\\
+\code{NFR-SYS-09} & Bền vững dữ liệu và bảo mật phiên & Lưu trữ bền vững qua khởi động lại server; mật khẩu PBKDF2-HMAC-SHA256 600.000 vòng, token phiên lưu dạng băm SHA-256 trong cookie \code{HttpOnly}.\\
+\end{longtable}
+}
+
+\begin{table}[H]
+\centering
+\caption{Ma trận truy vết yêu cầu từ đề bài CO3001 tới các phân hệ}
+\label{tab:traceability}
+\small
+\begin{tabularx}{\textwidth}{@{}P{4.4cm}P{2.2cm}P{2.8cm}Y@{}}
+\toprule
+\textbf{Nội dung đề bài} & \textbf{Phân hệ} & \textbf{Mã yêu cầu} & \textbf{Màn hình / kiểm thử đại diện}\\
+\midrule
+Mô hình Hub, xe, chỗ đỗ, cổng sạc và mức sử dụng & P1, P3 & \code{FR-P1-01..06}, \code{FR-P3-01} & Khám phá Hub (Leaflet 2D), Tổng quan mạng\\
+Tìm/lọc xe, đặt xe, nhận xe và trả xe & P1, P2 & \code{FR-P1-05}, \code{FR-P2-01..05} & Khám phá Hub $\rightarrow$ Chuyến đi của tôi\\
+Đặt chỗ đỗ và lịch sạc cho xe cá nhân & P2, P3 & \code{FR-P2-06}, \code{FR-P3-03..05} & Đỗ xe \& Sạc điện (kiểm thử rollback nguyên tử)\\
+Lập lịch sạc thông minh, ưu tiên pin yếu/lịch gần & P3 & \code{FR-P3-07}, \code{NIFR-CHG-01..05} & Điều phối sạc (kiểm thử boundary \& failover)\\
+Giám sát quá tải $\ge 80\%$, sự cố và điều chuyển & P1, P4 & \code{FR-P4-01..04}, \code{FR-P4-09} & Tổng quan, Sự cố, Điều chuyển xe, Người dùng\\
+Mô phỏng What-if và gợi ý Hub thay thế & P1, P4 & \code{FR-P4-05..08}, \code{FR-P1-07} & Phòng mô phỏng What-if A/B, Smart Redirect\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =========================================================
+% PHẦN 2: THIẾT KẾ GIAO DIỆN & MÔ HÌNH HÀNH VI (SUBMISSION #2)
+% =========================================================
+\clearpage
+\section{Thiết kế Giao diện \& Mô hình Hành vi (Submission \#2)}
+
+\subsection{Nguyên tắc thiết kế giao diện và danh mục màn hình}
+
+Giao diện \textbf{VeloHub} sử dụng tông màu \textit{Electric Blue} chủ đạo (hỗ trợ cả chế độ Sáng và Tối), màu xanh lá cho trạng thái thành công, màu hổ phách cho cảnh báo/chờ và màu đỏ nâu cho lỗi. Mọi trạng thái đều đi kèm nhãn văn bản giải thích thay vì chỉ dựa vào màu sắc. Tên nút thao tác phản ánh đúng ngữ nghĩa nghiệp vụ: \textit{Giữ xe} chỉ tạo đơn \code{RESERVED}, \textit{Nhận xe} mới tạo chuyến \code{ACTIVE} và \textit{Trả xe \& kết thúc} mới hoàn tất chuyến.
+
+Trên máy tính, hệ thống bố trí thanh điều hướng bên trái, dải chuyển nhanh Hub theo khu vực ĐHQG-HCM/Quận 10, thanh đếm ngược hạn nhận 15 phút trên đầu trang và hộp tìm nhanh \code{Ctrl+K}. Trên thiết bị di động, biểu mẫu tự động co về một cột kèm thanh điều hướng gọn. Bản đồ Leaflet/OpenStreetMap hiển thị các marker sức chứa trực quan, cho phép định vị người dùng để gợi ý Hub gần nhất và có lưới SVG dự phòng khi mất kết nối bản đồ nền.
+
+\begin{table}[H]
+\centering
+\caption{Danh mục các màn hình tương tác chính trong hệ thống VeloHub}
+\label{tab:ui_catalog}
+\small
+\begin{tabularx}{\textwidth}{@{}P{3.4cm}P{2.2cm}P{3.8cm}Y@{}}
+\toprule
+\textbf{Màn hình} & \textbf{Vai trò} & \textbf{Đầu vào / thao tác chính} & \textbf{Kết quả và xử lý ngoại lệ}\\
+\midrule
+Đăng nhập / Đăng ký & Khách & Email/MSSV, mật khẩu; đăng ký bổ sung họ tên & Cấp cookie phiên; sai thông tin trả 401, trùng email/MSSV trả 409.\\
+Khám phá Hub & Sinh viên / Nhân sự & Chọn khu vực, Hub, loại xe, khung giờ & Hiển thị xe đủ pin, lý do xe bận, gợi ý \textit{Smart Redirect}; tranh chấp version trả 409.\\
+Chuyến đi của tôi & Sinh viên & Nhận xe, hủy đơn, đỗ tạm sạc, báo sự cố, trả xe & Đồng bộ Booking--Rental--Vehicle; tính $\mathrm{CO_2}$ tiết kiệm; Hub đầy trả 409.\\
+Đỗ xe \& Sạc điện & Sinh viên & Chọn xe cá nhân (hoặc nhập mới), thời lượng, pin, check-in/out & Giữ đồng thời chỗ đỗ và cổng sạc; thiếu tài nguyên hoàn tác toàn bộ.\\
+Tổng quan mạng lưới & Nhân sự P4 & Lọc Hub/xe, xem biểu đồ sử dụng, xuất CSV & Thống kê toàn mạng (bao gồm cả xe đang lưu thông ngoài Hub).\\
+Điều phối sạc & Nhân sự P3 & Gửi sạc \code{FLEET}, bật/tắt override, báo hỏng/sửa cổng & Sắp xếp hàng đợi 4 tầng, failover phiên đang chạy không mất pin.\\
+Sự cố vận hành & Nhân sự P4 & Tạo mới, phân công, ghi chú, giải quyết, đóng & Gộp trùng sự cố cùng tài nguyên; đóng sự cố không tự sửa cổng.\\
+Điều chuyển xe & Nhân sự / Supervisor & Lập kế hoạch, duyệt, xuất phát, xác nhận từng xe đến đích & \code{Supervisor} duyệt mới giữ tài nguyên; cập nhật vị trí nguyên tử khi đến nơi.\\
+Tra cứu người dùng & Nhân sự P4 & Tìm theo tên/email/MSSV, lọc vai trò & Xem chỉ đọc hoạt động hiện tại của sinh viên để hỗ trợ sự cố.\\
+Phòng What-if A/B & Nhân sự P4 & Chọn kịch bản, Hub, horizon, thêm \textit{pre-transfers}, xuất JSON & Hiển thị biểu đồ chuỗi thời gian, bảng Delta KPI và tạo kế hoạch \code{DRAFT}.\\
+Demo Lab \& Nhật ký & Nhân sự & Tua thời gian, chạy thử tranh chấp, reset mẫu, lọc audit & Tái hiện no-show 15p, chống đói 45p, race 2 kết nối và tra vết bất biến.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Thiết kế giao diện mẫu (UI Mockups)}
+
+Các hình dưới đây trình bày giao diện mẫu thực tế đại diện cho cổng Sinh viên (P1--P3) và không gian vận hành (P4) của ứng dụng VeloHub; chuỗi đầy đủ toàn bộ các bước nghiệp vụ được trình bày chi tiết tại Mục~\ref{sec:demo}.
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/hub_desktop.png}
+\caption{Giao diện Khám phá Hub và chọn khung giờ thuê xe (Cổng Sinh viên --- P1/P2)}
+\label{fig:ui_explore}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/park_charged_desktop.png}
+\caption{Giao diện Đặt chỗ đỗ và Sạc xe cá nhân theo khung giờ (P2/P3)}
+\label{fig:ui_charging}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/operator_overview_desktop.png}
+\caption{Giao diện Tổng quan mạng lưới vận hành (Không gian Nhân sự --- P4)}
+\label{fig:ui_operator}
+\end{figure}
+
+\subsection{Sơ đồ Tuần tự (Sequence Diagrams) và Sơ đồ Hoạt động (Activity Diagrams)}
+
+Mỗi ca sử dụng chi tiết được mô hình hóa bằng một cặp sơ đồ Tuần tự (\code{SEQ-*}) và Hoạt động (\code{ACT-*}). Ở các sơ đồ Tuần tự, tầng biên HTTP chịu trách nhiệm xác thực phiên cookie và kiểm tra dữ liệu đầu vào, còn giao dịch ghi ngoài cùng đảm bảo khóa tài nguyên và ghi nhật ký kiểm toán nguyên tử. Các sơ đồ Hoạt động làm rõ điều kiện bảo vệ (\textit{guard}), đặc biệt là phân biệt giữa thiếu cổng sạc (vẫn có thể xếp hàng đợi \code{QUEUED}) với thiếu chỗ đỗ (từ chối nhận xe vào Hub).
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/SEQ-P1-04.png}
+\caption{Sơ đồ Tuần tự \code{SEQ-P1-04} --- Lọc xe khả dụng theo lịch (Thuật)}
+\label{fig:seq_p1_04}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/ACT-P1-04.png}
+\caption{Sơ đồ Hoạt động \code{ACT-P1-04} --- Lọc xe khả dụng theo lịch (Thuật)}
+\label{fig:act_p1_04}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/SEQ-P1-06.png}
+\caption{Sơ đồ Tuần tự \code{SEQ-P1-06} --- Cập nhật bảo trì tài nguyên (Thuật)}
+\label{fig:seq_p1_06}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/ACT-P1-06.png}
+\caption{Sơ đồ Hoạt động \code{ACT-P1-06} --- Cập nhật bảo trì tài nguyên (Thuật)}
+\label{fig:act_p1_06}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/SEQ-P2-02.png}
+\caption{Sơ đồ Tuần tự \code{SEQ-P2-02} --- Đặt xe nguyên tử và kiểm tra version (Hải)}
+\label{fig:seq_p2_02}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/ACT-P2-02.png}
+\caption{Sơ đồ Hoạt động \code{ACT-P2-02} --- Đặt xe nguyên tử (Hải)}
+\label{fig:act_p2_02}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/SEQ-P2-05.png}
+\caption{Sơ đồ Tuần tự \code{SEQ-P2-05} --- Trả xe và bàn giao lượt sạc (Hải)}
+\label{fig:seq_p2_05}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/ACT-P2-05.png}
+\caption{Sơ đồ Hoạt động \code{ACT-P2-05} --- Trả xe và bàn giao lượt sạc (Hải)}
+\label{fig:act_p2_05}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/SEQ-CHG-01.png}
+\caption{Sơ đồ Tuần tự \code{SEQ-CHG-01} --- Gửi yêu cầu sạc tức thời (Trung)}
+\label{fig:seq_chg_01}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/ACT-CHG-01.png}
+\caption{Sơ đồ Hoạt động \code{ACT-CHG-01} --- Gửi yêu cầu sạc tức thời (Trung)}
+\label{fig:act_chg_01}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/SEQ-CHG-02.png}
+\caption{Sơ đồ Tuần tự \code{SEQ-CHG-02} --- Đặt cặp chỗ đỗ và cổng sạc nguyên tử (Trung)}
+\label{fig:seq_chg_02}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/ACT-CHG-02.png}
+\caption{Sơ đồ Hoạt động \code{ACT-CHG-02} --- Đặt cặp chỗ đỗ và cổng sạc (Trung)}
+\label{fig:act_chg_02}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/SEQ-CHG-03.png}
+\caption{Sơ đồ Tuần tự \code{SEQ-CHG-03} --- Điều chỉnh thứ tự hàng đợi sạc (Trung)}
+\label{fig:seq_chg_03}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/ACT-CHG-03.png}
+\caption{Sơ đồ Hoạt động \code{ACT-CHG-03} --- Điều chỉnh thứ tự hàng đợi sạc (Trung)}
+\label{fig:act_chg_03}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/SEQ-CHG-04.png}
+\caption{Sơ đồ Tuần tự \code{SEQ-CHG-04} --- Xử lý sự cố cổng sạc và failover (Trung)}
+\label{fig:seq_chg_04}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/ACT-CHG-04.png}
+\caption{Sơ đồ Hoạt động \code{ACT-CHG-04} --- Xử lý sự cố cổng sạc và failover (Trung)}
+\label{fig:act_chg_04}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/SEQ-P4-02.png}
+\caption{Sơ đồ Tuần tự \code{SEQ-P4-02} --- Vòng đời quản lý sự cố vận hành (Phú)}
+\label{fig:seq_p4_02}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/ACT-P4-02.png}
+\caption{Sơ đồ Hoạt động \code{ACT-P4-02} --- Quy trình xử lý sự cố vận hành (Phú)}
+\label{fig:act_p4_02}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/SEQ-P4-05.png}
+\caption{Sơ đồ Tuần tự \code{SEQ-P4-05} --- Mô phỏng What-if và so sánh A/B cô lập (Phú)}
+\label{fig:seq_p4_05}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/ACT-P4-05.png}
+\caption{Sơ đồ Hoạt động \code{ACT-P4-05} --- Quy trình chạy What-if và tạo bản nháp (Phú)}
+\label{fig:act_p4_05}
+\end{figure}
+
+\subsection{Sơ đồ Trạng thái (State-chart Diagrams)}
+
+Sáu sơ đồ trạng thái dưới đây đặc tả vòng đời chuyển trạng thái của các thực thể cốt lõi. Lưu ý tách biệt rõ giữa \code{Vehicle.status} với trạng thái vận chuyển trên \code{TransferItem} (không thêm trạng thái giả vào thực thể xe), cũng như phân biệt trạng thái xử lý sự cố (\code{NEW} $\rightarrow$ \code{CLOSED}) với mức độ nghiêm trọng (\textit{Severity}).
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/STATE-VEHICLE.png}
+\caption{Sơ đồ Trạng thái \code{STATE-VEHICLE} --- Vòng đời trạng thái xe dùng chung}
+\label{fig:state_vehicle}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/STATE-BOOKING.png}
+\caption{Sơ đồ Trạng thái \code{STATE-BOOKING} --- Vòng đời đơn đặt xe}
+\label{fig:state_booking}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/STATE-PARKING.png}
+\caption{Sơ đồ Trạng thái \code{STATE-PARKING} --- Vòng đời đặt chỗ đỗ xe cá nhân}
+\label{fig:state_parking}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/STATE-CHARGING.png}
+\caption{Sơ đồ Trạng thái \code{STATE-CHARGING} --- Vòng đời yêu cầu sạc}
+\label{fig:state_charging}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/STATE-INCIDENT.png}
+\caption{Sơ đồ Trạng thái \code{STATE-INCIDENT} --- Vòng đời hồ sơ sự cố vận hành}
+\label{fig:state_incident}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/STATE-PLAN.png}
+\caption{Sơ đồ Trạng thái \code{STATE-PLAN} --- Vòng đời kế hoạch điều chuyển xe}
+\label{fig:state_plan}
+\end{figure}
+
+% =========================================================
+% PHẦN 3: KIẾN TRÚC, THIẾT KẾ LỚP & KIỂM THỬ (SUBMISSION #3)
+% =========================================================
+\clearpage
+\section{Kiến trúc, Thiết kế Lớp \& Kiểm thử (Submission \#3)}
+
+\subsection{Các quyết định kiến trúc (Architectural Decisions)}
+
+Nhóm lựa chọn kiến trúc \textbf{Modular Monolith} nhằm giúp bốn phân hệ chia sẻ chung giao dịch nguyên tử trên cùng một tiến trình backend mà không phát sinh độ phức tạp của hệ thống phân tán. Các lớp nghiệp vụ (\code{service.py}, \code{models.py}, \code{rules.py}) hoàn toàn độc lập với FastAPI và SQLAlchemy; mọi tương tác cơ sở dữ liệu đi qua các giao diện trừu tượng (\code{TransactionManager}, \code{Transaction}, \code{Repository}, \code{Passwords}) đặt tại \code{backend/shared/ports.py}.
+
+\begin{table}[H]
+\centering
+\caption{Tóm tắt các quyết định kiến trúc và đánh đổi kỹ thuật}
+\label{tab:arch_decisions}
+\small
+\begin{tabularx}{\textwidth}{@{}P{4.2cm}P{4.6cm}Y@{}}
+\toprule
+\textbf{Quyết định} & \textbf{Lý do lựa chọn} & \textbf{Đánh đổi và giới hạn}\\
+\midrule
+Một tiến trình backend, bốn service nghiệp vụ & Dễ tích hợp liên phân hệ và đảm bảo cập nhật đa bảng trong cùng một giao dịch & Chưa hỗ trợ nhân bản đa node hoặc cân bằng tải phân tán.\\
+Dataclass + Port giao dịch/lưu trữ & Tách biệt logic nghiệp vụ khỏi thư viện HTTP và cơ sở dữ liệu & Khi chuyển sang PostgreSQL cần viết migration và kiểm thử lại cơ chế khóa dòng.\\
+SQLite chế độ WAL + \code{BEGIN IMMEDIATE} & Lưu trữ bền vững gọn nhẹ; có một writer duy nhất và kiểm tra lại \code{version} sau khóa & Tác vụ ghi bị tuần tự hóa tại DB, phù hợp quy mô MVP hơn tải ghi lớn.\\
+Phiên cookie \code{HttpOnly} + phân quyền máy chủ & Ngăn phía giao diện giả mạo vai trò; hỗ trợ thu hồi token khi đăng xuất & Phạm vi demo chưa triển khai SSO hay khôi phục mật khẩu qua email.\\
+Động cơ What-if thuần trên bản sao & Không truyền kết nối DB vào engine, dễ kiểm chứng cô lập bằng mã băm SHA-256 & Mô hình mô phỏng tất định theo tham số giả định (chuyến 18 phút, hao pin 0,6\%/phút).\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Góc nhìn Triển khai (Deployment View) và Phát triển (Development View)}
+
+Ở chế độ đóng gói demo, trình duyệt kết nối tới một cổng duy nhất \code{127.0.0.1:8000} do FastAPI phục vụ đồng thời cả tệp tĩnh React đã build và REST API; trong lúc phát triển, Vite chạy tại cổng \code{5173} và proxy các đường dẫn \code{/api} và \code{/health} về backend. Tệp cơ sở dữ liệu SQLite được lưu tại \code{database/campus.sqlite}.
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/DEPLOYMENT.png}
+\caption{Deployment View --- Mô hình triển khai ứng dụng VeloHub}
+\label{fig:deployment}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/DEVELOPMENT.png}
+\caption{Development / Implementation View --- Tổ chức mã nguồn theo domain}
+\label{fig:development}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Tổ chức thư mục mã nguồn theo kiến trúc Modular Monolith}
+\label{tab:dev_structure}
+\small
+\begin{tabularx}{\textwidth}{@{}P{4.8cm}P{2.8cm}Y@{}}
+\toprule
+\textbf{Thư mục / Tệp} & \textbf{Phụ trách} & \textbf{Trách nhiệm chính}\\
+\midrule
+\code{backend/mobility/} & Thuật & Quản lý Hub, xe, chỗ đỗ, sức chứa, bảo trì và gợi ý chuyển Hub.\\
+\code{backend/reservation/} & Hải & Xác thực tài khoản, đặt/nhận/trả xe dùng chung và đặt chỗ xe cá nhân.\\
+\code{backend/charging/} & Trung & Cổng sạc, yêu cầu tức thời/theo lịch, hàng chờ ưu tiên, ETA và failover.\\
+\code{backend/operations/}, \code{simulation/} & Phú & Dashboard, sự cố, điều chuyển, danh bạ người dùng và mô phỏng What-if A/B.\\
+\code{backend/shared/}, \code{app.py} & Cả nhóm & Ports, SQLite persistence/\code{WritePolicy}, đồng hồ campus, seed và ghép router.\\
+\code{frontend/src/} & Cả nhóm & Giao diện Student (\code{student/}), Operator (\code{operator/}), What-if (\code{simulation/}) và bản đồ Leaflet.\\
+\code{tests/} & Cả nhóm & Kiểm thử đơn vị và tích hợp chia theo 6 thư mục tương ứng từng module.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Sơ đồ Lớp (Class Diagrams) và Mô tả Chi tiết Phương thức}
+
+Các hình từ Hình~\ref{fig:class_core} đến Hình~\ref{fig:class_p4} trình bày cấu trúc lớp, các giao diện trừu tượng (\textit{Protocol}) và mối liên kết giữa dịch vụ nghiệp vụ với thực thể dữ liệu. Bảng~\ref{tab:method_catalog} liệt kê đầy đủ chữ ký và mô tả cho toàn bộ các phương thức xuất hiện trong 5 sơ đồ lớp.
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/CLASS-CORE.png}
+\caption{Sơ đồ Lớp \code{CLASS-CORE} --- Ports, TransactionManager và WritePolicy}
+\label{fig:class_core}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/CLASS-P1.png}
+\caption{Sơ đồ Lớp \code{CLASS-P1} --- Phân hệ Mobility (Thuật)}
+\label{fig:class_p1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/CLASS-P2.png}
+\caption{Sơ đồ Lớp \code{CLASS-P2} --- Phân hệ Reservation \& Auth (Hải)}
+\label{fig:class_p2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/CLASS-P3.png}
+\caption{Sơ đồ Lớp \code{CLASS-P3} --- Phân hệ Smart Charging (Trung)}
+\label{fig:class_p3}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{diagrams/plantuml/CLASS-P4.png}
+\caption{Sơ đồ Lớp \code{CLASS-P4} --- Phân hệ Operations \& Simulation (Phú)}
+\label{fig:class_p4}
+\end{figure}
+
+{\scriptsize
+\begin{longtable}{@{}P{2.7cm}P{5.4cm}P{7.0cm}@{}}
+\caption{Mô tả đầy đủ chữ ký và trách nhiệm của các phương thức trong 5 Class Diagram}\label{tab:method_catalog}\\
+\toprule
+\textbf{Lớp} & \textbf{Chữ ký phương thức} & \textbf{Thiết kế và kết quả xử lý}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Lớp} & \textbf{Chữ ký phương thức} & \textbf{Thiết kế và kết quả xử lý}\\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r}{\footnotesize\emph{(tiếp theo trang sau)}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+\multirow{5}{*}{\code{CampusApplication}}
+ & \code{command(self, function, internal=False)} & Mở cổng tuần tự Demo, giao dịch và chạy \code{reconcile} trước khi gọi nghiệp vụ; commit hoặc rollback toàn bộ.\\
+ & \code{reconcile(self, tx, until)} & Xử lý các mốc lịch, sạc pin, quá hạn 15p, chống đói 45p và leo thang sự cố đến thời điểm \code{until}.\\
+ & \code{advance(self, actor, minutes)} & Nhân sự tua đồng hồ campus trong khóa độc quyền, trả về tóm tắt các sự kiện phát sinh.\\
+ & \code{race(self, actor, vehicle\_id)} & Chạy 2 yêu cầu đặt cùng xe qua 2 kết nối DB độc lập và barrier để kiểm chứng 1 winner / 1 conflict.\\
+ & \code{reset(self, actor)} & Xóa sạch dữ liệu vận hành theo danh sách cho phép và nạp lại dữ liệu mẫu, giữ nguyên tài khoản và audit.\\
+\midrule
+\code{TransactionManager}
+ & \code{read(self) -> AbstractContextManager[Transaction]} & Cấp giao dịch chỉ đọc theo context manager.\\
+ & \code{write(self) -> AbstractContextManager[Transaction]} & Cấp giao dịch ghi; tự động commit khi thành công và rollback khi gặp ngoại lệ.\\
+\midrule
+\multirow{3}{*}{\code{Transaction}}
+ & \code{repo(self, entity\_type: type[T])} & Trả về repository tương ứng với kiểu dataclass được yêu cầu trong giao dịch hiện tại.\\
+ & \code{lock(self, entity\_type: type, *ids: str)} & Yêu cầu khóa tài nguyên theo chính sách của adapter.\\
+ & \code{clear\_business\_data(self)} & Xóa các bảng dữ liệu vận hành theo thứ tự phụ thuộc khi reset demo.\\
+\midrule
+\multirow{5}{*}{\code{Repository}}
+ & \code{get(self, entity\_id: str) -> T | None} & Tra cứu một bản ghi theo khóa chính.\\
+ & \code{list(self, **filters: Any) -> list[T]} & Trả về danh sách bản ghi thỏa điều kiện lọc theo thứ tự ổn định.\\
+ & \code{add(self, entity: T)} & Thêm bản ghi mới trong giao dịch hiện tại.\\
+ & \code{save(self, entity: T)} & Lưu cập nhật bản ghi; từ chối sửa đổi đối với AuditLog và Snapshot.\\
+ & \code{remove(self, entity\_id: str)} & Xóa bản ghi theo ID; từ chối xóa AuditLog và Snapshot.\\
+\midrule
+\code{Passwords}
+ & \code{hash(self, password: str) -> str} & Tạo chuỗi băm PBKDF2-HMAC-SHA256 kèm salt ngẫu nhiên 16 byte.\\
+ & \code{verify(self, encoded: str, password: str) -> bool} & So sánh mật khẩu nhập vào với chuỗi băm theo thời gian hằng.\\
+\midrule
+\multirow{3}{2.7cm}{\code{SQLAlchemy-} \code{TransactionManager}}
+ & \code{initialize(self)} & Khởi tạo schema DB phiên bản đầu và tạo trigger cấm sửa/xóa trên bảng audit.\\
+ & \code{read(self)} & Mở phiên kết nối đọc độc lập.\\
+ & \code{write(self)} & Mở phiên ghi, áp dụng \code{WritePolicy} và ánh xạ xung đột khóa sang \code{DomainError}.\\
+\midrule
+\code{WritePolicy}
+ & \code{begin(self, connection, write: bool)} & Thực thi \code{BEGIN IMMEDIATE} khi SQLite ghi, \code{BEGIN} khi đọc.\\
+ & \code{lock(self, connection, entity\_type, ids)} & SQLite dùng khóa ghi cấp DB; các hệ quản trị khác dùng \code{SELECT ... FOR UPDATE}.\\
+\midrule
+\multirow{6}{*}{\code{MobilityService}}
+ & \code{catalog(self, tx, actor, search='')} & Tìm Hub theo tên/địa chỉ, ẩn Hub ngưng hoạt động với Sinh viên và gắn chỉ số sức chứa.\\
+ & \code{rentable(self, tx, vehicle, start=None, end=None, ignore\_plan=None)} & Kiểm tra pin, trạng thái, Hub, trùng lịch, phiên sạc và giữ chỗ điều chuyển để trả về khả dụng.\\
+ & \code{capacity(self, tx, hub\_id)} & Tính bộ đếm chỗ đỗ, tỷ lệ sử dụng và số chỗ nhận trả bảo thủ.\\
+ & \code{maintenance(self, tx, actor, kind, entity\_id, status, reason)} & Chuyển trạng thái bảo trì/khôi phục xe hoặc chỗ đỗ, hủy queue \code{FLEET} nếu cần và ghi audit.\\
+ & \code{alternatives(self, tx, hub\_id, intent, vehicle\_type=None)} & Lấy dữ liệu live truyền vào hàm chấm điểm \code{rank\_alternatives} cho \textit{Smart Hub Redirect}.\\
+ & \code{park\_shared(self, tx, vehicle, hub\_id, space\_id=None, plan\_id=None)} & Chọn/khóa chỗ đỗ phù hợp khi trả xe hoặc hoàn tất điều chuyển, cập nhật vị trí xe và occupant.\\
+\midrule
+\multirow{4}{*}{\code{AuthService}}
+ & \code{register(self, tx, email, student\_number, name, password)} & Chuẩn hóa thông tin, kiểm tra trùng email/MSSV, băm mật khẩu và tạo tài khoản Sinh viên.\\
+ & \code{login(self, tx, identifier, password)} & Kiểm tra mật khẩu, sinh token ngẫu nhiên và lưu mã băm SHA-256 của token có hạn dùng.\\
+ & \code{authenticate(self, token)} & Đọc cookie, xác thực phiên chưa hết hạn và tài khoản đang hoạt động.\\
+ & \code{logout(self, tx, actor, token)} & Thu hồi phiên đăng nhập trong DB và ghi nhật ký kiểm toán.\\
+\midrule
+\multirow{8}{*}{\code{ReservationService}}
+ & \code{create(self, tx, actor, vehicle\_id, end\_time, start\_time=None, expected\_vehicle\_version=None)} & Khóa Sinh viên/xe, kiểm tra \code{version} và giao thoa lịch, hủy queue \code{FLEET} rồi tạo Booking.\\
+ & \code{pickup(self, tx, actor, booking\_id)} & Xác nhận đúng chủ/Hub/hạn nhận, tạo Rental \code{ACTIVE}, giải phóng chỗ nguồn và đổi Booking sang \code{PICKED\_UP}.\\
+ & \code{return\_vehicle(self, tx, actor, rental\_id, hub\_id, parking\_space\_id=None, battery\_percent=None)} & Cập nhật xe/chỗ/Rental/Booking; chuyển lượt sạc \code{RENTAL} sang \code{FLEET} hoặc tự sạc nếu pin $\le 25\%$.\\
+ & \code{reserve\_parking(self, tx, actor, private\_vehicle\_id, hub\_id, end\_time, start\_time=None, parking\_space\_id=None)} & Giữ chỗ đỗ cho xe cá nhân theo khung giờ và tạo \code{ParkingBooking}.\\
+ & \code{check\_in(self, tx, actor, parking\_id, internal=False)} & Xác nhận xe cá nhân vào bãi đúng hạn và cập nhật occupant vào chỗ đỗ.\\
+ & \code{check\_out(self, tx, actor, parking\_id)} & Dừng/hủy sạc liên kết, giải phóng chỗ đỗ và hoàn tất \code{ParkingBooking}.\\
+ & \code{resume(self, tx, actor, rental\_id)} & Kết thúc sạc/chờ giữa chuyến, giải phóng chỗ tạm nhưng giữ chuyến \code{ACTIVE}.\\
+ & \code{cancel(self, tx, actor, booking\_id, expired=False)} & Hủy hoặc hết hạn đơn \code{RESERVED} và tính lại trạng thái xe không ảnh hưởng lịch khác.\\
+\midrule
+\multirow{9}{*}{\code{ChargingService}}
+ & \code{create\_instant(self, tx, actor, vehicle\_type, vehicle\_id, hub\_id, ...)} & Kiểm tra ngữ cảnh \code{FLEET/RENTAL/PRIVATE}, tạo yêu cầu \code{QUEUED} và thử cấp cổng.\\
+ & \code{scheduled(self, tx, actor, private\_vehicle\_id, hub\_id, end\_time, expected\_battery\_percent, ...)} & Ghép giữ chỗ đỗ \code{PRIVATE} và cổng sạc theo khung giờ trong một giao dịch; hoàn tác nếu thiếu cổng.\\
+ & \code{check\_in(self, tx, actor, request\_id, battery\_percent=None)} & Xác nhận vào bãi và pin thực tế cho lịch sạc, cấp cổng hợp lệ.\\
+ & \code{ordered\_queue(self, tx, hub\_id)} & Sắp xếp các yêu cầu \code{QUEUED} theo mức khẩn cấp, lịch nhận gần, bậc pin, FIFO và ID.\\
+ & \code{allocate(self, tx, hub\_id, events=None)} & Chọn lượt hợp lệ đầu hàng chờ và khởi tạo phiên sạc \code{ACTIVE} tại cổng rảnh.\\
+ & \code{point\_status(self, tx, actor, point\_id, status)} & Chuyển cổng sang \code{Faulty} hoặc \code{Available}, bảo toàn pin/yêu cầu, failover và ghi sự cố/audit.\\
+ & \code{tick(self, tx, events)} & Cộng pin theo thời gian từ \code{progressed\_at}, xử lý đầy pin, hết giờ, no-show và chống đói 45p.\\
+ & \code{stop(self, tx, actor, request\_id)} & Dừng sớm phiên \code{ACTIVE}, giải phóng cổng và cấp lượt tiếp theo (không nhả chỗ \code{PRIVATE}).\\
+ & \code{cancel(self, tx, actor, request\_id, expired=False)} & Hủy yêu cầu \code{QUEUED/SCHEDULED}; nếu là lịch chưa \textit{check-in} thì hủy kèm \code{ParkingBooking}.\\
+\midrule
+\multirow{8}{*}{\code{OperationsService}}
+ & \code{dashboard(self, tx, actor)} & Đọc trạng thái nhất quán toàn mạng, gồm cả xe đang lưu thông ngoài Hub.\\
+ & \code{report\_incident(self, tx, actor, payload)} & Kiểm tra tài nguyên và gộp trùng cùng tài nguyên/loại chưa \code{CLOSED} hoặc tạo mới kèm timeline.\\
+ & \code{incident\_action(self, tx, actor, incident\_id, action, ...)} & Kiểm tra chuyển trạng thái hợp lệ, phân công nhân sự, lưu ghi chú/tóm tắt xử lý và ghi audit.\\
+ & \code{analyze(self, tx, actor, horizon\_minutes=60)} & Tính dư/thiếu xe, dự trữ an toàn, chỗ trống đích và đề xuất cặp điều chuyển không trùng xe.\\
+ & \code{create\_plan(self, tx, actor, source\_hub\_id, target\_hub\_id, vehicle\_ids)} & Kiểm tra hợp lệ nguồn/đích/xe/dự trữ/chỗ và tạo kế hoạch \code{PROPOSED} chưa giữ tài nguyên.\\
+ & \code{plan\_action(self, tx, actor, plan\_id, action)} & \code{Supervisor} duyệt khóa xe/chỗ; xuất phát kiểm tra lại điều kiện; hủy/từ chối chỉ trước khi đi.\\
+ & \code{transfer\_action(self, tx, actor, plan\_id, item\_id, status, note=None)} & Cập nhật từng xe điều chuyển; khi đến đích tự động đỗ xe vào Hub mới và hoàn tất kế hoạch khi đủ xe.\\
+ & \code{user\_directory(self, tx, actor, search="", role=None)} & Tra cứu danh bạ tài khoản và hoạt động hiện tại (chỉ đọc) phục vụ nhân sự vận hành.\\
+\midrule
+\multirow{4}{*}{\code{SimulationService}}
+ & \code{capture(self, tx, horizon)} & Đóng băng toàn bộ dữ liệu nghiệp vụ, thời gian đồng hồ và tham số mô hình kèm mã băm SHA-256.\\
+ & \code{create(self, actor, input)} & Chuẩn hóa đầu vào, chạy engine thuần, kiểm chứng mã băm cô lập và lưu kết quả \code{COMPLETED} hoặc \code{FAILED}.\\
+ & \code{comparison(self, tx, actor, run\_a, run\_b)} & So sánh 2 lượt chạy đã hoàn tất, kiểm tra công bằng cùng Snapshot/nền và tính chênh lệch KPI.\\
+ & \code{drafts(self, tx, actor, run\_id)} & Sinh kế hoạch \code{DRAFT} chống trùng lặp từ các can thiệp đã áp dụng ở kịch bản B, không tự giữ xe.\\
+\midrule
+\multirow{3}{*}{\code{Workspace}}
+ & \code{step(self, minute, input=None)} & Mô phỏng bước thời gian giả định: xử lý chuyến đi, đỗ xe, phiên sạc, lịch hẹn và xếp hàng sạc.\\
+ & \code{transfer(self, entry, index)} & Áp dụng điều chuyển giả định một lần theo nguyên tắc toàn bộ hoặc không áp dụng, ghi nhận kết quả.\\
+ & \code{verify(self)} & Kiểm tra bất biến trên bản sao: bảo toàn tập ID xe dùng chung, tính duy nhất chỗ đỗ và cổng sạc.\\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{Chiến lược kiểm thử và kết quả kiểm chứng thực tế}
+
+Bộ kiểm thử tự động trong \code{tests/} sử dụng tệp SQLite riêng biệt cho từng trường hợp kiểm thử (không dùng bộ nhớ tạm dùng chung để giả lập tranh chấp), sử dụng \code{TestClient} với cookie tách biệt theo từng vai trò và barrier đa kết nối cho bài kiểm tra tranh chấp đồng thời. Kết quả chạy thực tế trên nhánh triển khai hiện hành (ngày 03/12/2026) ghi nhận \textbf{35/35 bài kiểm thử tự động đạt} trong 263,95 giây và bản đóng gói giao diện \code{npm --prefix frontend run build} biên dịch sạch 50 module trong 1,95 giây.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả đo hiệu năng đọc HTTP và thuật toán sắp xếp ưu tiên}
+\label{tab:perf}
+\small
+\begin{tabularx}{\textwidth}{@{}P{4.8cm}rrrrY@{}}
+\toprule
+\textbf{Hạng mục / Endpoint} & \textbf{Số mẫu} & \textbf{Mean (ms)} & \textbf{p95 (ms)} & \textbf{Max (ms)} & \textbf{Đánh giá theo mục tiêu}\\
+\midrule
+\code{GET /mobility/hubs} & 150 & 488,62 & 773,68 & 855,57 & Trung bình đạt ($\le 500$ ms); p95 vượt ngưỡng\\
+\code{GET /mobility/hubs/HUB\_METRO/capacity} & 150 & 201,57 & 292,99 & 313,50 & Đạt ($\le 500$ ms)\\
+\code{GET /mobility/hubs/HUB\_METRO/vehicles} & 150 & 179,64 & 309,98 & 322,59 & Đạt ($\le 500$ ms)\\
+\code{GET /mobility/hubs/HUB\_METRO/parking-spaces} & 150 & 166,07 & 318,20 & 338,56 & Đạt ($\le 500$ ms)\\
+\code{GET /charging/hubs/HUB\_METRO/points} & 150 & 143,67 & 234,90 & 240,03 & Đạt ($\le 500$ ms)\\
+Thuật toán sắp xếp ưu tiên sạc & 200 & 0,09 & 0,15 & 0,27 & Đạt ($\le 100$ ms cho hàm thuần)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =========================================================
+% PHẦN 4: MINH CHỨNG VẬN HÀNH & TỔNG KẾT (SUBMISSION #FINAL)
+% =========================================================
+\clearpage
+\section{Minh chứng Vận hành, Khai báo AI \& Tổng kết (Submission \#final)}
+\label{sec:demo}
+
+\subsection{Minh chứng vận hành theo chuỗi màn hình (Working Demonstration)}
+
+Chuỗi 24 màn hình thực tế dưới đây minh họa toàn bộ luồng vận hành của ứng dụng \textbf{VeloHub} trên cả bốn phân hệ \textbf{P1--P4}, trên giao diện máy tính (1440px, Light/Dark mode) và điện thoại di động (390px), không phát sinh lỗi JavaScript hay tràn khung ngang.
+
+\subsubsection{Luồng Sinh viên --- Phân hệ P1, P2 và P3}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/login_desktop.png}
+\caption{Bước 1a --- Đăng nhập tài khoản Sinh viên/Nhân sự (Desktop)}
+\label{fig:demo_login_d}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/login_mobile.png}
+\caption{Bước 1b --- Đăng nhập trên thiết bị di động (390px)}
+\label{fig:demo_login_m}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/hub_mobile.png}
+\caption{Bước 2 --- Khám phá Hub, lọc khu vực và xem sức chứa trên di động (P1)}
+\label{fig:demo_hub_m}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/book_bike_desktop.png}
+\caption{Bước 3a --- Chọn xe đủ pin và xác nhận giữ xe với hạn nhận 15 phút (P2 --- Desktop)}
+\label{fig:demo_book_d}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/book_bike_mobile.png}
+\caption{Bước 3b --- Đặt xe và theo dõi đếm ngược trên di động (P2 --- Mobile)}
+\label{fig:demo_book_m}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/journeys_desktop.png}
+\caption{Bước 4 --- Màn hình Chuyến đi của tôi: nhận xe, hủy đặt và báo sự cố nhanh (P2)}
+\label{fig:demo_journeys}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/park_charged_mobile.png}
+\caption{Bước 5 --- Đỗ xe và đặt lịch sạc ghép cho xe cá nhân trên di động (P3)}
+\label{fig:demo_park_m}
+\end{figure}
+
+\subsubsection{Luồng Vận hành, Điều phối và Mô phỏng What-if --- Phân hệ P4}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/13-network-overview.png}
+\caption{Bước 6a --- Dashboard tổng quan mạng lưới 12 Hub và bản đồ Leaflet (Light Mode)}
+\label{fig:demo_overview_l}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/13b-network-overview-dark.png}
+\caption{Bước 6b --- Dashboard tổng quan mạng lưới (Dark Mode --- Electric Blue)}
+\label{fig:demo_overview_d}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/14-charger-failover.png}
+\caption{Bước 7 --- Báo hỏng cổng sạc \code{CP-MET-01}, failover và tự động phát sinh sự cố (P3 $\rightarrow$ P4)}
+\label{fig:demo_failover}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/15-incidents.png}
+\caption{Bước 8a --- Danh sách sự cố vận hành theo mức độ nghiêm trọng (P4 --- UC-P4-02)}
+\label{fig:demo_inc_list}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/16-incident-timeline.png}
+\caption{Bước 8b --- Hồ sơ và dòng thời gian xử lý khép kín sự cố (\code{NEW} $\rightarrow$ \code{CLOSED})}
+\label{fig:demo_inc_tl}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/17-plan-approved.png}
+\caption{Bước 9a --- Supervisor phê duyệt kế hoạch điều chuyển (\code{APPROVED})}
+\label{fig:demo_plan_app}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/18-plan-in-transit.png}
+\caption{Bước 9b --- Điều phối xuất phát và theo dõi từng \code{TransferItem} (\code{IN\_PROGRESS})}
+\label{fig:demo_plan_tr}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/19-plan-completed.png}
+\caption{Bước 9c --- Xác nhận xe tới Hub đích nguyên tử và hoàn tất kế hoạch (\code{COMPLETED})}
+\label{fig:demo_plan_done}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/19b-user-directory.png}
+\caption{Bước 10 --- Tra cứu danh bạ người dùng chỉ đọc hỗ trợ xử lý sự cố (UC-P4-09)}
+\label{fig:demo_users}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/20-simulation-ab.png}
+\caption{Bước 11a --- Thiết lập mô phỏng What-if A/B trên cùng Snapshot bất biến (UC-P4-05)}
+\label{fig:demo_sim_ab}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/simulation_ab_desktop.png}
+\caption{Bước 11b --- Biểu đồ chuỗi thời gian và bảng so sánh Delta KPI giữa phương án A và B}
+\label{fig:demo_sim_cmp}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/21-simulation-draft.png}
+\caption{Bước 11c --- Sinh kế hoạch \code{DRAFT} từ phương án B (chưa giữ tài nguyên thật)}
+\label{fig:demo_sim_draft}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/12-demo-race.png}
+\caption{Bước 12 --- Demo Lab kiểm chứng tranh chấp 2 kết nối đồng thời (1 thành công 200, 1 xung đột 409)}
+\label{fig:demo_race}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/22-audit.png}
+\caption{Bước 13a --- Nhật ký kiểm toán chỉ thêm (\textit{Append-only Audit Log})}
+\label{fig:demo_audit}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\safeimghalf{assets/screens/23-operator-mobile.png}
+\caption{Bước 13b --- Giao diện vận hành P4 trên thiết bị di động (390px)}
+\label{fig:demo_op_m}
+\end{figure}
+
+\subsection{Khai báo sử dụng Generative AI}
+
+Thực hiện đúng quy định về liêm chính học thuật của môn học, nhóm khai báo minh bạch việc sử dụng các công cụ AI hỗ trợ trong quá trình phát triển hệ thống và hoàn thiện tài liệu:
+\begin{itemize}
+  \item \textbf{Công cụ sử dụng:} \textbf{OpenAI ChatGPT / Codex} (hỗ trợ dựng khung mã nguồn ban đầu, viết kịch bản kiểm thử và phác thảo đặc tả), \textbf{Google Antigravity (Gemini / Claude)} (hỗ trợ rà soát kiến trúc liên phân hệ, đồng bộ giao diện/tài liệu P4, tự động hóa kiểm tra giao diện và biên dịch báo cáo LaTeX), cùng công cụ \textbf{PlantUML / Mermaid} để kết xuất 38 sơ đồ kỹ thuật.
+  \item \textbf{Phạm vi và trách nhiệm của nhóm:} AI đóng vai trò công cụ hỗ trợ sinh mã mẫu, kiểm tra nhất quán và biên tập tài liệu. Toàn bộ việc xác định phạm vi bài toán ĐHQG-HCM, chốt các bất biến nghiệp vụ (chống cấp trùng bằng \code{BEGIN IMMEDIATE}, giao dịch ghép cặp đỗ--sạc, cô lập hoàn toàn mô phỏng What-if, phân quyền RBAC), chạy kiểm chứng trực tiếp trên ứng dụng và rà soát nội dung báo cáo đều do bốn thành viên trực tiếp thực hiện và chịu trách nhiệm.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Phân công đọc hiểu, kiểm thử và xác nhận đóng góp của 4 thành viên}
+\label{tab:member_contrib}
+\small
+\begin{tabularx}{\textwidth}{@{}P{2.2cm}P{4.2cm}Y@{}}
+\toprule
+\textbf{Thành viên} & \textbf{Phân hệ phụ trách} & \textbf{Nội dung trực tiếp kiểm chứng \& hoàn thiện}\\
+\midrule
+Thuật & P1 --- Mobility Hub & Rà soát mô hình Hub/xe/chỗ đỗ, công thức sức chứa 80\%, bản đồ Leaflet 2D, bảo trì tài nguyên và thuật toán \textit{Smart Hub Redirect}.\\
+Hải & P2 --- Reservation & Kiểm tra xác thực cookie/RBAC, đặt xe theo khung giờ, cơ chế khóa chống tranh chấp \code{409}, luồng nhận/trả xe và đỗ cá nhân.\\
+Trung & P3 --- Smart Charging & Đối chiếu giao dịch nguyên tử cặp đỗ--sạc, hàng đợi ưu tiên 4 tầng, chống đói 45 phút, tính ETA và cơ chế failover khi cổng hỏng.\\
+Phú & P4 --- Operations \& Sim & Kiểm chứng Dashboard, vòng đời sự cố, quy trình duyệt/vận chuyển điều chuyển xe, cô lập Snapshot What-if, so sánh A/B và Audit Log.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Bài học kinh nghiệm và hướng phát triển}
+
+Qua quá trình xây dựng VeloHub từ đặc tả đến bản chạy thực tế, nhóm rút ra bốn kinh nghiệm kỹ thuật quan trọng:
+\begin{enumerate}
+  \item \textbf{Không thể thay thế lịch đặt bằng một nhãn trạng thái đơn lẻ:} Một phương tiện \code{Reserved} vẫn có thể cho thuê ở các khung giờ không giao nhau; do đó bài toán khả dụng bắt buộc phải kiểm tra giao thoa khoảng thời gian thay vì chỉ đọc trạng thái hiện tại.
+  \item \textbf{Giao dịch phải bao trọn các thao tác liên phân hệ:} Các nghiệp vụ ghép như đặt cặp chỗ đỗ--cổng sạc hay xác nhận xe điều chuyển tới đích cần nằm trong cùng một giao dịch ghi ngoài cùng để đảm bảo hoàn tác đồng bộ khi có lỗi ở bước giữa.
+  \item \textbf{Quản lý đồng thời phụ thuộc vào cơ chế của DBMS:} SQLite không hỗ trợ khóa dòng (\code{SELECT ... FOR UPDATE}) như PostgreSQL nên nhóm cần sử dụng \code{BEGIN IMMEDIATE} kết hợp kiểm tra lại điều kiện và \code{version} để tránh cấp trùng xe.
+  \item \textbf{Cô lập mô phỏng cần tách hẳn tầng dữ liệu:} Động cơ What-if chỉ nhận bản sao dữ liệu dạng \code{dict} và đối chiếu mã băm SHA-256 trước/sau khi chạy giúp loại bỏ hoàn toàn nguy cơ ghi nhầm vào dữ liệu vận hành.
+\end{enumerate}
+
+\textbf{Hướng phát triển tiếp theo:} Khi chuyển từ MVP sang triển khai thực tế tại ĐHQG-HCM, hệ thống cần bổ sung adapter kết nối cảm biến IoT/khóa xe thông minh, chuyển sang PostgreSQL kèm script migration và kiểm thử tải hỗn hợp đọc/ghi, tích hợp xác thực SSO của trường, cũng như hiệu chuẩn mô hình tiêu thụ pin và thời gian di chuyển bằng dữ liệu vận hành thật.
+
+% =========================================================
+% REFERENCES
+% =========================================================
+\clearpage
+\addcontentsline{toc}{section}{Tài liệu tham khảo}
+\begin{thebibliography}{99}
+\setlength{\itemsep}{4pt}
+
+\bibitem{btl-spec}
+Bộ môn Công nghệ Phần mềm, Trường Đại học Bách Khoa --- ĐHQG-HCM. \textit{Đề bài Bài tập lớn môn Công nghệ Phần mềm (CO3001 --- HK261): Smart E-Mobility Hub}.
+
+\bibitem{sqlite-tx}
+SQLite Consortium. \textit{Transaction Control in SQLite (BEGIN / COMMIT / ROLLBACK / IMMEDIATE)}.
+\url{https://www.sqlite.org/lang_transaction.html}
+
+\bibitem{sqlite-wal}
+SQLite Consortium. \textit{Write-Ahead Logging (WAL) Mode and Concurrency}.
+\url{https://www.sqlite.org/wal.html}
+
+\bibitem{sqlalchemy}
+SQLAlchemy Project. \textit{SQLAlchemy 2.0 Documentation --- Core and Engine Configuration}.
+\url{https://docs.sqlalchemy.org/en/20/}
+
+\bibitem{fastapi}
+Sebastián Ramírez. \textit{FastAPI Framework Documentation}.
+\url{https://fastapi.tiangolo.com/}
+
+\bibitem{react-leaflet}
+Leaflet \& React Documentation. \textit{Interactive 2D Maps and Component Architecture}.
+\url{https://leafletjs.com/}
+
+\bibitem{python-hashlib}
+Python Software Foundation. \textit{Python 3.13 Standard Library --- hashlib (PBKDF2-HMAC-SHA256)}.
+\url{https://docs.python.org/3.13/library/hashlib.html}
+
+\bibitem{plantuml-mermaid}
+PlantUML \& Mermaid Documentation. \textit{Smetana Layout Engine and Flowchart/UML Diagram Syntax}.
+\url{https://plantuml.com/smetana02}
+
+\end{thebibliography}
+
+\end{document}

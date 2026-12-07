@@ -2,7 +2,7 @@
 
 Hệ thống MVP điều phối mạng lưới Mobility Hub trong Khu đô thị ĐHQG-HCM, gồm **P1 – Mobility Hub & Vehicle**, **P2 – Reservation & Parking**, **P3 – Smart Charging** và **P4 – Operations & What-if Simulation**. Backend FastAPI chia theo module nghiệp vụ, frontend React/TypeScript responsive, dữ liệu lưu bền vững bằng **SQLite + SQLAlchemy Core**.
 
-Đặc tả và báo cáo: [Submission #1](submissions/Submission1.md) · [Submission #2](submissions/Submission2.md) · [Submission #3](submissions/Submission3.md) · [Final PDF](submissions/Submission4_Final.sample.pdf). Hướng dẫn đầy đủ: [RUN_AND_DEMO.md](RUN_AND_DEMO.md).
+Đặc tả và báo cáo: [Báo cáo Tổng hợp (PDF)](submissions/report.pdf) · [Submission #1](submissions/Submission1.md) · [Submission #2](submissions/Submission2.md) · [Submission #3](submissions/Submission3.md). Hướng dẫn đầy đủ: [RUN_AND_DEMO.md](RUN_AND_DEMO.md).
 
 ---
 
@@ -145,10 +145,11 @@ Chi tiết thao tác và reset giữa các lượt: [RUN_AND_DEMO.md](RUN_AND_DE
 
 ## 5. Báo cáo và sơ đồ
 
+- [Báo cáo Tổng hợp Chính thức (PDF)](submissions/report.pdf): bản LaTeX gộp đủ 4 phần (#1–#3, Working Demo P1–P4, Khai báo AI và Tài liệu tham khảo).
 - [Submission #1](submissions/Submission1.md): context, requirements, use cases và [quy tắc nghiệp vụ](submissions/APPENDIX_RULES.md).
 - [Submission #2](submissions/Submission2.md): UI, sequence/activity/state diagrams.
 - [Submission #3](submissions/Submission3.md): architecture, class diagrams, [method descriptions](submissions/METHOD_CATALOG.md) và kiểm thử.
-- [Final PDF](submissions/Submission4_Final.sample.pdf) · [Final DOCX](submissions/Submission4_Final.sample.docx): đủ các phần #1–#3, hình minh chứng và khai báo AI.
+- [Submission #final (Markdown)](submissions/Submission4_Final.md).
 - [Danh mục diagram](submissions/diagrams/README.md): mỗi hình có `.puml`/`.mmd` và PNG tương ứng.
 - [Báo cáo gặp thầy mẫu](submissions/BAO_CAO_GAP_THAY_MAU.md).
 
