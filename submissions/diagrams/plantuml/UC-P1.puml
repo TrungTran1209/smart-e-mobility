@@ -19,11 +19,11 @@ rectangle "VeloHub" {
   usecase "Gợi ý Hub thay thế" as Redirect
   usecase "Bảo trì / khôi phục" as Maintain
 }
-Student --> Find
-Student --> Capacity
-Student --> Filter
-Operator --> Find
-Operator --> Maintain
+Student -- Find
+Student -- Capacity
+Student -- Filter
+Operator -- Find
+Operator -- Maintain
 Filter ..> Find : <<include>>
 Redirect ..> Filter : <<extend>>\n[thiếu cung]
 @enduml

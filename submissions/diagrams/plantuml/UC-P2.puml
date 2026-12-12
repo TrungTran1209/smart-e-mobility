@@ -21,12 +21,12 @@ rectangle "VeloHub" {
   usecase "Đỗ xe cá nhân" as Parking
   usecase "Tiếp tục sau đỗ tạm" as Resume
 }
-Student --> Book
-Student --> Cancel
-Student --> Pickup
-Student --> Return
-Student --> Parking
-Student --> Resume
+Student -- Book
+Student -- Cancel
+Student -- Pickup
+Student -- Return
+Student -- Parking
+Student -- Resume
 Book ..> Check : <<include>>
 Auto ..> Return : <<extend>>\n[pin không quá 25%]
 @enduml

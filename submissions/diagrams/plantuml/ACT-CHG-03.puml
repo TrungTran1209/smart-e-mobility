@@ -4,18 +4,19 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
 title CHG-03 - Can thiệp thứ tự hàng sạc
 start
 :Operator chọn lượt và bật/bỏ override;
 :Kiểm tra staff và request hiện tại;
-if (Request còn QUEUED?) then (Có)
+if (Request còn QUEUED?) then ([Có])
 :Cập nhật cờ ưu tiên và tính thứ tự;
 :Thử allocate, audit và commit;
 :Hiện reason và ETA mới;
-else (Không)
+else ([Không])
 :Rollback;
 :Thông báo lượt đã đổi trạng thái;
 endif

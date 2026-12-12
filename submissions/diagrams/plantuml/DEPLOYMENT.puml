@@ -4,26 +4,27 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
-title Deployment view - Một máy demo
-node "Trình duyệt desktop / mobile" as Browser {
-artifact "React build / frontend dist" as UI
+title Deployment View - Kiến trúc triển khai VeloHub (Demo một máy)
+node "<<device>>\nTrình duyệt Desktop / Mobile" as Browser {
+  artifact "<<artifact>>\nReact SPA (frontend/dist)" as UI
 }
-node "Máy demo - một tiến trình backend" as Host {
-component "Uvicorn :8000 / FastAPI" as API
-component "P1 - P2 - P3 - P4 services" as Services
-component "Worker 5 giây + DemoCoordinator" as Worker
-database "database/campus.sqlite + WAL" as DB
-API --> Services
-Worker --> Services
-Services --> DB : SQLAlchemy Core / transaction
+node "<<executionEnvironment>>\nMáy chủ Demo (1 tiến trình)" as Host {
+  component "<<component>>\nUvicorn :8000 / FastAPI" as API
+  component "<<component>>\nServices (P1 - P2 - P3 - P4)" as Services
+  component "<<component>>\nBackground Worker (5s) + DemoCoordinator" as Worker
+  database "<<artifact>>\ndatabase/campus.sqlite (WAL)" as DB
+  API ..> Services : <<use>>
+  Worker ..> Services : <<use>>
+  Services -- DB : <<SQLAlchemy Core / Transaction>>
 }
-UI --> API : HTTP cùng origin / cookie
+Browser -- Host : <<HTTP / JSON / HttpOnly Cookie>>
 note bottom of Host
 Chạy dev: Vite :5173 proxy /api sang :8000.
-Demo build: FastAPI phục vụ dist cùng origin.
-Gate Demo Lab chỉ hỗ trợ một process.
+Demo build: FastAPI phục vụ frontend/dist cùng origin.
+Gate Demo Lab chỉ hỗ trợ một tiến trình Uvicorn.
 end note
 @enduml

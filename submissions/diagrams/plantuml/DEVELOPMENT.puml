@@ -1,45 +1,46 @@
 @startuml
 !pragma layout smetana
 skinparam defaultFontName Segoe UI
-skinparam defaultFontSize 16
+skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
-title Development / Implementation view
+title Development / Package View - Cấu trúc mô-đun VeloHub
 package "frontend/src" {
-component "student" as Student
-component "operator" as Operator
-component "simulation" as SimUI
-component "shared\nAPI / hooks / UI" as Client
-Student --> Client
-Operator --> Client
-SimUI --> Client
+  component "<<component>>\nstudent" as Student
+  component "<<component>>\noperator" as Operator
+  component "<<component>>\nsimulation" as SimUI
+  component "<<component>>\nshared (API / hooks / UI)" as Client
+  Student ..> Client : <<import>>
+  Operator ..> Client : <<import>>
+  SimUI ..> Client : <<import>>
 }
 package "backend" {
-component "main.py / app.py" as Web
-component "mobility" as P1
-component "reservation" as P2
-component "charging" as P3
-component "operations" as P4
-component "simulation" as Sim
-component "shared\nports / persistence / HTTP\ncampus / rules / seed" as Shared
-Web --> P1
-Web --> P2
-Web --> P3
-Web --> P4
-Web --> Sim
-P1 --> Shared
-P2 --> Shared
-P3 --> Shared
-P4 --> Shared
-Sim --> Shared
+  component "<<component>>\nmain.py / app.py" as Web
+  component "<<component>>\nmobility (P1)" as P1
+  component "<<component>>\nreservation (P2)" as P2
+  component "<<component>>\ncharging (P3)" as P3
+  component "<<component>>\noperations (P4)" as P4
+  component "<<component>>\nsimulation (P4)" as Sim
+  component "<<component>>\nshared (ports / persistence / rules)" as Shared
+  Web ..> P1 : <<import>>
+  Web ..> P2 : <<import>>
+  Web ..> P3 : <<import>>
+  Web ..> P4 : <<import>>
+  Web ..> Sim : <<import>>
+  P1 ..> Shared : <<use>>
+  P2 ..> Shared : <<use>>
+  P3 ..> Shared : <<use>>
+  P4 ..> Shared : <<use>>
+  Sim ..> Shared : <<use>>
 }
-Client --> Web : HTTP JSON / cookie
+Client ..> Web : <<HTTP JSON / Cookie>>
 note bottom of Shared
-Service/models/rules khong import FastAPI/SQLAlchemy.
-SQL va chinh sach khoa nam trong shared/persistence.py.
-Mot transaction bao toan bo command.
+Service / models / rules không import FastAPI hay SQLAlchemy.
+SQL và chính sách khóa nằm cô lập trong shared/persistence.py.
+Một transaction bao trọn toàn bộ command nghiệp vụ.
 end note
 @enduml

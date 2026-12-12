@@ -1,12 +1,15 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#ffffff', 'actorBorder': '#111111', 'actorTextColor': '#111111', 'signalColor': '#111111', 'signalTextColor': '#111111', 'labelBoxBkgColor': '#ffffff', 'labelBoxBorderColor': '#111111', 'labelTextColor': '#111111', 'activationBkgColor': '#f1f5f9', 'activationBorderColor': '#111111', 'noteBkgColor': '#ffffff', 'noteBorderColor': '#111111', 'noteTextColor': '#111111'}}}%%
 stateDiagram-v2
   state Entry <<choice>>
   [*] --> Entry
-  Entry --> PROPOSED: đề xuất vận hành
-  Entry --> DRAFT: phương án B
-  DRAFT --> APPROVED: Supervisor review và giữ tài nguyên
-  PROPOSED --> APPROVED: Supervisor approve và giữ tài nguyên
-  APPROVED --> IN_PROGRESS: dispatch recheck và nhả chỗ nguồn
-  IN_PROGRESS --> COMPLETED: mọi item ARRIVED, xe/chỗ đã cập nhật
-  DRAFT --> CANCELLED: hủy / từ chối
-  PROPOSED --> CANCELLED: hủy / từ chối
-  APPROVED --> CANCELLED: chưa dispatch, nhả holds
+  Entry --> PROPOSED : analyze [đề xuất vận hành]
+  Entry --> DRAFT : from_simulation [phương án B]
+  DRAFT --> APPROVED : approve [Supervisor] / giữ tài nguyên
+  PROPOSED --> APPROVED : approve [Supervisor] / giữ tài nguyên
+  APPROVED --> IN_PROGRESS : dispatch [recheck] / nhả chỗ nguồn
+  IN_PROGRESS --> COMPLETED : arrive_all [mọi item ARRIVED] / cập nhật đích
+  DRAFT --> CANCELLED : cancel_or_reject
+  PROPOSED --> CANCELLED : cancel_or_reject
+  APPROVED --> CANCELLED : cancel [chưa dispatch] / nhả holds
+  COMPLETED --> [*]
+  CANCELLED --> [*]

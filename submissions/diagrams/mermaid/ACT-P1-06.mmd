@@ -1,3 +1,4 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#ffffff', 'actorBorder': '#111111', 'actorTextColor': '#111111', 'signalColor': '#111111', 'signalTextColor': '#111111', 'labelBoxBkgColor': '#ffffff', 'labelBoxBorderColor': '#111111', 'labelTextColor': '#111111', 'activationBkgColor': '#f1f5f9', 'activationBorderColor': '#111111', 'noteBkgColor': '#ffffff', 'noteBorderColor': '#111111', 'noteTextColor': '#111111'}}}%%
 flowchart TD
   Start(("Bắt đầu"))
   B0["Staff chọn tài nguyên và nhập lý do"]
@@ -8,12 +9,12 @@ flowchart TD
   B1 --> Guard
   Finish(("Kết thúc"))
   S0["Hủy queue FLEET nếu cần"]
-  Guard -->|"Có"| S0
+  Guard -->|"[Có]"| S0
   S1["Đổi trạng thái, lưu audit và commit"]
   S0 --> S1
   S1 --> Finish
   F0["Rollback cả thay đổi và audit"]
-  Guard -->|"Không"| F0
+  Guard -->|"[Không]"| F0
   F1["Thông báo xung đột, giữ trạng thái cũ"]
   F0 --> F1
   F1 --> Finish

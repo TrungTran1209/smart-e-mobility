@@ -1,14 +1,15 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#ffffff', 'actorBorder': '#111111', 'actorTextColor': '#111111', 'signalColor': '#111111', 'signalTextColor': '#111111', 'labelBoxBkgColor': '#ffffff', 'labelBoxBorderColor': '#111111', 'labelTextColor': '#111111', 'activationBkgColor': '#f1f5f9', 'activationBorderColor': '#111111', 'noteBkgColor': '#ffffff', 'noteBorderColor': '#111111', 'noteTextColor': '#111111'}}}%%
 flowchart LR
-  subgraph Browser["Trình duyệt desktop / mobile"]
-    UI["React build / frontend dist"]
+  subgraph Browser["<<device>> Trình duyệt Desktop / Mobile"]
+    UI["<<artifact>> React SPA (frontend/dist)"]
   end
-  subgraph Host["Máy demo: một tiến trình backend"]
-    API["Uvicorn :8000 / FastAPI"]
-    Services["P1 / P2 / P3 / P4 services"]
-    Worker["Worker 5 giây + DemoCoordinator"]
-    DB[("database/campus.sqlite + WAL")]
-    API --> Services
-    Worker --> Services
-    Services -->|"SQLAlchemy Core / transaction"| DB
+  subgraph Host["<<executionEnvironment>> Máy chủ Demo (1 tiến trình)"]
+    API["<<component>> Uvicorn :8000 / FastAPI"]
+    Services["<<component>> Services (P1 - P2 - P3 - P4)"]
+    Worker["<<component>> Worker (5s) + DemoCoordinator"]
+    DB[("<<artifact>> campus.sqlite + WAL")]
+    API -.->|"<<use>>"| Services
+    Worker -.->|"<<use>>"| Services
+    Services ---|"<<SQLAlchemy / TX>>"| DB
   end
-  UI -->|"HTTP cùng origin / cookie"| API
+  UI ---|"<<HTTP / JSON / Cookie>>"| API

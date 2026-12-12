@@ -4,14 +4,16 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
 title Vòng đời Incident
-[*] --> NEW
-NEW --> ACKNOWLEDGED : tiếp nhận
-ACKNOWLEDGED --> INVESTIGATING : bắt đầu điều tra
-INVESTIGATING --> RESOLVED : có resolution summary
-RESOLVED --> CLOSED : xác nhận đóng
-NEW --> NEW : gộp tín hiệu / tăng severity sau 30 phút
+[*] --> NEW : report [staff hoặc student tạo sự cố]
+NEW --> NEW : merge_or_escalate [trùng khóa hoặc quá 30p chưa xử lý] / tăng severity
+NEW --> ACKNOWLEDGED : acknowledge [staff tiếp nhận] / ghi timeline
+ACKNOWLEDGED --> INVESTIGATING : investigate [phân công staff] / ghi timeline
+INVESTIGATING --> RESOLVED : resolve [có resolution summary] / ghi timeline
+RESOLVED --> CLOSED : close [xác nhận đóng, không tự repair thiết bị]
+CLOSED --> [*]
 @enduml

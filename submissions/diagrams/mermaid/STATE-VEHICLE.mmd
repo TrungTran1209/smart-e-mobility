@@ -1,16 +1,17 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#ffffff', 'actorBorder': '#111111', 'actorTextColor': '#111111', 'signalColor': '#111111', 'signalTextColor': '#111111', 'labelBoxBkgColor': '#ffffff', 'labelBoxBorderColor': '#111111', 'labelTextColor': '#111111', 'activationBkgColor': '#f1f5f9', 'activationBorderColor': '#111111', 'noteBkgColor': '#ffffff', 'noteBorderColor': '#111111', 'noteTextColor': '#111111'}}}%%
 stateDiagram-v2
   [*] --> Available
-  Available --> Reserved: tạo lịch giữ
-  Reserved --> InUse: pickup đúng giờ
-  Reserved --> Available: hủy / hết hạn lịch cuối
-  InUse --> InUse: đỗ tạm sạc / resume
-  InUse --> Available: return, không sạc active và không còn lịch
-  InUse --> Reserved: return không sạc, còn lịch đã giữ
-  InUse --> Charging: return bàn giao sạc FLEET
-  Available --> Charging: allocate FLEET
-  Reserved --> Charging: allocate FLEET cho xe có lịch
-  Charging --> Available: đầy / dừng, không còn lịch
-  Charging --> Reserved: đầy / dừng / gián đoạn, còn lịch giữ
-  Charging --> InUse: pickup đơn đã giữ và dừng sạc
-  Available --> Maintenance: staff bảo trì
-  Maintenance --> Available: staff khôi phục
+  Available --> Reserved : book [tạo lịch giữ] / version++
+  Reserved --> InUse : pickup [đúng giờ] / nhả chỗ nguồn
+  Reserved --> Available : cancel_or_expire [hết lịch]
+  InUse --> InUse : mid_trip_charge_or_resume
+  InUse --> Available : return [không sạc && không còn lịch]
+  InUse --> Reserved : return [không sạc && còn lịch]
+  InUse --> Charging : return [pin <= 25% hoặc bàn giao FLEET]
+  Available --> Charging : allocate_fleet [có cổng]
+  Reserved --> Charging : allocate_fleet [có lịch]
+  Charging --> Available : charge_end [không còn lịch]
+  Charging --> Reserved : charge_end [còn lịch giữ]
+  Charging --> InUse : pickup / dừng sạc
+  Available --> Maintenance : maintain [staff]
+  Maintenance --> Available : restore [staff]

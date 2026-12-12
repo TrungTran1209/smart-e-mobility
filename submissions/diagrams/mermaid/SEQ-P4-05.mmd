@@ -1,30 +1,40 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#ffffff', 'actorBorder': '#111111', 'actorTextColor': '#111111', 'signalColor': '#111111', 'signalTextColor': '#111111', 'labelBoxBkgColor': '#ffffff', 'labelBoxBorderColor': '#111111', 'labelTextColor': '#111111', 'activationBkgColor': '#f1f5f9', 'activationBorderColor': '#111111', 'noteBkgColor': '#ffffff', 'noteBorderColor': '#111111', 'noteTextColor': '#111111'}}}%%
 sequenceDiagram
   actor Person as Operator
   participant UI as React UI
   participant API as FastAPI + Auth
   participant Service as Application service
   participant DB as Repository / SQLite
-  Person->>UI: Chọn thao tác và nhập dữ liệu
-  UI->>API: HTTP request + session cookie
-  API->>Service: Xác thực actor, role và input
-  Service->>DB: BEGIN IMMEDIATE, reconcile clock
-  alt Đúng quyền và điều kiện nghiệp vụ
+  Person->>+UI: Chọn thao tác và nhập dữ liệu
+  UI->>+API: HTTP request + session cookie
+  API->>+Service: Xác thực actor, role và input
+  Service->>+DB: BEGIN IMMEDIATE, reconcile clock
+  alt [Đúng quyền và điều kiện nghiệp vụ]
   Service->>DB: Capture/read Snapshot và model, chuẩn hóa input
   Service->>DB: COMMIT capture hợp lệ, đóng transaction
-  alt Engine hoàn tất và giữ invariants
+  DB-->>Service: OK
+  alt [Engine hoàn tất và giữ invariants]
   Service->>Service: Hai Workspace copy, chạy baseline/scenario, verify
   Service->>Service: Run COMPLETED, tính KPI/timeline
-  else Engine lỗi
+  else [Engine lỗi]
   Service->>Service: Run FAILED, giữ input/live và ghi lý do
   end
   Service->>DB: Read transaction lấy source hash sau chạy, đóng read
   Service->>DB: BEGIN write báo cáo, lưu Run/result/status
   Service->>DB: Lưu audit cùng thay đổi, COMMIT
+  DB-->>Service: OK
   Service-->>API: Kết quả nghiệp vụ
   API-->>UI: data JSON, cập nhật màn hình
-  else Lỗi quyền, input hoặc tài nguyên
+  UI-->>Person: Cập nhật giao diện
+  else [Lỗi quyền, input hoặc tài nguyên]
   Service->>DB: ROLLBACK, không để thay đổi dở dang
+  DB-->>Service: OK
   Service-->>API: DomainError với mã và lý do
   API-->>UI: 401 / 403 / 404 / 409 / 422
+  UI-->>Person: Cập nhật giao diện
   end
+  deactivate DB
+  deactivate Service
+  deactivate API
+  deactivate UI
   Note over UI, Service: B / compare / draft là các request riêng sau khi nhận kết quả run.

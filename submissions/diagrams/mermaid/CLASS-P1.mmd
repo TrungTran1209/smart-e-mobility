@@ -1,3 +1,4 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#ffffff', 'actorBorder': '#111111', 'actorTextColor': '#111111', 'signalColor': '#111111', 'signalTextColor': '#111111', 'labelBoxBkgColor': '#ffffff', 'labelBoxBorderColor': '#111111', 'labelTextColor': '#111111', 'activationBkgColor': '#f1f5f9', 'activationBorderColor': '#111111', 'noteBkgColor': '#ffffff', 'noteBorderColor': '#111111', 'noteTextColor': '#111111'}}}%%
 classDiagram
   class MobilityService {
     +catalog()
@@ -25,8 +26,8 @@ classDiagram
     +str vehicle_kind
     +str vehicle_id
   }
-  MobilityService --> Hub : reads
-  MobilityService --> Vehicle : availability and maintenance
-  Hub o-- Space : contains
-  Hub o-- Vehicle : currently parked
-  Vehicle --> Space : zero or one location
+  MobilityService ..> Hub : uses
+  MobilityService ..> Vehicle : uses
+  Hub "1" *-- "1..*" Space : contains
+  Hub "0..1" o-- "0..*" Vehicle : currently parked
+  Vehicle "0..1" --> "0..1" Space : occupies

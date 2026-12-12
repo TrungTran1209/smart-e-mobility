@@ -1,3 +1,4 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#ffffff', 'actorBorder': '#111111', 'actorTextColor': '#111111', 'signalColor': '#111111', 'signalTextColor': '#111111', 'labelBoxBkgColor': '#ffffff', 'labelBoxBorderColor': '#111111', 'labelTextColor': '#111111', 'activationBkgColor': '#f1f5f9', 'activationBorderColor': '#111111', 'noteBkgColor': '#ffffff', 'noteBorderColor': '#111111', 'noteTextColor': '#111111'}}}%%
 classDiagram
   class CampusApplication {
     +TransactionManager db
@@ -8,16 +9,19 @@ classDiagram
     +reset()
   }
   class TransactionManager {
+    <<interface>>
     +read()
     +write()
   }
   class Transaction {
+    <<interface>>
     +datetime now
     +repo()
     +lock()
     +clear_business_data()
   }
   class Repository {
+    <<interface>>
     +get()
     +list()
     +add()
@@ -25,6 +29,7 @@ classDiagram
     +remove()
   }
   class Passwords {
+    <<interface>>
     +hash()
     +verify()
   }
@@ -34,12 +39,13 @@ classDiagram
     +write()
   }
   class WritePolicy {
+    <<interface>>
     +begin()
     +lock()
   }
-  CampusApplication --> TransactionManager : uses
-  CampusApplication --> Passwords : uses
-  TransactionManager --> Transaction : context
-  Transaction --> Repository : repo
-  SQLAlchemyTransactionManager ..|> TransactionManager : structural protocol
-  SQLAlchemyTransactionManager --> WritePolicy : dialect policy
+  CampusApplication "1" --> "1" TransactionManager : uses
+  CampusApplication "1" --> "1" Passwords : uses
+  TransactionManager ..> Transaction : creates
+  Transaction ..> Repository : provides
+  SQLAlchemyTransactionManager ..|> TransactionManager : implements
+  SQLAlchemyTransactionManager "1" --> "1" WritePolicy : dialect policy

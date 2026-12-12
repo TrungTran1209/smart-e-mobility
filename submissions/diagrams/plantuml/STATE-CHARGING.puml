@@ -4,21 +4,25 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
 title Vòng đời ChargeRequest
 state Entry <<choice>>
 [*] --> Entry
-Entry --> QUEUED : yêu cầu tức thời
-Entry --> SCHEDULED : PRIVATE đặt lịch
-QUEUED --> ACTIVE : allocate có cổng
-SCHEDULED --> ACTIVE : check-in hợp lệ
-SCHEDULED --> SCHEDULED : fault / repair chuyển cổng hoặc message
-SCHEDULED --> CANCELLED : hủy / no-show nhả cả parking
-QUEUED --> CANCELLED : hủy / xe được đặt hoặc đi
-QUEUED --> COMPLETED : hết khung giờ hoặc xe đã đầy
-ACTIVE --> QUEUED : fault / calendar preemption, giữ pin
-ACTIVE --> COMPLETED : pin 100 / hết giờ lịch
-ACTIVE --> STOPPED : dừng sớm / rời bãi
+Entry --> QUEUED : request [sạc tức thời]
+Entry --> SCHEDULED : schedule [PRIVATE đặt lịch]
+QUEUED --> ACTIVE : allocate [có cổng rảnh] / tạo ChargeSession
+SCHEDULED --> ACTIVE : check_in [đến đúng hạn] / tạo ChargeSession
+SCHEDULED --> SCHEDULED : failover [cổng fault hoặc repair] / chuyển cổng hoặc cảnh báo
+SCHEDULED --> CANCELLED : cancel_or_noshow / nhả cả chỗ đỗ liên kết
+QUEUED --> CANCELLED : cancel [hủy hoặc xe được đặt/đi]
+QUEUED --> COMPLETED : finish [hết khung giờ hoặc pin 100%]
+ACTIVE --> QUEUED : interrupt [cổng fault hoặc preemption] / giữ nguyên pin đã nạp
+ACTIVE --> COMPLETED : finish [pin 100% hoặc hết giờ lịch] / nhả cổng
+ACTIVE --> STOPPED : stop [dừng sớm hoặc rời bãi] / nhả cổng
+CANCELLED --> [*]
+COMPLETED --> [*]
+STOPPED --> [*]
 @enduml

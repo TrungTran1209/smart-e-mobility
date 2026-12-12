@@ -4,10 +4,11 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
-title P4 - Operations và mô phỏng
+title P4 - Operations và Mô phỏng What-if
 class OperationsService {
   +dashboard()
   +report_incident()
@@ -54,11 +55,11 @@ class SimulationRun {
   +result : dict
   +isolation_verified : bool
 }
-OperationsService --> Incident : lifecycle
-OperationsService --> Plan : approve and dispatch
-Plan *-- TransferItem : items
-SimulationService --> Snapshot : capture immutable
-Snapshot o-- SimulationRun : runs
-SimulationService --> Workspace : pure engine via copied dictionaries
-SimulationService --> Plan : draft only
+OperationsService ..> Incident : <<manages>>
+OperationsService ..> Plan : <<approves & dispatches>>
+Plan "1" *-- "1..*" TransferItem : items
+SimulationService ..> Snapshot : <<captures>>
+Snapshot "1" o-- "0..*" SimulationRun : runs
+SimulationService ..> Workspace : <<executes pure engine>>
+SimulationService ..> Plan : <<creates DRAFT>>
 @enduml

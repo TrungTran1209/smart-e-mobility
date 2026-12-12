@@ -4,7 +4,8 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
 title P1-04 - Lọc xe khả dụng
@@ -14,9 +15,13 @@ control "FastAPI + Auth" as API
 control "Application service" as Service
 database "Repository / SQLite" as DB
 Actor->UI: Chọn thao tác và nhập dữ liệu
+activate UI
 UI->API: HTTP request + session cookie
+activate API
 API->Service: Xác thực actor, role và input
+activate Service
 Service->DB: BEGIN read transaction
+activate DB
 alt Đúng quyền và điều kiện nghiệp vụ
 Service->DB: Đọc Hub, Vehicle, Booking, Rental, ChargeSession và holds
 Service->Service: rentable theo pin, status và interval
@@ -24,9 +29,16 @@ Service->Service: rank_alternatives khi thiếu cung
 Service->DB: Kết thúc read transaction
 Service-->API: Kết quả nghiệp vụ
 API-->UI: data JSON; cập nhật màn hình
+UI-->Actor: Cập nhật trạng thái giao diện
 else Lỗi quyền, input hoặc tài nguyên
 Service->DB: ROLLBACK; không để thay đổi dở dang
+DB-->Service: OK
 Service-->API: DomainError với mã và lý do
 API-->UI: 401 / 403 / 404 / 409 / 422
+UI-->Actor: Cập nhật trạng thái giao diện
 end
+deactivate DB
+deactivate Service
+deactivate API
+deactivate UI
 @enduml

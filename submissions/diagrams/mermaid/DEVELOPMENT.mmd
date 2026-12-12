@@ -1,19 +1,31 @@
-flowchart TB
-  subgraph Frontend["frontend/src"]
-    Student["student"] --> Client["shared: API, hooks, UI"]
-    Operator["operator"] --> Client
-    SimUI["simulation"] --> Client
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#ffffff', 'actorBorder': '#111111', 'actorTextColor': '#111111', 'signalColor': '#111111', 'signalTextColor': '#111111', 'labelBoxBkgColor': '#ffffff', 'labelBoxBorderColor': '#111111', 'labelTextColor': '#111111', 'activationBkgColor': '#f1f5f9', 'activationBorderColor': '#111111', 'noteBkgColor': '#ffffff', 'noteBorderColor': '#111111', 'noteTextColor': '#111111'}}}%%
+flowchart LR
+  subgraph Frontend["package frontend/src"]
+    Student["<<component>> student"]
+    Operator["<<component>> operator"]
+    SimUI["<<component>> simulation"]
+    Client["<<component>> shared (API / hooks / UI)"]
+    Student -.->|"<<import>>"| Client
+    Operator -.->|"<<import>>"| Client
+    SimUI -.->|"<<import>>"| Client
   end
-  subgraph Backend["backend"]
-    Web["main.py / app.py"] --> P1["mobility"]
-    Web --> P2["reservation"]
-    Web --> P3["charging"]
-    Web --> P4["operations"]
-    Web --> Sim["simulation"]
-    P1 --> Shared["shared: ports / persistence / HTTP / campus / rules / seed"]
-    P2 --> Shared
-    P3 --> Shared
-    P4 --> Shared
-    Sim --> Shared
+  subgraph Backend["package backend"]
+    Web["<<component>> main.py / app.py"]
+    P1["<<component>> mobility (P1)"]
+    P2["<<component>> reservation (P2)"]
+    P3["<<component>> charging (P3)"]
+    P4["<<component>> operations (P4)"]
+    Sim["<<component>> simulation (P4)"]
+    Shared["<<component>> shared (ports / persistence / rules)"]
+    Web -.->|"<<import>>"| P1
+    Web -.->|"<<import>>"| P2
+    Web -.->|"<<import>>"| P3
+    Web -.->|"<<import>>"| P4
+    Web -.->|"<<import>>"| Sim
+    P1 -.->|"<<use>>"| Shared
+    P2 -.->|"<<use>>"| Shared
+    P3 -.->|"<<use>>"| Shared
+    P4 -.->|"<<use>>"| Shared
+    Sim -.->|"<<use>>"| Shared
   end
-  Client -->|"HTTP JSON / cookie"| Web
+  Client -.->|"<<HTTP JSON / Cookie>>"| Web

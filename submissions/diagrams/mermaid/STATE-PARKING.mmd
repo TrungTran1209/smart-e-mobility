@@ -1,7 +1,11 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#ffffff', 'actorBorder': '#111111', 'actorTextColor': '#111111', 'signalColor': '#111111', 'signalTextColor': '#111111', 'labelBoxBkgColor': '#ffffff', 'labelBoxBorderColor': '#111111', 'labelTextColor': '#111111', 'activationBkgColor': '#f1f5f9', 'activationBorderColor': '#111111', 'noteBkgColor': '#ffffff', 'noteBorderColor': '#111111', 'noteTextColor': '#111111'}}}%%
 stateDiagram-v2
-  [*] --> RESERVED
-  RESERVED --> CHECKED_IN: đến đúng giờ, occupant hợp lệ
-  RESERVED --> CANCELLED: hủy cả lịch liên kết nếu có
-  RESERVED --> EXPIRED: no-show
-  CHECKED_IN --> CHECKED_IN: sạc đầy / dừng, vẫn chiếm chỗ
-  CHECKED_IN --> COMPLETED: check-out nhả chỗ và cổng
+  [*] --> RESERVED : reserve [chỗ trống]
+  RESERVED --> CHECKED_IN : check_in [đến đúng giờ && occupant hợp lệ]
+  RESERVED --> CANCELLED : cancel / hủy cả lịch liên kết nếu có
+  RESERVED --> EXPIRED : timeout [no-show] / nhả tài nguyên
+  CHECKED_IN --> CHECKED_IN : charge_done / vẫn chiếm chỗ
+  CHECKED_IN --> COMPLETED : check_out / nhả chỗ và cổng
+  CANCELLED --> [*]
+  EXPIRED --> [*]
+  COMPLETED --> [*]

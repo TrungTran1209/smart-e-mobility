@@ -1,7 +1,9 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#ffffff', 'actorBorder': '#111111', 'actorTextColor': '#111111', 'signalColor': '#111111', 'signalTextColor': '#111111', 'labelBoxBkgColor': '#ffffff', 'labelBoxBorderColor': '#111111', 'labelTextColor': '#111111', 'activationBkgColor': '#f1f5f9', 'activationBorderColor': '#111111', 'noteBkgColor': '#ffffff', 'noteBorderColor': '#111111', 'noteTextColor': '#111111'}}}%%
 stateDiagram-v2
-  [*] --> NEW
-  NEW --> ACKNOWLEDGED: tiếp nhận
-  ACKNOWLEDGED --> INVESTIGATING: bắt đầu điều tra
-  INVESTIGATING --> RESOLVED: có resolution summary
-  RESOLVED --> CLOSED: xác nhận đóng
-  NEW --> NEW: gộp tín hiệu / tăng severity sau 30 phút
+  [*] --> NEW : report [staff hoặc student]
+  NEW --> NEW : merge_or_escalate [trùng khóa hoặc quá 30p] / tăng severity
+  NEW --> ACKNOWLEDGED : acknowledge [staff tiếp nhận]
+  ACKNOWLEDGED --> INVESTIGATING : investigate [phân công điều tra]
+  INVESTIGATING --> RESOLVED : resolve [có resolution summary]
+  RESOLVED --> CLOSED : close [xác nhận đóng]
+  CLOSED --> [*]

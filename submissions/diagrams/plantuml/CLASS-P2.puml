@@ -4,7 +4,8 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
 title P2 - Identity, Booking và Rental
@@ -53,12 +54,12 @@ class PrivateVehicle {
   +id : str
   +battery_percent : float
 }
-AuthService --> User : authenticates
-User o-- AuthSession : sessions
-User --> Booking : owns
-Booking --> Rental : optional pickup
-User o-- PrivateVehicle : owns
-ParkingBooking --> PrivateVehicle : reserves for
-ReservationService --> Booking : lifecycle
-ReservationService --> ParkingBooking : lifecycle
+AuthService ..> User : <<authenticates>>
+ReservationService ..> Booking : <<manages>>
+ReservationService ..> ParkingBooking : <<manages>>
+User "1" *-- "0..*" AuthSession : sessions
+User "1" --> "0..*" Booking : owns
+Booking "1" --> "0..1" Rental : starts
+User "1" o-- "0..*" PrivateVehicle : owns
+ParkingBooking "0..*" --> "1" PrivateVehicle : reserves for
 @enduml

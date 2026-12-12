@@ -25,15 +25,15 @@ rectangle "VeloHub" {
   usecase "Tạo draft từ B" as Draft
   usecase "Tra cứu audit" as Audit
 }
-Student --> ReportIncident
-Operator --> Overview
-Operator --> Incident
-Operator --> Users
-Operator --> Plan
-Operator --> Sim
-Operator --> Review
-Operator --> Draft
-Operator --> Audit
-Supervisor --> Approve
-Supervisor -|> Operator
+Student -- ReportIncident
+Operator -- Overview
+Operator -- Incident
+Operator -- Users
+Operator -- Plan
+Operator -- Sim
+Operator -- Review
+Operator -- Draft
+Operator -- Audit
+Supervisor -- Approve
+Supervisor --|> Operator
 @enduml

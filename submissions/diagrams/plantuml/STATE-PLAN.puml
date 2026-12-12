@@ -4,19 +4,22 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
 title Vòng đời RedistributionPlan
 state Entry <<choice>>
 [*] --> Entry
-Entry --> PROPOSED : đề xuất vận hành
-Entry --> DRAFT : phương án B
-DRAFT --> APPROVED : Supervisor review và giữ tài nguyên
-PROPOSED --> APPROVED : Supervisor approve và giữ tài nguyên
-APPROVED --> IN_PROGRESS : dispatch recheck và nhả chỗ nguồn
-IN_PROGRESS --> COMPLETED : mọi item ARRIVED, xe/chỗ đã cập nhật
-DRAFT --> CANCELLED : hủy / từ chối
-PROPOSED --> CANCELLED : hủy / từ chối
-APPROVED --> CANCELLED : chưa dispatch, nhả holds
+Entry --> PROPOSED : analyze [đề xuất vận hành]
+Entry --> DRAFT : from_simulation [phương án B đã APPLIED]
+DRAFT --> APPROVED : approve [Supervisor duyệt] / giữ xe & chỗ đích
+PROPOSED --> APPROVED : approve [Supervisor duyệt] / giữ xe & chỗ đích
+APPROVED --> IN_PROGRESS : dispatch [recheck hợp lệ] / nhả chỗ nguồn
+IN_PROGRESS --> COMPLETED : arrive_all [mọi item ARRIVED] / cập nhật xe & chỗ
+DRAFT --> CANCELLED : cancel_or_reject [hủy hoặc từ chối]
+PROPOSED --> CANCELLED : cancel_or_reject [hủy hoặc từ chối]
+APPROVED --> CANCELLED : cancel [chưa dispatch] / nhả holds
+COMPLETED --> [*]
+CANCELLED --> [*]
 @enduml

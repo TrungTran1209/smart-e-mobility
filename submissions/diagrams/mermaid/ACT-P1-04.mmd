@@ -1,3 +1,4 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#ffffff', 'actorBorder': '#111111', 'actorTextColor': '#111111', 'signalColor': '#111111', 'signalTextColor': '#111111', 'labelBoxBkgColor': '#ffffff', 'labelBoxBorderColor': '#111111', 'labelTextColor': '#111111', 'activationBkgColor': '#f1f5f9', 'activationBorderColor': '#111111', 'noteBkgColor': '#ffffff', 'noteBorderColor': '#111111', 'noteTextColor': '#111111'}}}%%
 flowchart TD
   Start(("Bắt đầu"))
   B0["Chọn Hub, loại xe và khoảng giờ"]
@@ -8,14 +9,14 @@ flowchart TD
   B1 --> Guard
   Finish(("Kết thúc"))
   S0["Kiểm tra pin, lịch, phiên và hold"]
-  Guard -->|"Có"| S0
+  Guard -->|"[Có]"| S0
   S1["Trả danh sách khả dụng và lý do"]
   S0 --> S1
   S2["Gợi ý Hub nếu thiếu cung"]
   S1 --> S2
   S2 --> Finish
   F0["Trả lỗi hoặc danh sách rỗng có giải thích"]
-  Guard -->|"Không"| F0
+  Guard -->|"[Không]"| F0
   F1["Không thay đổi tài nguyên"]
   F0 --> F1
   F1 --> Finish

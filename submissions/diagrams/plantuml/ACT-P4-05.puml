@@ -4,7 +4,8 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
 title P4-05 - What-if và A/B độc lập
@@ -12,11 +13,11 @@ start
 :Chọn kịch bản, Hub, horizon, step và tham số;
 :Capture/read snapshot; chuẩn hóa đầu vào;
 :Chạy engine trên hai bản sao không DB handle;
-if (Engine hoàn tất và invariants hợp lệ?) then (Có)
+if (Engine hoàn tất và invariants hợp lệ?) then ([Có])
 :Lưu COMPLETED và báo cáo KPI/timeline;
 :So sánh A/B cùng snapshot, cảnh báo khác nền;
 :Tùy chọn tạo draft để staff review;
-else (Không)
+else ([Không])
 :Lưu FAILED và lý do;
 :Giữ nguyên snapshot/live, không tạo draft;
 endif

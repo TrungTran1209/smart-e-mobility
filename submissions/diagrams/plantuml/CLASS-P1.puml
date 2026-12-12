@@ -4,7 +4,8 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
 title P1 - Tài nguyên và khả dụng
@@ -34,9 +35,9 @@ class Space {
   +vehicle_kind : str
   +vehicle_id : str
 }
-MobilityService --> Hub : reads
-MobilityService --> Vehicle : availability and maintenance
-Hub o-- Space : contains
-Hub o-- Vehicle : currently parked
-Vehicle --> Space : zero or one location
+MobilityService ..> Hub : <<uses>>
+MobilityService ..> Vehicle : <<uses>>
+Hub "1" *-- "1..*" Space : contains
+Hub "0..1" o-- "0..*" Vehicle : currently parked
+Vehicle "0..1" --> "0..1" Space : occupies
 @enduml

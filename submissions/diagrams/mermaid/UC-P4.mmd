@@ -1,4 +1,4 @@
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#ffffff', 'actorBorder': '#111111', 'actorTextColor': '#111111', 'signalColor': '#111111', 'signalTextColor': '#111111', 'labelBoxBkgColor': '#ffffff', 'labelBoxBorderColor': '#111111', 'labelTextColor': '#111111', 'activationBkgColor': '#f1f5f9', 'activationBorderColor': '#111111', 'noteBkgColor': '#ffffff', 'noteBorderColor': '#111111', 'noteTextColor': '#111111'}}}%%
 flowchart LR
   Student["Sinh viên"]
   Operator["Điều phối viên"]
@@ -15,14 +15,14 @@ flowchart LR
     Draft(["Tạo draft từ B"])
     Audit(["Tra cứu audit"])
   end
-  Student --> ReportIncident
-  Operator --> Overview
-  Operator --> Incident
-  Operator --> Users
-  Operator --> Plan
-  Operator --> Sim
-  Operator --> Review
-  Operator --> Draft
-  Operator --> Audit
-  Supervisor --> Approve
+  Student --- ReportIncident
+  Operator --- Overview
+  Operator --- Incident
+  Operator --- Users
+  Operator --- Plan
+  Operator --- Sim
+  Operator --- Review
+  Operator --- Draft
+  Operator --- Audit
+  Supervisor --- Approve
   Supervisor -.->|"kế thừa quyền"| Operator

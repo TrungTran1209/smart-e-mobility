@@ -4,18 +4,19 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
 title P2-05 - Trả xe và bàn giao sạc
 start
 :Student chọn Hub và pin sau chuyến;
 :Lock xe/chỗ; kiểm tra Rental và owner;
-if (Hub nhận được xe và pin khai báo hợp lệ?) then (Có)
+if (Hub nhận được xe và pin khai báo hợp lệ?) then ([Có])
 :Ghi occupant và hoàn tất Rental/Booking;
 :Chuyển RENTAL sang FLEET hoặc auto-charge;
 :Audit và commit cùng giao dịch;
-else (Không)
+else ([Không])
 :Rollback, chuyến vẫn ACTIVE;
 :Thông báo Hub đầy / xung đột và gợi ý Hub khác;
 endif

@@ -1,3 +1,4 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#ffffff', 'actorBorder': '#111111', 'actorTextColor': '#111111', 'signalColor': '#111111', 'signalTextColor': '#111111', 'labelBoxBkgColor': '#ffffff', 'labelBoxBorderColor': '#111111', 'labelTextColor': '#111111', 'activationBkgColor': '#f1f5f9', 'activationBorderColor': '#111111', 'noteBkgColor': '#ffffff', 'noteBorderColor': '#111111', 'noteTextColor': '#111111'}}}%%
 classDiagram
   class OperationsService {
     +dashboard()
@@ -45,10 +46,10 @@ classDiagram
     +dict result
     +bool isolation_verified
   }
-  OperationsService --> Incident : lifecycle
-  OperationsService --> Plan : approve and dispatch
-  Plan *-- TransferItem : items
-  SimulationService --> Snapshot : capture immutable
-  Snapshot o-- SimulationRun : runs
-  SimulationService --> Workspace : pure engine via copied dictionaries
-  SimulationService --> Plan : draft only
+  OperationsService ..> Incident : manages
+  OperationsService ..> Plan : approves & dispatches
+  Plan "1" *-- "1..*" TransferItem : items
+  SimulationService ..> Snapshot : captures
+  Snapshot "1" o-- "0..*" SimulationRun : runs
+  SimulationService ..> Workspace : executes pure engine
+  SimulationService ..> Plan : creates DRAFT

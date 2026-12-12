@@ -4,18 +4,19 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
 title P1-04 - Lọc xe khả dụng
 start
 :Chọn Hub, loại xe và khoảng giờ;
 :Đọc trạng thái trong read transaction;
-if (Hub active và interval hợp lệ?) then (Có)
+if (Hub active và interval hợp lệ?) then ([Có])
 :Kiểm tra pin, lịch, phiên và hold;
 :Trả danh sách khả dụng và lý do;
 :Gợi ý Hub nếu thiếu cung;
-else (Không)
+else ([Không])
 :Trả lỗi hoặc danh sách rỗng có giải thích;
 :Không thay đổi tài nguyên;
 endif

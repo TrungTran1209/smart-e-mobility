@@ -21,13 +21,13 @@ rectangle "VeloHub" {
   usecase "Can thiệp ưu tiên" as Override
   usecase "Báo lỗi / repair cổng" as Fault
 }
-Student --> Instant
-Student --> Schedule
-Student --> Follow
-Operator --> Instant
-Operator --> Queue
-Operator --> Override
-Operator --> Fault
+Student -- Instant
+Student -- Schedule
+Student -- Follow
+Operator -- Instant
+Operator -- Queue
+Operator -- Override
+Operator -- Fault
 Schedule ..> Parking : <<include>>
 Queue ..> Instant : <<extend>>\n[không có cổng rảnh]
 @enduml

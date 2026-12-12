@@ -1,23 +1,32 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#ffffff', 'actorBorder': '#111111', 'actorTextColor': '#111111', 'signalColor': '#111111', 'signalTextColor': '#111111', 'labelBoxBkgColor': '#ffffff', 'labelBoxBorderColor': '#111111', 'labelTextColor': '#111111', 'activationBkgColor': '#f1f5f9', 'activationBorderColor': '#111111', 'noteBkgColor': '#ffffff', 'noteBorderColor': '#111111', 'noteTextColor': '#111111'}}}%%
 sequenceDiagram
   actor Person as Operator
   participant UI as React UI
   participant API as FastAPI + Auth
   participant Service as Application service
   participant DB as Repository / SQLite
-  Person->>UI: Chọn thao tác và nhập dữ liệu
-  UI->>API: HTTP request + session cookie
-  API->>Service: Xác thực actor, role và input
-  Service->>DB: BEGIN IMMEDIATE, reconcile clock
-  alt Đúng quyền và điều kiện nghiệp vụ
+  Person->>+UI: Chọn thao tác và nhập dữ liệu
+  UI->>+API: HTTP request + session cookie
+  API->>+Service: Xác thực actor, role và input
+  Service->>+DB: BEGIN IMMEDIATE, reconcile clock
+  alt [Đúng quyền và điều kiện nghiệp vụ]
   Service->>DB: Đọc request QUEUED và thay operator_override
   Service->>Service: priority: critical, booking, bucket/45 phút, FIFO, ID
   Service->>Service: allocate nếu có cổng
   Service->>DB: Lưu request/phiên nếu đổi
   Service->>DB: Lưu audit cùng thay đổi, COMMIT
+  DB-->>Service: OK
   Service-->>API: Kết quả nghiệp vụ
   API-->>UI: data JSON, cập nhật màn hình
-  else Lỗi quyền, input hoặc tài nguyên
+  UI-->>Person: Cập nhật giao diện
+  else [Lỗi quyền, input hoặc tài nguyên]
   Service->>DB: ROLLBACK, không để thay đổi dở dang
+  DB-->>Service: OK
   Service-->>API: DomainError với mã và lý do
   API-->>UI: 401 / 403 / 404 / 409 / 422
+  UI-->>Person: Cập nhật giao diện
   end
+  deactivate DB
+  deactivate Service
+  deactivate API
+  deactivate UI

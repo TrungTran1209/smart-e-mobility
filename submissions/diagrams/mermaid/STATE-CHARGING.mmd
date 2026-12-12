@@ -1,14 +1,18 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#ffffff', 'actorBorder': '#111111', 'actorTextColor': '#111111', 'signalColor': '#111111', 'signalTextColor': '#111111', 'labelBoxBkgColor': '#ffffff', 'labelBoxBorderColor': '#111111', 'labelTextColor': '#111111', 'activationBkgColor': '#f1f5f9', 'activationBorderColor': '#111111', 'noteBkgColor': '#ffffff', 'noteBorderColor': '#111111', 'noteTextColor': '#111111'}}}%%
 stateDiagram-v2
   state Entry <<choice>>
   [*] --> Entry
-  Entry --> QUEUED: yêu cầu tức thời
-  Entry --> SCHEDULED: PRIVATE đặt lịch
-  QUEUED --> ACTIVE: allocate có cổng
-  SCHEDULED --> ACTIVE: check-in hợp lệ
-  SCHEDULED --> SCHEDULED: fault / repair chuyển cổng hoặc message
-  SCHEDULED --> CANCELLED: hủy / no-show nhả cả parking
-  QUEUED --> CANCELLED: hủy / xe được đặt hoặc đi
-  QUEUED --> COMPLETED: hết khung giờ hoặc xe đã đầy
-  ACTIVE --> QUEUED: fault / calendar preemption, giữ pin
-  ACTIVE --> COMPLETED: pin 100 / hết giờ lịch
-  ACTIVE --> STOPPED: dừng sớm / rời bãi
+  Entry --> QUEUED : request [sạc tức thời]
+  Entry --> SCHEDULED : schedule [PRIVATE đặt lịch]
+  QUEUED --> ACTIVE : allocate [có cổng rảnh] / tạo Session
+  SCHEDULED --> ACTIVE : check_in [hợp lệ] / tạo Session
+  SCHEDULED --> SCHEDULED : failover [fault hoặc repair] / chuyển cổng
+  SCHEDULED --> CANCELLED : cancel_or_noshow / nhả cả parking
+  QUEUED --> CANCELLED : cancel [hủy hoặc xe được đặt]
+  QUEUED --> COMPLETED : finish [hết giờ hoặc pin đầy]
+  ACTIVE --> QUEUED : interrupt [fault hoặc preemption] / giữ pin
+  ACTIVE --> COMPLETED : finish [pin 100% hoặc hết giờ] / nhả cổng
+  ACTIVE --> STOPPED : stop [dừng sớm hoặc rời bãi] / nhả cổng
+  CANCELLED --> [*]
+  COMPLETED --> [*]
+  STOPPED --> [*]

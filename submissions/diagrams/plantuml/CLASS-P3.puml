@@ -4,7 +4,8 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
 title P3 - Lịch, hàng chờ và phiên sạc
@@ -42,9 +43,9 @@ class ParkingBooking {
 class Rental {
   +id : str
 }
-ChargingService --> ChargeRequest : queue and lifecycle
-ChargeRequest o-- ChargeSession : zero or more over failovers
-ChargeSession --> Point : one point
-ChargeRequest --> ParkingBooking : PRIVATE optional link
-ChargeRequest --> Rental : RENTAL optional link
+ChargingService ..> ChargeRequest : <<manages>>
+ChargeRequest "1" o-- "0..*" ChargeSession : failover sessions
+ChargeSession "0..*" --> "1" Point : uses
+ChargeRequest "0..1" --> "0..1" ParkingBooking : PRIVATE link
+ChargeRequest "0..*" --> "0..1" Rental : RENTAL link
 @enduml

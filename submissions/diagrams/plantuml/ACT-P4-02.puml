@@ -4,18 +4,19 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
 title P4-02 - Vòng đời sự cố
 start
 :Ghi nhận hoặc mở hồ sơ sự cố;
 :Xác thực resource, staff và trạng thái;
-if (Input và bước chuyển hợp lệ?) then (Có)
+if (Input và bước chuyển hợp lệ?) then ([Có])
 :Tạo/gộp hoặc cập nhật Incident;
 :Thêm timeline/audit và commit;
 :Khôi phục tài nguyên bằng thao tác riêng khi cần;
-else (Không)
+else ([Không])
 :Rollback;
 :Yêu cầu sửa input / thực hiện đúng thứ tự;
 endif

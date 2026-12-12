@@ -1,4 +1,4 @@
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#ffffff', 'actorBorder': '#111111', 'actorTextColor': '#111111', 'signalColor': '#111111', 'signalTextColor': '#111111', 'labelBoxBkgColor': '#ffffff', 'labelBoxBorderColor': '#111111', 'labelTextColor': '#111111', 'activationBkgColor': '#f1f5f9', 'activationBorderColor': '#111111', 'noteBkgColor': '#ffffff', 'noteBorderColor': '#111111', 'noteTextColor': '#111111'}}}%%
 flowchart LR
   Guest["Chưa đăng nhập"]
   Operator["Điều phối viên"]
@@ -21,24 +21,24 @@ flowchart LR
     Sim(["Mô phỏng và so sánh A/B"])
     Lab(["Demo clock / race / reset"])
   end
-  Guest --> Login
-  Guest --> Register
-  Student --> Login
-  Student --> Find
-  Student --> Book
-  Student --> Trip
-  Student --> Park
-  Student --> Charge
-  Student --> Incident
-  Operator --> Login
-  Operator --> Find
-  Operator --> Maintain
-  Operator --> Overview
-  Operator --> Incident
-  Operator --> Users
-  Operator --> Plan
-  Operator --> Charge
-  Operator --> Sim
-  Operator --> Lab
-  Supervisor --> Approve
+  Guest --- Login
+  Guest --- Register
+  Student --- Login
+  Student --- Find
+  Student --- Book
+  Student --- Trip
+  Student --- Park
+  Student --- Charge
+  Student --- Incident
+  Operator --- Login
+  Operator --- Find
+  Operator --- Maintain
+  Operator --- Overview
+  Operator --- Incident
+  Operator --- Users
+  Operator --- Plan
+  Operator --- Charge
+  Operator --- Sim
+  Operator --- Lab
+  Supervisor --- Approve
   Supervisor -.->|"kế thừa quyền"| Operator

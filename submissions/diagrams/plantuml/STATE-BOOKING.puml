@@ -4,13 +4,17 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
 title Vòng đời Booking
-[*] --> RESERVED
-RESERVED --> PICKED_UP : đúng chủ, start <= now < deadline
-RESERVED --> CANCELLED : Student hủy trước pickup
-RESERVED --> EXPIRED : now >= min(start+15,end)
-PICKED_UP --> COMPLETED : return thành công
+[*] --> RESERVED : create [xe khả dụng]
+RESERVED --> PICKED_UP : pickup [đúng chủ && start <= now < deadline] / tạo Rental ACTIVE
+RESERVED --> CANCELLED : cancel [trước pickup] / nhả quyền giữ xe
+RESERVED --> EXPIRED : timeout [now >= min(start + 15p, end)] / thu hồi RESERVED
+PICKED_UP --> COMPLETED : return [có chỗ nhận] / kết thúc chuyến
+CANCELLED --> [*]
+EXPIRED --> [*]
+COMPLETED --> [*]
 @enduml

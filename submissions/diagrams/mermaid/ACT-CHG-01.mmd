@@ -1,3 +1,4 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#ffffff', 'actorBorder': '#111111', 'actorTextColor': '#111111', 'signalColor': '#111111', 'signalTextColor': '#111111', 'labelBoxBkgColor': '#ffffff', 'labelBoxBorderColor': '#111111', 'labelTextColor': '#111111', 'activationBkgColor': '#f1f5f9', 'activationBorderColor': '#111111', 'noteBkgColor': '#ffffff', 'noteBorderColor': '#111111', 'noteTextColor': '#111111'}}}%%
 flowchart TD
   Start(("Bắt đầu"))
   B0["Gửi xe, Hub và context"]
@@ -8,14 +9,14 @@ flowchart TD
   B1 --> Guard
   Finish(("Kết thúc"))
   S0["Tạo request QUEUED"]
-  Guard -->|"Có"| S0
+  Guard -->|"[Có]"| S0
   S1["Có cổng thì ACTIVE, không thì giữ hàng chờ"]
   S0 --> S1
   S2["Audit và commit; Rental không kết thúc"]
   S1 --> S2
   S2 --> Finish
   F0["Rollback yêu cầu và chỗ tạm"]
-  Guard -->|"Không"| F0
+  Guard -->|"[Không]"| F0
   F1["Thông báo sai chủ / hết chỗ / trùng lượt"]
   F0 --> F1
   F1 --> Finish

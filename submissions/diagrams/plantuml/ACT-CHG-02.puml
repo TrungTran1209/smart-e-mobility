@@ -4,18 +4,19 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
 title CHG-02 - Đặt cặp chỗ đỗ và cổng sạc
 start
 :Chọn xe cá nhân, Hub, giờ, pin dự kiến;
 :BEGIN IMMEDIATE và kiểm tra chủ/lịch;
-if (Có đồng thời chỗ đỗ và cổng phù hợp?) then (Có)
+if (Có đồng thời chỗ đỗ và cổng phù hợp?) then ([Có])
 :Giữ ParkingBooking và ChargeRequest liên kết;
 :Ghi audit và commit cả cặp;
 :Hiện giờ đến và hạn check-in;
-else (Không)
+else ([Không])
 :Rollback parking, charge và audit;
 :Đề nghị chọn Hub hoặc khoảng giờ khác;
 endif

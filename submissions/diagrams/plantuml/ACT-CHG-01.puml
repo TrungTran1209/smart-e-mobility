@@ -4,18 +4,19 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
 title CHG-01 - Gửi yêu cầu sạc
 start
 :Gửi xe, Hub và context;
 :Kiểm tra quyền, pin và chỗ đỗ;
-if (Đúng context và chưa có lượt hoạt động?) then (Có)
+if (Đúng context và chưa có lượt hoạt động?) then ([Có])
 :Tạo request QUEUED;
 :Có cổng thì ACTIVE, không thì giữ hàng chờ;
 :Audit và commit; Rental không kết thúc;
-else (Không)
+else ([Không])
 :Rollback yêu cầu và chỗ tạm;
 :Thông báo sai chủ / hết chỗ / trùng lượt;
 endif

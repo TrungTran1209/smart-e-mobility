@@ -4,14 +4,18 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
-title Vòng đời chỗ đỗ cá nhân
-[*] --> RESERVED
-RESERVED --> CHECKED_IN : đến đúng giờ, occupant hợp lệ
-RESERVED --> CANCELLED : hủy cả lịch liên kết nếu có
-RESERVED --> EXPIRED : no-show
-CHECKED_IN --> CHECKED_IN : sạc đầy / dừng, vẫn chiếm chỗ
-CHECKED_IN --> COMPLETED : check-out nhả chỗ và cổng
+title Vòng đời chỗ đỗ cá nhân (ParkingBooking)
+[*] --> RESERVED : reserve [chỗ trống trong khoảng giờ]
+RESERVED --> CHECKED_IN : check_in [đến đúng giờ && occupant hợp lệ]
+RESERVED --> CANCELLED : cancel / hủy cả lịch sạc liên kết nếu có
+RESERVED --> EXPIRED : timeout [no-show] / nhả chỗ đỗ & cổng sạc
+CHECKED_IN --> CHECKED_IN : charge_done [pin 100% hoặc dừng sạc] / vẫn giữ chỗ
+CHECKED_IN --> COMPLETED : check_out / nhả chỗ đỗ & cổng sạc
+CANCELLED --> [*]
+EXPIRED --> [*]
+COMPLETED --> [*]
 @enduml

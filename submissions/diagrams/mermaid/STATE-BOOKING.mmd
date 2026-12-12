@@ -1,6 +1,10 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#ffffff', 'primaryTextColor': '#111111', 'primaryBorderColor': '#111111', 'lineColor': '#111111', 'secondaryColor': '#ffffff', 'tertiaryColor': '#ffffff', 'clusterBkg': '#ffffff', 'clusterBorder': '#111111', 'edgeLabelBackground': '#ffffff', 'actorBkg': '#ffffff', 'actorBorder': '#111111', 'actorTextColor': '#111111', 'signalColor': '#111111', 'signalTextColor': '#111111', 'labelBoxBkgColor': '#ffffff', 'labelBoxBorderColor': '#111111', 'labelTextColor': '#111111', 'activationBkgColor': '#f1f5f9', 'activationBorderColor': '#111111', 'noteBkgColor': '#ffffff', 'noteBorderColor': '#111111', 'noteTextColor': '#111111'}}}%%
 stateDiagram-v2
-  [*] --> RESERVED
-  RESERVED --> PICKED_UP: đúng chủ, start <= now < deadline
-  RESERVED --> CANCELLED: Student hủy trước pickup
-  RESERVED --> EXPIRED: now >= min(start+15,end)
-  PICKED_UP --> COMPLETED: return thành công
+  [*] --> RESERVED : create [xe khả dụng]
+  RESERVED --> PICKED_UP : pickup [đúng chủ && start <= now < deadline] / tạo Rental
+  RESERVED --> CANCELLED : cancel [trước pickup] / nhả giữ xe
+  RESERVED --> EXPIRED : timeout [now >= min(start + 15p, end)]
+  PICKED_UP --> COMPLETED : return [có chỗ nhận] / kết thúc chuyến
+  CANCELLED --> [*]
+  EXPIRED --> [*]
+  COMPLETED --> [*]

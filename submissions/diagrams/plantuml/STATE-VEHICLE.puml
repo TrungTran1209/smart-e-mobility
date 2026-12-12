@@ -4,23 +4,24 @@ skinparam defaultFontName Segoe UI
 skinparam defaultFontSize 12
 skinparam shadowing false
 skinparam roundcorner 8
-skinparam ArrowColor #4B7363
+skinparam monochrome true
+skinparam ArrowColor #000000
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
-title Trạng thái xe chung
+title Vòng đời trạng thái xe chung (Vehicle)
 [*] --> Available
-Available --> Reserved : tạo lịch giữ
-Reserved --> InUse : pickup đúng giờ
-Reserved --> Available : hủy / hết hạn lịch cuối
-InUse --> InUse : đỗ tạm sạc / resume
-InUse --> Available : return, không sạc active và không còn lịch
-InUse --> Reserved : return không sạc, còn lịch đã giữ
-InUse --> Charging : return bàn giao sạc FLEET
-Available --> Charging : allocate FLEET
-Reserved --> Charging : allocate FLEET cho xe có lịch
-Charging --> Available : đầy / dừng, không còn lịch
-Charging --> Reserved : đầy / dừng / gián đoạn, còn lịch giữ
-Charging --> InUse : pickup đơn đã giữ và dừng sạc
-Available --> Maintenance : staff bảo trì
-Maintenance --> Available : staff khôi phục
+Available --> Reserved : book [tạo lịch giữ] / version++
+Reserved --> InUse : pickup [đúng chủ && đúng hạn] / nhả chỗ nguồn
+Reserved --> Available : cancel_or_expire [không còn lịch giữ]
+InUse --> InUse : mid_trip_charge_or_resume [đỗ tạm sạc hoặc tiếp tục]
+InUse --> Available : return [không sạc active && không còn lịch]
+InUse --> Reserved : return [không sạc && còn lịch giữ]
+InUse --> Charging : return [pin <= 25% hoặc bàn giao sạc FLEET]
+Available --> Charging : allocate_fleet [có cổng rảnh]
+Reserved --> Charging : allocate_fleet [xe có lịch nhưng cần sạc]
+Charging --> Available : charge_end [đầy hoặc dừng && không còn lịch]
+Charging --> Reserved : charge_end [đầy/dừng/gián đoạn && còn lịch]
+Charging --> InUse : pickup [đến giờ nhận] / dừng sạc
+Available --> Maintenance : maintain [staff bảo trì && có lý do]
+Maintenance --> Available : restore [staff khôi phục]
 @enduml
